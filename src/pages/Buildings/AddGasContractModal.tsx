@@ -10,6 +10,7 @@ import {
   CalendarOutlined, HomeOutlined, ExclamationCircleOutlined,
 } from '@ant-design/icons';
 import dayjs, {  } from 'dayjs';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 const { TextArea } = Input;
@@ -41,27 +42,22 @@ interface Props {
 }
 
 const FEE_TYPES = [
-  { value: 'gas_price',     label: 'سعر الغاز (م³)'      },
-  { value: 'maintenance',   label: 'رسوم الصيانة'          },
-  { value: 'connection',    label: 'رسوم الوصل'             },
-  { value: 'disconnection', label: 'رسوم القطع'             },
-  { value: 'inspection',    label: 'رسوم الفحص الدوري'     },
-  { value: 'meter_rent',    label: 'إيجار العداد'           },
-  { value: 'insurance',     label: 'تأمين'                   },
-  { value: 'other',         label: 'رسم آخر'                },
+  { value: 'gas_price',     label: tx("سعر الغاز (م³)")      },
+  { value: 'maintenance',   label: tx("رسوم الصيانة")          },
+  { value: 'connection',    label: tx("رسوم الوصل")             },
+  { value: 'disconnection', label: tx("رسوم القطع")             },
+  { value: 'inspection',    label: tx("رسوم الفحص الدوري")     },
+  { value: 'meter_rent',    label: tx("إيجار العداد")           },
+  { value: 'insurance',     label: tx("تأمين")                   },
+  { value: 'other',         label: tx("رسم آخر")                },
 ];
 
-const CYCLE_LABELS: Record<string, string> = { monthly: 'شهري', yearly: 'سنوي', one_time: 'مرة واحدة' };
+const CYCLE_LABELS: Record<string, string> = { monthly: tx("شهري"), yearly: tx("سنوي"), one_time: tx("مرة واحدة") };
 const CYCLE_COLORS: Record<string, string> = { monthly: 'blue', yearly: 'purple', one_time: 'orange' };
 
-const DEFAULT_TERMS = `1. يلتزم المستأجر بسداد فواتير الغاز في مواعيدها المحددة.
-2. لا يحق للمستأجر التعديل على عداد الغاز أو الاتصالات المرتبطة به.
-3. في حالة الانتهاء المبكر للعقد يُطبَّق شرط الغرامة وفق الاتفاق.
-4. يحق لشركة بن سدرة للغاز قطع الخدمة عند التأخر في السداد لأكثر من 30 يوماً.
-5. يُجدَّد العقد تلقائياً لمدة مماثلة ما لم يُخطَر الطرف الآخر قبل 30 يوماً من تاريخ الانتهاء.
-6. يخضع هذا العقد لأنظمة هيئة تنظيم الطاقة والمياه في إمارة أبوظبي.`;
+const DEFAULT_TERMS = tx("1. يلتزم المستأجر بسداد فواتير الغاز في مواعيدها المحددة.\n2. لا يحق للمستأجر التعديل على عداد الغاز أو الاتصالات المرتبطة به.\n3. في حالة الانتهاء المبكر للعقد يُطبَّق شرط الغرامة وفق الاتفاق.\n4. يحق لشركة بن سدرة للغاز قطع الخدمة عند التأخر في السداد لأكثر من 30 يوماً.\n5. يُجدَّد العقد تلقائياً لمدة مماثلة ما لم يُخطَر الطرف الآخر قبل 30 يوماً من تاريخ الانتهاء.\n6. يخضع هذا العقد لأنظمة هيئة تنظيم الطاقة والمياه في إمارة أبوظبي.");
 
-const STEPS = ['أطراف العقد', 'المدة والتجديد', 'الرسوم والخدمات', 'الوديعة والشروط', 'المراجعة'];
+const STEPS = [tx("أطراف العقد"), tx("المدة والتجديد"), tx("الرسوم والخدمات"), tx("الوديعة والشروط"), tx("المراجعة")];
 
 const AddGasContractModal: React.FC<Props> = ({
   open, onClose, buildingUnits, tenants, defaultTenantId, nextContractNo, onSave,
@@ -71,8 +67,8 @@ const AddGasContractModal: React.FC<Props> = ({
   const [form] = Form.useForm();
   const [autoRenew, setAutoRenew] = useState(true);
   const [fees, setFees] = useState<FeeRow[]>([
-    { id: '1', type: 'gas_price', typeLabel: 'سعر الغاز (م³)', cycle: 'monthly', amount: 3.5, notes: '' },
-    { id: '2', type: 'maintenance', typeLabel: 'رسوم الصيانة', cycle: 'yearly', amount: 500, notes: '' },
+    { id: '1', type: 'gas_price', typeLabel: tx("سعر الغاز (م³)"), cycle: 'monthly', amount: 3.5, notes: '' },
+    { id: '2', type: 'maintenance', typeLabel: tx("رسوم الصيانة"), cycle: 'yearly', amount: 500, notes: '' },
   ]);
   const [tcAccepted, setTcAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -126,7 +122,7 @@ const AddGasContractModal: React.FC<Props> = ({
 
   /* Fee table helpers */
   const addFee = () => {
-    setFees(prev => [...prev, { id: Date.now().toString(), type: 'other', typeLabel: 'رسم آخر', cycle: 'monthly', amount: 0, notes: '' }]);
+    setFees(prev => [...prev, { id: Date.now().toString(), type: 'other', typeLabel: tx("رسم آخر"), cycle: 'monthly', amount: 0, notes: '' }]);
   };
   const updateFee = (id: string, field: keyof FeeRow, val: unknown) => {
     setFees(prev => prev.map(f => {
@@ -155,8 +151,8 @@ const AddGasContractModal: React.FC<Props> = ({
             <FileTextOutlined />
           </div>
           <div>
-            <Title level={5} style={{ margin: 0, color: '#7a5c00' }}>إنشاء عقد غاز جديد</Title>
-            <Text type="secondary" style={{ fontSize: 12 }}>رقم العقد: <Text code style={{ fontSize: 11 }}>{nextContractNo}</Text></Text>
+            <Title level={5} style={{ margin: 0, color: '#7a5c00' }}>{tx("إنشاء عقد غاز جديد")}</Title>
+            <Text type="secondary" style={{ fontSize: 12 }}>{tx("رقم العقد:")} <Text code style={{ fontSize: 11 }}>{nextContractNo}</Text></Text>
           </div>
         </div>
         <Steps current={step} size="small" style={{ marginTop: 14 }} items={STEPS.map(t => ({ title: t }))} />
@@ -168,22 +164,22 @@ const AddGasContractModal: React.FC<Props> = ({
           {/* ── Step 0: Parties ── */}
           {step === 0 && (
             <>
-              <Form.Item name="contractNo" label="رقم العقد">
+              <Form.Item name="contractNo" label={tx("رقم العقد")}>
                 <Input readOnly style={{ background: '#fafafa', fontFamily: 'monospace' }} />
               </Form.Item>
               <Row gutter={12}>
                 <Col span={14}>
-                  <Form.Item name="tenantId" label="المستأجر" rules={[{ required: true, message: 'اختر المستأجر' }]}>
-                    <Select placeholder="اختر المستأجر" showSearch optionFilterProp="label"
+                  <Form.Item name="tenantId" label={tx("المستأجر")} rules={[{ required: true, message: tx("اختر المستأجر") }]}>
+                    <Select placeholder={tx("اختر المستأجر")} showSearch optionFilterProp="label"
                       options={tenants.map(t => ({ value: t.id, label: t.name }))} />
                   </Form.Item>
                 </Col>
                 <Col span={10}>
-                  <Form.Item name="unitKey" label="الوحدة" rules={[{ required: true, message: 'اختر الوحدة' }]}>
-                    <Select placeholder="اختر الوحدة" showSearch>
+                  <Form.Item name="unitKey" label={tx("الوحدة")} rules={[{ required: true, message: tx("اختر الوحدة") }]}>
+                    <Select placeholder={tx("اختر الوحدة")} showSearch>
                       {buildingUnits.map(u => (
                         <Option key={u.key} value={u.key}>
-                          <HomeOutlined style={{ marginInlineEnd: 4, color: PRIMARY }} />وحدة {u.no} — ط{u.floor}
+                          <HomeOutlined style={{ marginInlineEnd: 4, color: PRIMARY }} />{tx("وحدة")} {u.no} {tx("— ط")}{u.floor}
                         </Option>
                       ))}
                     </Select>
@@ -191,7 +187,7 @@ const AddGasContractModal: React.FC<Props> = ({
                 </Col>
               </Row>
               <Alert showIcon type="info" style={{ fontSize: 12 }}
-                message="يمكن ربط عقد واحد نشط بكل وحدة في نفس الوقت" />
+                message={tx("يمكن ربط عقد واحد نشط بكل وحدة في نفس الوقت")} />
             </>
           )}
 
@@ -200,39 +196,39 @@ const AddGasContractModal: React.FC<Props> = ({
             <>
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item name="startDate" label="تاريخ بداية العقد" rules={[{ required: true, message: 'أدخل تاريخ البداية' }]}>
+                  <Form.Item name="startDate" label={tx("تاريخ بداية العقد")} rules={[{ required: true, message: tx("أدخل تاريخ البداية") }]}>
                     <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="endDate" label="تاريخ نهاية العقد" rules={[{ required: true, message: 'أدخل تاريخ النهاية' }]}>
+                  <Form.Item name="endDate" label={tx("تاريخ نهاية العقد")} rules={[{ required: true, message: tx("أدخل تاريخ النهاية") }]}>
                     <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD"
                       disabledDate={d => d && form.getFieldValue('startDate') && d.isBefore(form.getFieldValue('startDate'), 'day')} />
                   </Form.Item>
                 </Col>
               </Row>
-              <Divider style={{ margin: '8px 0 16px' }}>التجديد التلقائي</Divider>
+              <Divider style={{ margin: '8px 0 16px' }}>{tx("التجديد التلقائي")}</Divider>
               <Row align="middle" gutter={12}>
                 <Col>
                   <Switch checked={autoRenew} onChange={setAutoRenew}
-                    checkedChildren="مفعّل" unCheckedChildren="معطّل"
+                    checkedChildren={tx("مفعّل")} unCheckedChildren={tx("معطّل")}
                     style={autoRenew ? { background: PRIMARY } : {}} />
                 </Col>
                 <Col flex={1}>
-                  <Text style={{ fontSize: 13 }}>تجديد تلقائي عند انتهاء العقد</Text>
+                  <Text style={{ fontSize: 13 }}>{tx("تجديد تلقائي عند انتهاء العقد")}</Text>
                 </Col>
               </Row>
               {autoRenew && (
-                <Form.Item name="renewalPeriod" label="مدة التجديد (بالأشهر)" style={{ marginTop: 14 }}>
+                <Form.Item name="renewalPeriod" label={tx("مدة التجديد (بالأشهر)")} style={{ marginTop: 14 }}>
                   <Select style={{ width: 200 }}>
-                    {[3, 6, 12, 24].map(m => <Option key={m} value={m}>{m} شهر{m === 12 ? ' (سنة)' : m === 24 ? ' (سنتان)' : ''}</Option>)}
+                    {[3, 6, 12, 24].map(m => <Option key={m} value={m}>{m} {tx("شهر")}{m === 12 ? tx(" (سنة)") : m === 24 ? tx(" (سنتان)") : ''}</Option>)}
                   </Select>
                 </Form.Item>
               )}
               <Alert showIcon type={autoRenew ? 'success' : 'warning'} style={{ marginTop: 12, fontSize: 12 }}
                 message={autoRenew
-                  ? 'سيُجدَّد العقد تلقائياً — يمكن الإلغاء قبل 30 يوماً من انتهائه'
-                  : 'العقد غير قابل للتجديد التلقائي — يجب تجديده يدوياً قبل الانتهاء'} />
+                  ? tx("سيُجدَّد العقد تلقائياً — يمكن الإلغاء قبل 30 يوماً من انتهائه")
+                  : tx("العقد غير قابل للتجديد التلقائي — يجب تجديده يدوياً قبل الانتهاء")} />
             </>
           )}
 
@@ -240,8 +236,8 @@ const AddGasContractModal: React.FC<Props> = ({
           {step === 2 && (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <Text strong>الرسوم والخدمات</Text>
-                <Button size="small" icon={<PlusOutlined />} type="dashed" onClick={addFee}>إضافة رسم</Button>
+                <Text strong>{tx("الرسوم والخدمات")}</Text>
+                <Button size="small" icon={<PlusOutlined />} type="dashed" onClick={addFee}>{tx("إضافة رسم")}</Button>
               </div>
 
               {fees.map(fee => (
@@ -258,38 +254,38 @@ const AddGasContractModal: React.FC<Props> = ({
                       <Select
                         size="small" value={fee.cycle} style={{ width: '100%' }}
                         onChange={v => updateFee(fee.id, 'cycle', v)}>
-                        <Option value="monthly">شهري</Option>
-                        <Option value="yearly">سنوي</Option>
-                        <Option value="one_time">مرة واحدة</Option>
+                        <Option value="monthly">{tx("شهري")}</Option>
+                        <Option value="yearly">{tx("سنوي")}</Option>
+                        <Option value="one_time">{tx("مرة واحدة")}</Option>
                       </Select>
                     </Col>
                     <Col flex="auto">
                       <InputNumber
                         size="small" style={{ width: '100%' }} min={0} value={fee.amount}
                         onChange={v => updateFee(fee.id, 'amount', v ?? 0)}
-                        addonAfter="د.إ" />
+                        addonAfter={tx("د.إ")} />
                     </Col>
                     <Col flex="none">
                       <Button size="small" danger type="text" icon={<DeleteOutlined />} onClick={() => removeFee(fee.id)} />
                     </Col>
                   </Row>
                   <Input
-                    size="small" placeholder="ملاحظة (اختياري)" value={fee.notes} style={{ marginTop: 6 }}
+                    size="small" placeholder={tx("ملاحظة (اختياري)")} value={fee.notes} style={{ marginTop: 6 }}
                     onChange={e => updateFee(fee.id, 'notes', e.target.value)}
                   />
                 </div>
               ))}
 
-              <Divider style={{ margin: '12px 0 8px' }}>ملخص الرسوم</Divider>
+              <Divider style={{ margin: '12px 0 8px' }}>{tx("ملخص الرسوم")}</Divider>
               <Row gutter={12}>
                 {[
-                  { label: 'شهري', val: totalMonthly, color: 'blue' },
-                  { label: 'سنوي', val: totalYearly, color: 'purple' },
-                  { label: 'مجموع سنوي', val: totalMonthly * 12 + totalYearly, color: 'gold' },
+                  { label: tx("شهري"), val: totalMonthly, color: 'blue' },
+                  { label: tx("سنوي"), val: totalYearly, color: 'purple' },
+                  { label: tx("مجموع سنوي"), val: totalMonthly * 12 + totalYearly, color: 'gold' },
                 ].map(s => (
                   <Col span={8} key={s.label}>
                     <div style={{ textAlign: 'center', background: '#f9f9f9', borderRadius: 8, padding: '8px 4px', border: '1px solid #f0f0f0' }}>
-                      <div style={{ fontSize: 15, fontWeight: 700 }}>{s.val.toLocaleString()} <span style={{ fontSize: 10, color: '#888' }}>د.إ</span></div>
+                      <div style={{ fontSize: 15, fontWeight: 700 }}>{s.val.toLocaleString()} <span style={{ fontSize: 10, color: '#888' }}>{tx("د.إ")}</span></div>
                       <div style={{ fontSize: 11, color: '#888' }}>{s.label}</div>
                     </div>
                   </Col>
@@ -301,27 +297,27 @@ const AddGasContractModal: React.FC<Props> = ({
           {/* ── Step 3: Deposit + T&C ── */}
           {step === 3 && (
             <>
-              <Divider titlePlacement="right" style={{ fontSize: 13 }}>الوديعة</Divider>
+              <Divider titlePlacement="right" style={{ fontSize: 13 }}>{tx("الوديعة")}</Divider>
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item name="depositAmount" label="مبلغ الوديعة (د.إ)" rules={[{ required: true }]}>
-                    <InputNumber min={0} style={{ width: '100%' }} addonAfter="د.إ" />
+                  <Form.Item name="depositAmount" label={tx("مبلغ الوديعة (د.إ)")} rules={[{ required: true }]}>
+                    <InputNumber min={0} style={{ width: '100%' }} addonAfter={tx("د.إ")} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="depositPaid" label="حالة الوديعة" valuePropName="checked">
-                    <Switch checkedChildren="مدفوعة ✓" unCheckedChildren="غير مدفوعة" style={{ marginTop: 6 }} />
+                  <Form.Item name="depositPaid" label={tx("حالة الوديعة")} valuePropName="checked">
+                    <Switch checkedChildren={tx("مدفوعة ✓")} unCheckedChildren={tx("غير مدفوعة")} style={{ marginTop: 6 }} />
                   </Form.Item>
                 </Col>
               </Row>
 
-              <Divider titlePlacement="right" style={{ fontSize: 13 }}>الشروط والأحكام</Divider>
+              <Divider titlePlacement="right" style={{ fontSize: 13 }}>{tx("الشروط والأحكام")}</Divider>
               <Form.Item name="terms">
                 <TextArea rows={8} style={{ fontSize: 12, fontFamily: 'inherit', lineHeight: 1.8 }} />
               </Form.Item>
               <div style={{ marginTop: 8 }}>
                 <Checkbox checked={tcAccepted} onChange={e => setTcAccepted(e.target.checked)}>
-                  <Text style={{ fontSize: 12 }}>أقر بأن جميع البيانات المدخلة صحيحة وأوافق على الشروط والأحكام المذكورة أعلاه</Text>
+                  <Text style={{ fontSize: 12 }}>{tx("أقر بأن جميع البيانات المدخلة صحيحة وأوافق على الشروط والأحكام المذكورة أعلاه")}</Text>
                 </Checkbox>
               </div>
             </>
@@ -334,46 +330,46 @@ const AddGasContractModal: React.FC<Props> = ({
             const unit   = buildingUnits.find(u => u.key === vals.unitKey);
             return (
               <div>
-                <Alert type="info" showIcon message="راجع التفاصيل قبل حفظ العقد — لا يمكن تعديل رقم العقد أو المستأجر بعد الحفظ" style={{ marginBottom: 16, fontSize: 12 }} />
+                <Alert type="info" showIcon message={tx("راجع التفاصيل قبل حفظ العقد — لا يمكن تعديل رقم العقد أو المستأجر بعد الحفظ")} style={{ marginBottom: 16, fontSize: 12 }} />
                 <Row gutter={16}>
                   <Col span={12}>
                     <div style={{ background: '#f9f9f9', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>أطراف العقد</Text>
-                      <div style={{ fontSize: 12 }}><Text type="secondary">المستأجر: </Text><Text strong>{tenant?.name}</Text></div>
-                      <div style={{ fontSize: 12, marginTop: 4 }}><Text type="secondary">الوحدة: </Text><Text strong>وحدة {unit?.no} — ط{unit?.floor}</Text></div>
+                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>{tx("أطراف العقد")}</Text>
+                      <div style={{ fontSize: 12 }}><Text type="secondary">{tx("المستأجر:")} </Text><Text strong>{tenant?.name}</Text></div>
+                      <div style={{ fontSize: 12, marginTop: 4 }}><Text type="secondary">{tx("الوحدة:")} </Text><Text strong>{tx("وحدة")} {unit?.no} {tx("— ط")}{unit?.floor}</Text></div>
                     </div>
                     <div style={{ background: '#f9f9f9', borderRadius: 8, padding: 12 }}>
-                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>مدة العقد</Text>
+                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>{tx("مدة العقد")}</Text>
                       <div style={{ fontSize: 12 }}><CalendarOutlined style={{ color: PRIMARY, marginInlineEnd: 4 }} />{vals.startDate?.format?.('YYYY-MM-DD')} → {vals.endDate?.format?.('YYYY-MM-DD')}</div>
                       <div style={{ marginTop: 6 }}>
                         <Tag color={autoRenew ? 'success' : 'default'} style={{ fontSize: 11 }}>
-                          {autoRenew ? `تجديد تلقائي كل ${vals.renewalPeriod} شهر` : 'بدون تجديد تلقائي'}
+                          {autoRenew ? tx("تجديد تلقائي كل {0} شهر", [vals.renewalPeriod]) : tx("بدون تجديد تلقائي")}
                         </Tag>
                       </div>
                     </div>
                   </Col>
                   <Col span={12}>
                     <div style={{ background: '#f9f9f9', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>الرسوم ({fees.length} بند)</Text>
+                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>{tx("الرسوم (")}{fees.length} {tx("بند)")}</Text>
                       {fees.map(f => (
                         <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
                           <Space size={4}>
                             <Tag color={CYCLE_COLORS[f.cycle]} style={{ fontSize: 10, margin: 0 }}>{CYCLE_LABELS[f.cycle]}</Tag>
                             <Text>{f.typeLabel}</Text>
                           </Space>
-                          <Text strong>{f.amount.toLocaleString()} د.إ</Text>
+                          <Text strong>{f.amount.toLocaleString()} {tx("د.إ")}</Text>
                         </div>
                       ))}
                     </div>
                     <div style={{ background: '#f9f9f9', borderRadius: 8, padding: 12 }}>
-                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>الوديعة</Text>
+                      <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 8 }}>{tx("الوديعة")}</Text>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                        <Text>المبلغ:</Text>
-                        <Text strong>{(vals.depositAmount || 0).toLocaleString()} د.إ</Text>
+                        <Text>{tx("المبلغ:")}</Text>
+                        <Text strong>{(vals.depositAmount || 0).toLocaleString()} {tx("د.إ")}</Text>
                       </div>
                       <div style={{ marginTop: 4 }}>
                         <Tag color={vals.depositPaid ? 'success' : 'orange'} style={{ fontSize: 11 }}>
-                          {vals.depositPaid ? 'مدفوعة' : 'غير مدفوعة'}
+                          {vals.depositPaid ? tx("مدفوعة") : tx("غير مدفوعة")}
                         </Tag>
                       </div>
                     </div>
@@ -389,16 +385,16 @@ const AddGasContractModal: React.FC<Props> = ({
       {/* Footer */}
       <div style={{ padding: '12px 24px 20px', borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Button onClick={step === 0 ? handleClose : () => setStep(s => s - 1)} icon={step > 0 ? <ArrowRightOutlined /> : undefined}>
-          {step === 0 ? 'إلغاء' : 'السابق'}
+          {step === 0 ? tx("إلغاء") : tx("السابق")}
         </Button>
         {step < 4 ? (
           <Button type="primary" icon={<ArrowLeftOutlined />} iconPosition="end" onClick={next}
-            style={{ background: GOLD, borderColor: GOLD, color: '#fff' }}>التالي</Button>
+            style={{ background: GOLD, borderColor: GOLD, color: '#fff' }}>{tx("التالي")}</Button>
         ) : (
-          <Tooltip title={!tcAccepted ? 'يجب الموافقة على الشروط أولاً' : ''}>
+          <Tooltip title={!tcAccepted ? tx("يجب الموافقة على الشروط أولاً") : ''}>
             <Button type="primary" icon={<CheckCircleOutlined />} loading={submitting} onClick={handleSave}
               disabled={!tcAccepted} style={{ background: PRIMARY, borderColor: PRIMARY }}>
-              حفظ العقد
+              {tx("حفظ العقد")}
             </Button>
           </Tooltip>
         )}
@@ -418,20 +414,20 @@ const AddGasContractModal: React.FC<Props> = ({
     >
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', justifyContent: 'flex-end' }}>
-          <span style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a' }}>إلغاء إنشاء العقد؟</span>
+          <span style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a' }}>{tx("إلغاء إنشاء العقد؟")}</span>
           <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#fa8c16', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <ExclamationCircleOutlined style={{ color: '#fff', fontSize: 16 }} />
           </div>
         </div>
         <Typography.Text style={{ fontSize: 13, color: '#555', textAlign: 'right', display: 'block', width: '100%' }}>
-          سيتم فقدان جميع البيانات المدخلة. هل أنت متأكد؟
+          {tx("سيتم فقدان جميع البيانات المدخلة. هل أنت متأكد؟")}
         </Typography.Text>
         <div style={{ display: 'flex', gap: 10, marginTop: 8, justifyContent: 'flex-start', width: '100%' }}>
           <Button danger style={{ borderRadius: 8, minWidth: 100 }} onClick={doClose}>
-            نعم، إلغاء
+            {tx("نعم، إلغاء")}
           </Button>
           <Button style={{ borderRadius: 8, minWidth: 100 }} onClick={() => setCloseConfirmOpen(false)}>
-            لا، متابعة
+            {tx("لا، متابعة")}
           </Button>
         </div>
       </div>

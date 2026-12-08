@@ -5,16 +5,17 @@ import dayjs from 'dayjs';
 import { api, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import VillaServiceRequestTracker from './VillaServiceRequestTracker';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
 
 const SR_TYPES = [
-  { value: 'leak', label: 'تسرب غاز' }, { value: 'no_gas', label: 'انقطاع الغاز' }, { value: 'low_pressure', label: 'ضعف الضغط' },
-  { value: 'regulator', label: 'منظم / صمام' }, { value: 'tank', label: 'الخزان' }, { value: 'piping', label: 'التمديدات' },
-  { value: 'appliance', label: 'توصيل جهاز' }, { value: 'inspection', label: 'فحص دوري' }, { value: 'other', label: 'أخرى' },
+  { value: 'leak', label: tx("تسرب غاز") }, { value: 'no_gas', label: tx("انقطاع الغاز") }, { value: 'low_pressure', label: tx("ضعف الضغط") },
+  { value: 'regulator', label: tx("منظم / صمام") }, { value: 'tank', label: tx("الخزان") }, { value: 'piping', label: tx("التمديدات") },
+  { value: 'appliance', label: tx("توصيل جهاز") }, { value: 'inspection', label: tx("فحص دوري") }, { value: 'other', label: tx("أخرى") },
 ];
-const SLOTS = [{ value: 'any', label: 'أي وقت' }, { value: 'morning', label: 'صباحاً' }, { value: 'afternoon', label: 'بعد الظهر' }, { value: 'evening', label: 'مساءً' }];
+const SLOTS = [{ value: 'any', label: tx("أي وقت") }, { value: 'morning', label: tx("صباحاً") }, { value: 'afternoon', label: tx("بعد الظهر") }, { value: 'evening', label: tx("مساءً") }];
 
 interface Coverage {
   valid: boolean; reason?: string | null;
@@ -34,7 +35,7 @@ export default function VillaServiceTab({ villaId, buildingId, reloadKey, onChan
   onOpenContracts?: () => void;
 }) {
   const isRest = kind === 'restaurant';
-  const siteWord = isRest ? 'للمطعم' : 'للفيلا';
+  const siteWord = isRest ? tx("للمطعم") : tx("للفيلا");
   const { can } = useAuth();
   const canCreate = can('service_requests.manage');
   const [cov, setCov] = useState<Coverage | null>(null);
@@ -69,7 +70,7 @@ export default function VillaServiceTab({ villaId, buildingId, reloadKey, onChan
         assignedTo: v.assignKind === 'user' ? v.assignId : null,
         assignedVendorId: v.assignKind === 'vendor' ? v.assignId : null,
       } });
-      message.success(`تم إنشاء طلب الخدمة ${r.requestNo} (عقد الصيانة ${r.amcContractNo})`);
+      message.success(tx("تم إنشاء طلب الخدمة {0} (عقد الصيانة {1})", [r.requestNo, r.amcContractNo]));
       setOpen(false);
       setCreatedId(r.id);
       onChanged();
@@ -84,7 +85,7 @@ export default function VillaServiceTab({ villaId, buildingId, reloadKey, onChan
     <Tooltip title={cov && !cov.valid ? cov.reason : undefined}>
       <Button type="primary" icon={<PlusOutlined />} disabled={!cov?.valid} style={cov?.valid ? { background: PRIMARY, borderColor: PRIMARY } : undefined}
         onClick={openNew}>
-        طلب خدمة جديد
+        {tx("طلب خدمة جديد")}
       </Button>
     </Tooltip>
   );
@@ -97,50 +98,50 @@ export default function VillaServiceTab({ villaId, buildingId, reloadKey, onChan
             <Col flex="auto">
               <Space wrap>
                 <SafetyCertificateOutlined style={{ color: '#52c41a', fontSize: 20 }} />
-                <Text strong>{isRest ? 'عقد صيانة المطعم ساري:' : 'عقد صيانة ساري:'}</Text><Tag color="green" style={{ fontFamily: 'monospace' }}>{c.contractNo}</Tag>
-                <Text type="secondary">{c.startDate} → {c.endDate ?? 'مفتوح'}</Text>
-                {c.daysLeft != null && <Tag color={c.daysLeft <= 30 ? 'orange' : 'default'}>متبقي {c.daysLeft} يوم</Tag>}
-                {c.provider && <Text type="secondary">· المزوّد: {c.provider}</Text>}
-                {c.responseTimeHours != null && <Text type="secondary">· الاستجابة خلال {c.responseTimeHours} ساعة</Text>}
-                {c.emergencyIncluded && <Tag color="blue">يشمل الطوارئ</Tag>}
+                <Text strong>{isRest ? tx("عقد صيانة المطعم ساري:") : tx("عقد صيانة ساري:")}</Text><Tag color="green" style={{ fontFamily: 'monospace' }}>{c.contractNo}</Tag>
+                <Text type="secondary">{c.startDate} → {c.endDate ?? tx("مفتوح")}</Text>
+                {c.daysLeft != null && <Tag color={c.daysLeft <= 30 ? 'orange' : 'default'}>{tx("متبقي")} {c.daysLeft} {tx("يوم")}</Tag>}
+                {c.provider && <Text type="secondary">{tx("· المزوّد:")} {c.provider}</Text>}
+                {c.responseTimeHours != null && <Text type="secondary">{tx("· الاستجابة خلال")} {c.responseTimeHours} {tx("ساعة")}</Text>}
+                {c.emergencyIncluded && <Tag color="blue">{tx("يشمل الطوارئ")}</Tag>}
               </Space>
             </Col>
             <Col>{addBtn}</Col>
           </Row>
         ) : (
           <Alert type="warning" showIcon icon={<WarningOutlined />} style={{ borderRadius: 8 }}
-            message={`لا يمكن فتح طلب خدمة: لا يوجد عقد صيانة ساري ${siteWord}`}
+            message={tx("لا يمكن فتح طلب خدمة: لا يوجد عقد صيانة ساري {0}", [siteWord])}
             description={cov.reason}
             action={<Space orientation="vertical">
               {addBtn}
               {(onOpenContracts || onGoTo) && <Button size="small" icon={<FileProtectOutlined />} onClick={() => onOpenContracts ? onOpenContracts() : onGoTo?.('contracts')}>
-                عقود الصيانة</Button>}
+                {tx("عقود الصيانة")}</Button>}
             </Space>} />
         )}
       </Card>
 
       {/* full tracker: workflow, assign / complete (with attachments) / cancel / reopen, follow-up history */}
-      <VillaServiceRequestTracker buildingId={buildingId} premisesId={villaId} scopeToAudit={isRest} siteLabel={isRest ? 'المطعم' : 'الفيلا'} reloadKey={reloadKey} highlightId={createdId} onChanged={onChanged}
-        canNew={!!cov?.valid && canCreate} newDisabledReason={cov?.reason ?? (canCreate ? null : 'لا تملك صلاحية إنشاء طلبات الخدمة')} onNew={openNew} />
+      <VillaServiceRequestTracker buildingId={buildingId} premisesId={villaId} scopeToAudit={isRest} siteLabel={isRest ? tx("المطعم") : tx("الفيلا")} reloadKey={reloadKey} highlightId={createdId} onChanged={onChanged}
+        canNew={!!cov?.valid && canCreate} newDisabledReason={cov?.reason ?? (canCreate ? null : tx("لا تملك صلاحية إنشاء طلبات الخدمة"))} onNew={openNew} />
 
       <Modal open={open} onCancel={() => setOpen(false)} onOk={submit} confirmLoading={saving} destroyOnHidden width={Math.min(window.innerWidth - 24, 680)}
-        okText="إنشاء الطلب" cancelText="إلغاء" okButtonProps={{ style: { background: PRIMARY } }}
-        title={<Space><ToolOutlined style={{ color: PRIMARY }} />{isRest ? 'طلب خدمة جديد للمطعم' : 'طلب خدمة جديد للفيلا'}</Space>}>
-        {c && <Alert type="success" showIcon style={{ marginBottom: 12 }} message={`ضمن عقد الصيانة ${c.contractNo} (حتى ${c.endDate ?? '—'})`} />}
+        okText={tx("إنشاء الطلب")} cancelText={tx("إلغاء")} okButtonProps={{ style: { background: PRIMARY } }}
+        title={<Space><ToolOutlined style={{ color: PRIMARY }} />{isRest ? tx("طلب خدمة جديد للمطعم") : tx("طلب خدمة جديد للفيلا")}</Space>}>
+        {c && <Alert type="success" showIcon style={{ marginBottom: 12 }} message={tx("ضمن عقد الصيانة {0} (حتى {1})", [c.contractNo, c.endDate ?? '—'])} />}
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col xs={24} md={12}><Form.Item name="srType" label="نوع الطلب" rules={[{ required: true, message: 'اختر نوع الطلب' }]}><Select options={SR_TYPES} /></Form.Item></Col>
-            <Col xs={24} md={12}><Form.Item name="priority" label="الأولوية">
-              <Select options={[{ value: 'low', label: 'منخفضة' }, { value: 'medium', label: 'متوسطة' }, { value: 'high', label: 'عالية' }, { value: 'urgent', label: 'عاجلة' }]} /></Form.Item></Col>
-            <Col xs={24}><Form.Item name="description" label="وصف المشكلة" rules={[{ required: true, message: 'اكتب وصفاً مختصراً' }]}><Input.TextArea rows={3} /></Form.Item></Col>
-            <Col xs={12} md={8}><Form.Item name="visitDate" label="الموعد المفضل"><DatePicker style={{ width: '100%' }} disabledDate={d => d.isBefore(dayjs(), 'day')} /></Form.Item></Col>
-            <Col xs={12} md={8}><Form.Item name="visitSlot" label="الفترة"><Select options={SLOTS} /></Form.Item></Col>
-            <Col xs={24} md={8}><Form.Item name="contactPhone" label="هاتف التواصل"><Input dir="ltr" /></Form.Item></Col>
-            <Col xs={24}><Form.Item name="assignKind" label="الإسناد">
-              <Radio.Group options={[{ value: 'none', label: 'بدون إسناد الآن' }, { value: 'user', label: 'فني' }, { value: 'vendor', label: 'مقاول' }]} /></Form.Item></Col>
-            {assignKind !== 'none' && <Col xs={24}><Form.Item name="assignId" label={assignKind === 'user' ? 'الفني' : 'المقاول'} rules={[{ required: true, message: 'اختر' }]}>
+            <Col xs={24} md={12}><Form.Item name="srType" label={tx("نوع الطلب")} rules={[{ required: true, message: tx("اختر نوع الطلب") }]}><Select options={SR_TYPES} /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="priority" label={tx("الأولوية")}>
+              <Select options={[{ value: 'low', label: tx("منخفضة") }, { value: 'medium', label: tx("متوسطة") }, { value: 'high', label: tx("عالية") }, { value: 'urgent', label: tx("عاجلة") }]} /></Form.Item></Col>
+            <Col xs={24}><Form.Item name="description" label={tx("وصف المشكلة")} rules={[{ required: true, message: tx("اكتب وصفاً مختصراً") }]}><Input.TextArea rows={3} /></Form.Item></Col>
+            <Col xs={12} md={8}><Form.Item name="visitDate" label={tx("الموعد المفضل")}><DatePicker style={{ width: '100%' }} disabledDate={d => d.isBefore(dayjs(), 'day')} /></Form.Item></Col>
+            <Col xs={12} md={8}><Form.Item name="visitSlot" label={tx("الفترة")}><Select options={SLOTS} /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="contactPhone" label={tx("هاتف التواصل")}><Input dir="ltr" /></Form.Item></Col>
+            <Col xs={24}><Form.Item name="assignKind" label={tx("الإسناد")}>
+              <Radio.Group options={[{ value: 'none', label: tx("بدون إسناد الآن") }, { value: 'user', label: tx("فني") }, { value: 'vendor', label: tx("مقاول") }]} /></Form.Item></Col>
+            {assignKind !== 'none' && <Col xs={24}><Form.Item name="assignId" label={assignKind === 'user' ? tx("الفني") : tx("المقاول")} rules={[{ required: true, message: tx("اختر") }]}>
               <Select showSearch optionFilterProp="label" options={(assignKind === 'user' ? assignees.users : assignees.vendors).map((a: any) => ({ value: a.id, label: `${a.name ?? ''}${a.phone ? ` · ${a.phone}` : ''}` }))} /></Form.Item></Col>}
-            <Col xs={24}><Form.Item name="notes" label="ملاحظات"><Input.TextArea rows={2} /></Form.Item></Col>
+            <Col xs={24}><Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={2} /></Form.Item></Col>
           </Row>
         </Form>
       </Modal>

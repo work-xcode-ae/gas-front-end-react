@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { PRIMARY, money, litres } from './forms';
 import { useNavigate } from 'react-router-dom';
 import PremisesWizard from './PremisesWizard';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 
@@ -32,29 +33,29 @@ export default function BuildingRestaurantsTab({ buildingId, isVilla, onCount }:
   }, [buildingId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load, key]);
 
-  if (isVilla) return <Alert type="info" showIcon message="هذا السجل فيلا — المطاعم تُضاف إلى المباني. بيانات الفيلا وعقدها وتعبئاتها في صفحة الفلل." />;
+  if (isVilla) return <Alert type="info" showIcon message={tx("هذا السجل فيلا — المطاعم تُضاف إلى المباني. بيانات الفيلا وعقدها وتعبئاتها في صفحة الفلل.")} />;
   return (
     <div>
       <Space style={{ marginBottom: 12, width: '100%', justifyContent: 'space-between' }} wrap>
         <Text type="secondary" style={{ fontSize: 12 }}>
-          <ShopOutlined /> لكل مطعم مالكه والمخولون بالتوقيع وخزانه الخاص، ويُفوتر لكل تعبئة حسب سعر اللتر في عقده. شهادة الدفاع المدني تبقى على مستوى المبنى.
+          <ShopOutlined /> {tx("لكل مطعم مالكه والمخولون بالتوقيع وخزانه الخاص، ويُفوتر لكل تعبئة حسب سعر اللتر في عقده. شهادة الدفاع المدني تبقى على مستوى المبنى.")}
         </Text>
-        {can('buildings.manage') && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY }} onClick={() => setFormOpen(true)}>إضافة مطعم</Button>}
+        {can('buildings.manage') && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY }} onClick={() => setFormOpen(true)}>{tx("إضافة مطعم")}</Button>}
       </Space>
-      {rows.some(r => !r.contractNo && r.isActive) && <Alert type="warning" showIcon style={{ marginBottom: 10 }} message="بعض المطاعم بلا عقد توريد نشط — لا يمكن فوترة تعبئاتها حتى يُضاف العقد." />}
+      {rows.some(r => !r.contractNo && r.isActive) && <Alert type="warning" showIcon style={{ marginBottom: 10 }} message={tx("بعض المطاعم بلا عقد توريد نشط — لا يمكن فوترة تعبئاتها حتى يُضاف العقد.")} />}
       <Table<PremisesListItem> rowKey="id" size="small" loading={loading} dataSource={rows} pagination={false}
-        locale={{ emptyText: <Empty description="لا توجد مطاعم في هذا المبنى" /> }}
+        locale={{ emptyText: <Empty description={tx("لا توجد مطاعم في هذا المبنى")} /> }}
         onRow={r => ({ onClick: () => openRestaurant(r.id), style: { cursor: 'pointer', opacity: r.isActive ? 1 : 0.55 } })}
         columns={[
-          { title: 'الرمز', dataIndex: 'code', render: v => <Text code>{v}</Text> },
-          { title: 'المطعم', dataIndex: 'name', render: (v, r) => <div><Text strong>{v}</Text>{r.unitNo && <div style={{ fontSize: 11, color: '#888' }}>وحدة {r.unitNo}</div>}</div> },
-          { title: 'المالك', dataIndex: 'owner' },
-          { title: 'المخولون', dataIndex: 'signatories', render: v => v > 0 ? <Tag color="green">{v}</Tag> : <Tag color="red">0</Tag> },
-          { title: 'الخزان', render: (_, r) => r.tanks > 0 ? <div style={{ minWidth: 120 }}><Progress percent={Number(r.levelPct ?? 0)} size="small" />
+          { title: tx("الرمز"), dataIndex: 'code', render: v => <Text code>{v}</Text> },
+          { title: tx("المطعم"), dataIndex: 'name', render: (v, r) => <div><Text strong>{v}</Text>{r.unitNo && <div style={{ fontSize: 11, color: '#888' }}>{tx("وحدة")} {r.unitNo}</div>}</div> },
+          { title: tx("المالك"), dataIndex: 'owner' },
+          { title: tx("المخولون"), dataIndex: 'signatories', render: v => v > 0 ? <Tag color="green">{v}</Tag> : <Tag color="red">0</Tag> },
+          { title: tx("الخزان"), render: (_, r) => r.tanks > 0 ? <div style={{ minWidth: 120 }}><Progress percent={Number(r.levelPct ?? 0)} size="small" />
             <div style={{ fontSize: 11, color: '#888' }}>{litres(r.capacityLitres)}</div></div> : '—' },
-          { title: 'سعر اللتر', dataIndex: 'pricePerLitre', render: (v, r) => r.contractNo ? Number(v).toLocaleString() : <Tag color="red">بلا عقد</Tag> },
-          { title: 'جاهزة للفوترة', dataIndex: 'readyToInvoice', render: v => v > 0 ? <Tag color="orange">{v}</Tag> : '—' },
-          { title: 'المفوتر', dataIndex: 'invoicedTotal', render: v => money(v) },
+          { title: tx("سعر اللتر"), dataIndex: 'pricePerLitre', render: (v, r) => r.contractNo ? Number(v).toLocaleString() : <Tag color="red">{tx("بلا عقد")}</Tag> },
+          { title: tx("جاهزة للفوترة"), dataIndex: 'readyToInvoice', render: v => v > 0 ? <Tag color="orange">{v}</Tag> : '—' },
+          { title: tx("المفوتر"), dataIndex: 'invoicedTotal', render: v => money(v) },
         ]} />
       <PremisesWizard type="restaurant" buildingId={buildingId} open={formOpen} onClose={() => setFormOpen(false)} onListChanged={() => setKey(k => k + 1)}
         onSaved={id => { setFormOpen(false); setKey(k => k + 1); openRestaurant(id); }} />

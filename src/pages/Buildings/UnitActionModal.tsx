@@ -10,12 +10,15 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { postReceipt } from '../../api/receipts';
+import NoTankWarning from '../../components/NoTankWarning';
 import { useReference } from '../../api/reference';
 import type { UnitDto } from '../../api/units';
 import { openPrintWindow, printInvoice, printReceipt, printSupplyContract } from '../../utils/printDocs';
 import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { serviceTypeOptions, toTermInputs, usageTypeOptions, type ContractTermItem } from '../../api/terms';
 import ServiceRequestTracker, { AssigneePicker, PRIORITY_STYLE, SR_FLOW_CSS, SrFlow, useAssignees } from './ServiceRequestTracker';
+import { phoneRule, emiratesIdRule, dupContactRule } from '../../utils/validators';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -47,34 +50,34 @@ interface ContractInfo { contract: { contractNo: string; startDate: string; endD
 
 const dateStr = (v?: dayjs.Dayjs | null) => (v ? v.format('YYYY-MM-DD') : undefined);
 const d = (v?: string | null) => (v ? String(v).slice(0, 10) : '—');
-const money = (v?: number | null) => (v == null || v === 0 ? '—' : `${Number(v).toLocaleString()} د.إ`);
-const floorLabel = (f?: number | null) => (f == null ? '' : f === 0 ? 'الطابق الأرضي' : f < 0 ? `بدروم ${Math.abs(f)}` : `الطابق ${f}`);
+const money = (v?: number | null) => (v == null || v === 0 ? '—' : tx("{0} د.إ", [Number(v).toLocaleString()]));
+const floorLabel = (f?: number | null) => (f == null ? '' : f === 0 ? tx("الطابق الأرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : tx("الطابق {0}", [f]));
 
 const META: Record<UnitAction, { icon: React.ReactNode; title: string; ok: string; color: string }> = {
-  tenant:  { icon: <UserAddOutlined />, title: 'إضافة مستأجر وعقد توريد غاز', ok: 'حفظ المستأجر والعقد', color: PRIMARY },
-  meter:   { icon: <FireOutlined />, title: 'تركيب عداد غاز', ok: 'تركيب العداد', color: '#d46b08' },
-  reading: { icon: <DatabaseOutlined />, title: 'تسجيل قراءة عداد', ok: 'حفظ القراءة', color: '#1565c0' },
-  service: { icon: <ToolOutlined />, title: 'طلب خدمة جديد', ok: 'إرسال الطلب', color: PRIMARY },
-  services: { icon: <UnorderedListOutlined />, title: 'متابعة طلبات الخدمة', ok: 'إرسال الطلب', color: PRIMARY },
-  payment: { icon: <WalletOutlined />, title: 'تسجيل دفعة من العميل', ok: 'حفظ الدفعة', color: PRIMARY },
-  terminate: { icon: <StopOutlined />, title: 'إنهاء عقد المستأجر الحالي', ok: 'إنهاء العقد', color: '#c62828' },
-  invoice: { icon: <FileTextOutlined />, title: 'إصدار فاتورة استهلاك غاز', ok: 'إصدار الفاتورة', color: PRIMARY },
+  tenant:  { icon: <UserAddOutlined />, title: tx("إضافة مستأجر وعقد توريد غاز"), ok: tx("حفظ المستأجر والعقد"), color: PRIMARY },
+  meter:   { icon: <FireOutlined />, title: tx("تركيب عداد غاز"), ok: tx("تركيب العداد"), color: '#d46b08' },
+  reading: { icon: <DatabaseOutlined />, title: tx("تسجيل قراءة عداد"), ok: tx("حفظ القراءة"), color: '#1565c0' },
+  service: { icon: <ToolOutlined />, title: tx("طلب خدمة جديد"), ok: tx("إرسال الطلب"), color: PRIMARY },
+  services: { icon: <UnorderedListOutlined />, title: tx("متابعة طلبات الخدمة"), ok: tx("إرسال الطلب"), color: PRIMARY },
+  payment: { icon: <WalletOutlined />, title: tx("تسجيل دفعة من العميل"), ok: tx("حفظ الدفعة"), color: PRIMARY },
+  terminate: { icon: <StopOutlined />, title: tx("إنهاء عقد المستأجر الحالي"), ok: tx("إنهاء العقد"), color: '#c62828' },
+  invoice: { icon: <FileTextOutlined />, title: tx("إصدار فاتورة استهلاك غاز"), ok: tx("إصدار الفاتورة"), color: PRIMARY },
 };
 
 /** Common service request types: label, icon and the priority they suggest. */
 const SR_TYPES = [
-  { value: 'leak', label: 'تسريب / رائحة غاز', icon: <AlertOutlined />, priority: 'urgent', color: '#c62828' },
-  { value: 'outage', label: 'انقطاع الغاز', icon: <PoweroffOutlined />, priority: 'high', color: '#d46b08' },
-  { value: 'meter', label: 'صيانة / عطل عداد', icon: <DashboardOutlined />, priority: 'medium', color: '#1565c0' },
-  { value: 'inspection', label: 'فحص دوري', icon: <SearchOutlined />, priority: 'low', color: PRIMARY },
-  { value: 'install', label: 'تركيب / نقل', icon: <SwapOutlined />, priority: 'medium', color: '#6d4c41' },
-  { value: 'other', label: 'أخرى', icon: <EllipsisOutlined />, priority: 'medium', color: '#555' },
+  { value: 'leak', label: tx("تسريب / رائحة غاز"), icon: <AlertOutlined />, priority: 'urgent', color: '#c62828' },
+  { value: 'outage', label: tx("انقطاع الغاز"), icon: <PoweroffOutlined />, priority: 'high', color: '#d46b08' },
+  { value: 'meter', label: tx("صيانة / عطل عداد"), icon: <DashboardOutlined />, priority: 'medium', color: '#1565c0' },
+  { value: 'inspection', label: tx("فحص دوري"), icon: <SearchOutlined />, priority: 'low', color: PRIMARY },
+  { value: 'install', label: tx("تركيب / نقل"), icon: <SwapOutlined />, priority: 'medium', color: '#6d4c41' },
+  { value: 'other', label: tx("أخرى"), icon: <EllipsisOutlined />, priority: 'medium', color: '#555' },
 ];
 const VISIT_SLOTS = [
-  { value: 'morning', label: 'صباحاً (8 – 12)' },
-  { value: 'afternoon', label: 'ظهراً (12 – 4)' },
-  { value: 'evening', label: 'مساءً (4 – 8)' },
-  { value: 'any', label: 'أي وقت' },
+  { value: 'morning', label: tx("صباحاً (8 – 12)") },
+  { value: 'afternoon', label: tx("ظهراً (12 – 4)") },
+  { value: 'evening', label: tx("مساءً (4 – 8)") },
+  { value: 'any', label: tx("أي وقت") },
 ];
 
 /** Service request type cards (form control: value = type code). */
@@ -149,7 +152,7 @@ const DurationPills: React.FC<{ value?: number; onChange?: (v?: number) => void;
       return (
         <button type="button" key={m} className="ua-pill" onClick={() => { onChange?.(m); onPick(m); }}
           style={{ borderColor: on ? PRIMARY : '#dfe6df', background: on ? PRIMARY : '#fff', color: on ? '#fff' : '#3d4a40' }}>
-          {m === 6 ? '6 أشهر' : m === 12 ? 'سنة' : m === 24 ? 'سنتان' : '3 سنوات'}
+          {m === 6 ? tx("6 أشهر") : m === 12 ? tx("سنة") : m === 24 ? tx("سنتان") : tx("3 سنوات")}
         </button>
       );
     })}
@@ -281,7 +284,7 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           contractId = r?.id;
         }
         if (printWin) { if (contractId) printSupplyContract(printWin, contractId); else printWin.close(); }
-        message.success(`تم ربط المستأجر بالوحدة ${unit.no}`);
+        message.success(tx("تم ربط المستأجر بالوحدة {0}", [unit.no]));
       }
       if (action === 'meter') {
         if (v.mode === 'new') {
@@ -294,8 +297,8 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           await api(`/meters/${v.meterId}/assign`, { body: { unitId: unit.id, fromDate: dateStr(v.installDate) } });
         }
         message.success(v.mode === 'new'
-          ? `تم تسجيل العداد في المخزون ثم تركيبه في الوحدة ${unit.no}`
-          : `تم تركيب العداد من المخزون في الوحدة ${unit.no}`);
+          ? tx("تم تسجيل العداد في المخزون ثم تركيبه في الوحدة {0}", [unit.no])
+          : tx("تم تركيب العداد من المخزون في الوحدة {0}", [unit.no]));
         if (v.addTenantNext && !unit.contractId) next = 'tenant';
       }
       if (action === 'reading') {
@@ -306,19 +309,19 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           readingValue: v.readingValue, readingDate: date.toISOString(), method: v.method, notes: v.notes?.trim() || undefined, allowReset: !!v.allowReset,
           issueInvoice: !!(unit.contractId && v.issueInvoice),
         } });
-        const used = r?.consumption != null ? ` — استهلاك ${r.consumption} م³` : '';
+        const used = r?.consumption != null ? tx(" — استهلاك {0} م³", [r.consumption]) : '';
         if (r?.invoice) {
-          message.success(`تم تسجيل القراءة${used} وإصدار الفاتورة ${r.invoice.invoiceNo} — ${Number(r.invoice.totalAmount).toLocaleString()} د.إ`, 6);
+          message.success(tx("تم تسجيل القراءة{0} وإصدار الفاتورة {1} — {2} د.إ", [used, r.invoice.invoiceNo, Number(r.invoice.totalAmount).toLocaleString()]), 6);
           if (v.printInvoice && printWin) printInvoice(printWin, r.invoice.id, ctx);
           else printWin?.close();
         } else {
-          message.success(`تم تسجيل القراءة${used}`);
+          message.success(tx("تم تسجيل القراءة{0}", [used]));
           if (r?.invoiceWarning) message.warning(r.invoiceWarning, 6);
           printWin?.close();
         }
       }
       if (action === 'service' || action === 'services') {
-        if (srAssignKind !== 'none' && !srAssignId) { message.warning('اختر الفني / المقاول أو «بدون إسناد الآن»'); setSaving(false); return; }
+        if (srAssignKind !== 'none' && !srAssignId) { message.warning(tx("اختر الفني / المقاول أو «بدون إسناد الآن»")); setSaving(false); return; }
         const r = await api<{ id: number; requestNo: string }>('/service-requests', { body: {
           buildingId: unit.buildingId, unitId: unit.id, tenantId: unit.tenantId ?? undefined, meterId: unit.meterId ?? undefined,
           description: [SR_TYPES.find(t => t.value === v.srType)?.label, v.description?.trim()].filter(Boolean).join(' — '),
@@ -331,7 +334,7 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           assignedTo: srAssignKind === 'user' ? srAssignId : undefined,
           assignedVendorId: srAssignKind === 'vendor' ? srAssignId : undefined,
         } });
-        message.success(`تم إنشاء طلب الخدمة ${r.requestNo}${srAssignId ? ' وإسناده — الحالة: قيد التنفيذ' : ' — الحالة: معلق'}`);
+        message.success(tx("تم إنشاء طلب الخدمة {0}{1}", [r.requestNo, srAssignId ? tx(" وإسناده — الحالة: قيد التنفيذ") : tx(" — الحالة: معلق")]));
         // stay in the panel and show the new request in the tracker
         onSaved?.();
         form.resetFields();
@@ -345,16 +348,16 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           tenantId: unit.tenantId, amount: v.amount, date: dateStr(v.date), method: v.method, reference: v.reference?.trim() || undefined,
           notes: v.notes?.trim() || undefined, invoiceId: v.alloc === 'invoice' ? v.invoiceId : undefined,
         } });
-        message.success(`تم تسجيل الدفعة — إيصال ${r.receiptNo}`);
+        message.success(tx("تم تسجيل الدفعة — إيصال {0}", [r.receiptNo]));
         if (printWin) printReceipt(printWin, r.id, ctx);
       }
       if (action === 'terminate') {
         const r = await api<{ invoiceId?: number | null }>(`/supply-contracts/${unit.contractId}/terminate`, { body: {
           date: dateStr(v.date), reason: v.reason?.trim(), closingReading: unit.meterId ? v.closingReading : undefined, issueFinalInvoice: !!v.finalInvoice,
         } });
-        message.success(`تم إنهاء العقد ${unit.contractNo ?? ''} — الوحدة ${unit.no} أصبحت شاغرة`);
+        message.success(tx("تم إنهاء العقد {0} — الوحدة {1} أصبحت شاغرة", [unit.contractNo ?? '', unit.no]));
         if (r?.invoiceId) { if (printWin) printInvoice(printWin, r.invoiceId, ctx); }
-        else { printWin?.close(); if (v.finalInvoice) message.info('لا يوجد استهلاك غير مفوتر — لم تُصدر فاتورة نهائية.', 5); }
+        else { printWin?.close(); if (v.finalInvoice) message.info(tx("لا يوجد استهلاك غير مفوتر — لم تُصدر فاتورة نهائية."), 5); }
         if (v.addNext) next = 'tenant';
       }
       if (action === 'invoice') {
@@ -362,11 +365,11 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           `/supply-contracts/${unit.contractId}/generate-invoice`, { body: { periodStart: dateStr(v.periodStart), periodEnd: dateStr(v.periodEnd), issue: !!v.issue } });
         if (!r.created) {
           printWin?.close();
-          message.info('لا يوجد استهلاك أو رسوم غير مفوترة في هذه الفترة.', 5);
+          message.info(tx("لا يوجد استهلاك أو رسوم غير مفوترة في هذه الفترة."), 5);
           setSaving(false);
           return;
         }
-        message.success(`تم إصدار الفاتورة ${r.invoiceNo} — ${Number(r.totalAmount ?? 0).toLocaleString()} د.إ`);
+        message.success(tx("تم إصدار الفاتورة {0} — {1} د.إ", [r.invoiceNo, Number(r.totalAmount ?? 0).toLocaleString()]));
         if (printWin && r.id) printInvoice(printWin, r.id, ctx);
       }
       onDone(next);
@@ -397,7 +400,7 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
   const unitLine = [unit.buildingName, floorLabel(unit.floor), unit.typeLabel].filter(Boolean).join(' · ');
   const amount = (name: string, label: string, extra?: string) => (
     <Form.Item name={name} label={label} extra={extra}>
-      <InputNumber min={0} style={{ width: '100%' }} placeholder="0" addonAfter="د.إ"
+      <InputNumber min={0} style={{ width: '100%' }} placeholder="0" addonAfter={tx("د.إ")}
         formatter={x => `${x ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={x => (x ? Number(x.replace(/,/g, '')) : (null as any))} />
     </Form.Item>
   );
@@ -487,18 +490,18 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
 
       {/* header */}
       <div className="ua-head" style={action === 'terminate' ? { background: 'linear-gradient(135deg, #8e1c1c 0%, #4a0e0e 100%)' } : undefined}>
-        <button type="button" className="ua-back" onClick={onClose} disabled={saving}><ArrowRightOutlined /> رجوع لتفاصيل الوحدة</button>
+        <button type="button" className="ua-back" onClick={onClose} disabled={saving}><ArrowRightOutlined /> {tx("رجوع لتفاصيل الوحدة")}</button>
         <div className="ua-head-row">
           <span className="ua-head-icon">{meta.icon}</span>
           <div>
-            <div className="ua-head-title">{isService ? (srTab === 'track' ? 'متابعة طلبات الخدمة' : 'طلب خدمة جديد') : meta.title}</div>
+            <div className="ua-head-title">{isService ? (srTab === 'track' ? tx("متابعة طلبات الخدمة") : tx("طلب خدمة جديد")) : meta.title}</div>
             <div className="ua-head-sub">{unitLine}</div>
           </div>
           <span className="ua-unit-chip"><HomeOutlined style={{ marginInlineEnd: 6, color: GOLD }} />{unit.no}</span>
         </div>
         {isTenant && !noMeter && (
           <Steps className="ua-steps" size="small" current={step}
-            items={[{ title: 'بيانات المستأجر', icon: <UserOutlined /> }, { title: 'العقد والرسوم', icon: <SafetyCertificateOutlined /> }]} />
+            items={[{ title: tx("بيانات المستأجر"), icon: <UserOutlined /> }, { title: tx("العقد والرسوم"), icon: <SafetyCertificateOutlined /> }]} />
         )}
       </div>
 
@@ -508,53 +511,53 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           {noMeter && (
             <div className="ua-nometer">
               <div className="ua-nometer-icon"><DashboardOutlined /></div>
-              <div className="ua-nometer-title">لا يوجد عداد غاز في الوحدة {unit.no}</div>
+              <div className="ua-nometer-title">{tx("لا يوجد عداد غاز في الوحدة")} {unit.no}</div>
               <div className="ua-nometer-desc">
-                العداد يتبع الوحدة وليس المستأجر، ويجب تركيبه قبل تسجيل أي مستأجر.<br />
-                بعد التركيب يُفتح نموذج المستأجر مباشرة لتسجيل العقد والقراءة الافتتاحية.
+                {tx("العداد يتبع الوحدة وليس المستأجر، ويجب تركيبه قبل تسجيل أي مستأجر.")}<br />
+                {tx("بعد التركيب يُفتح نموذج المستأجر مباشرة لتسجيل العقد والقراءة الافتتاحية.")}
               </div>
               <div className="ua-nometer-steps">
-                <span className="on"><span>1</span>تركيب العداد</span>
-                <span><span>2</span>المستأجر والعقد</span>
-                <span><span>3</span>القراءة الافتتاحية</span>
+                <span className="on"><span>1</span>{tx("تركيب العداد")}</span>
+                <span><span>2</span>{tx("المستأجر والعقد")}</span>
+                <span><span>3</span>{tx("القراءة الافتتاحية")}</span>
               </div>
               <Button type="primary" size="large" icon={<FireOutlined />} onClick={() => { tenantAfterMeter = true; onDone('meter'); }}
-                style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 10, fontWeight: 600, minWidth: 200 }}>تركيب عداد أولاً</Button>
+                style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 10, fontWeight: 600, minWidth: 200 }}>{tx("تركيب عداد أولاً")}</Button>
             </div>
           )}
           {isTenant && !noMeter && (
             <>
-              {unit.contractId && <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={`الوحدة عليها عقد نشط (${unit.contractNo}) — أنهِ العقد الحالي أولاً.`} />}
+              {unit.contractId && <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("الوحدة عليها عقد نشط ({0}) — أنهِ العقد الحالي أولاً.", [unit.contractNo])} />}
               <div style={{ display: step === 0 ? 'block' : 'none' }}>
                 <Form.Item name="mode" noStyle>
                   <ChoiceCards options={[
-                    { value: 'new', icon: <UserAddOutlined />, title: 'مستأجر جديد', desc: 'تسجيل بيانات مستأجر لأول مرة' },
-                    { value: 'existing', icon: <TeamOutlined />, title: 'مستأجر موجود', desc: 'اختيار مستأجر مسجّل في النظام' },
+                    { value: 'new', icon: <UserAddOutlined />, title: tx("مستأجر جديد"), desc: tx("تسجيل بيانات مستأجر لأول مرة") },
+                    { value: 'existing', icon: <TeamOutlined />, title: tx("مستأجر موجود"), desc: tx("اختيار مستأجر مسجّل في النظام") },
                   ]} />
                 </Form.Item>
                 <Form.Item noStyle shouldUpdate={(a, b) => a.mode !== b.mode}>
                   {({ getFieldValue }) => getFieldValue('mode') === 'existing' ? (
-                    <Section icon={<TeamOutlined />} title="اختيار المستأجر" hint="ابحث بالاسم أو رمز المستأجر أو رقم الهاتف">
-                      <Form.Item name="tenantId" rules={[{ required: true, message: 'اختر المستأجر' }]}>
-                        <Select size="large" showSearch optionFilterProp="label" placeholder="ابحث عن مستأجر…" suffixIcon={<UserOutlined />}
-                          notFoundContent={<Text type="secondary">لا يوجد مستأجرون — اختر «مستأجر جديد»</Text>}
+                    <Section icon={<TeamOutlined />} title={tx("اختيار المستأجر")} hint={tx("ابحث بالاسم أو رمز المستأجر أو رقم الهاتف")}>
+                      <Form.Item name="tenantId" rules={[{ required: true, message: tx("اختر المستأجر") }]}>
+                        <Select size="large" showSearch optionFilterProp="label" placeholder={tx("ابحث عن مستأجر…")} suffixIcon={<UserOutlined />}
+                          notFoundContent={<Text type="secondary">{tx("لا يوجد مستأجرون — اختر «مستأجر جديد»")}</Text>}
                           options={tenants.map(x => ({ value: x.id, label: `${x.name ?? ''} — ${x.code ?? ''}${x.phone ? ` — ${x.phone}` : ''}` }))} />
                       </Form.Item>
                     </Section>
                   ) : (
                     <>
-                      <Section icon={<UserOutlined />} title="البيانات الشخصية">
+                      <Section icon={<UserOutlined />} title={tx("البيانات الشخصية")}>
                         <Row gutter={12}>
-                          <Col xs={24} md={12}><Form.Item name="nameAr" label="الاسم الكامل (عربي)" rules={[{ required: true, whitespace: true, message: 'الرجاء إدخال الاسم' }]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder="مثال: أحمد علي محمد" /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="nameAr" label={tx("الاسم الكامل (عربي)")} rules={[{ required: true, whitespace: true, message: tx("الرجاء إدخال الاسم") }]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder={tx("مثال: أحمد علي محمد")} /></Form.Item></Col>
                           <Col xs={24} md={12}><Form.Item name="nameEn" label="Full name (English)"><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder="e.g. Ahmed Ali" style={{ direction: 'ltr' }} /></Form.Item></Col>
-                          <Col xs={24} md={12}><Form.Item name="emiratesId" label="رقم الهوية الإماراتية"><Input prefix={<IdcardOutlined style={{ color: '#bbb' }} />} placeholder="784-YYYY-XXXXXXX-X" style={{ direction: 'ltr' }} /></Form.Item></Col>
-                          <Col xs={24} md={12}><Form.Item name="nationality" label="الجنسية"><Select showSearch optionFilterProp="label" options={lk('NATIONALITY')} /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="emiratesId" label={tx("رقم الهوية الإماراتية")} rules={[emiratesIdRule]}><Input prefix={<IdcardOutlined style={{ color: '#bbb' }} />} placeholder="784-YYYY-XXXXXXX-X" style={{ direction: 'ltr' }} /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="nationality" label={tx("الجنسية")}><Select showSearch optionFilterProp="label" options={lk('NATIONALITY')} /></Form.Item></Col>
                         </Row>
                       </Section>
-                      <Section icon={<PhoneOutlined />} title="بيانات التواصل">
+                      <Section icon={<PhoneOutlined />} title={tx("بيانات التواصل")}>
                         <Row gutter={12}>
-                          <Col xs={24} md={12}><Form.Item name="phone" label="رقم الهاتف" rules={[{ required: true, whitespace: true, message: 'الرجاء إدخال رقم الهاتف' }]}><Input prefix={<PhoneOutlined style={{ color: '#bbb' }} />} placeholder="+971 50 000 0000" style={{ direction: 'ltr' }} /></Form.Item></Col>
-                          <Col xs={24} md={12}><Form.Item name="email" label="البريد الإلكتروني" rules={[{ type: 'email', message: 'بريد غير صالح' }]}><Input prefix={<MailOutlined style={{ color: '#bbb' }} />} placeholder="name@email.com" style={{ direction: 'ltr' }} /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="phone" label={tx("رقم الهاتف")} rules={[{ required: true, whitespace: true, message: tx("الرجاء إدخال رقم الهاتف") }, phoneRule, dupContactRule('phone')]}><Input prefix={<PhoneOutlined style={{ color: '#bbb' }} />} placeholder="+971 50 000 0000" style={{ direction: 'ltr' }} /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="email" label={tx("البريد الإلكتروني")} rules={[{ type: 'email', message: tx("بريد غير صالح") }, dupContactRule('email')]}><Input prefix={<MailOutlined style={{ color: '#bbb' }} />} placeholder="name@email.com" style={{ direction: 'ltr' }} /></Form.Item></Col>
                         </Row>
                       </Section>
                     </>
@@ -563,102 +566,103 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
               </div>
 
               <div style={{ display: step === 1 ? 'block' : 'none' }}>
-                <Section icon={<CalendarOutlined />} title="مدة العقد" hint="العقد «النشط» يجعل الوحدة مؤجرة فوراً">
-                  <Form.Item name="duration" label="المدة" style={{ marginBottom: 12 }}>
+                <NoTankWarning buildingId={unit.buildingId} />
+                <Section icon={<CalendarOutlined />} title={tx("مدة العقد")} hint={tx("العقد «النشط» يجعل الوحدة مؤجرة فوراً")}>
+                  <Form.Item name="duration" label={tx("المدة")} style={{ marginBottom: 12 }}>
                     <DurationPills onPick={months => {
                       const start = form.getFieldValue('startDate') ?? dayjs();
                       form.setFieldsValue({ endDate: dayjs(start).add(months, 'month').subtract(1, 'day') });
                     }} />
                   </Form.Item>
                   <Row gutter={12}>
-                    <Col xs={24} md={8}><Form.Item name="startDate" label="تاريخ البداية" rules={[{ required: true, message: 'مطلوب' }]}>
+                    <Col xs={24} md={8}><Form.Item name="startDate" label={tx("تاريخ البداية")} rules={[{ required: true, message: tx("مطلوب") }]}>
                       <DatePicker style={{ width: '100%' }} onChange={d => {
                         const months = form.getFieldValue('duration');
                         if (d && months) form.setFieldsValue({ endDate: d.add(months, 'month').subtract(1, 'day') });
                       }} /></Form.Item></Col>
-                    <Col xs={24} md={8}><Form.Item name="endDate" label="تاريخ الانتهاء" dependencies={['startDate']}
-                      rules={[{ required: true, message: 'مدة العقد مطلوبة' }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue('startDate') || v.isAfter(getFieldValue('startDate'), 'day') ? Promise.resolve() : Promise.reject(new Error('يجب أن يكون بعد تاريخ البداية'))) })]}>
+                    <Col xs={24} md={8}><Form.Item name="endDate" label={tx("تاريخ الانتهاء")} dependencies={['startDate']}
+                      rules={[{ required: true, message: tx("مدة العقد مطلوبة") }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue('startDate') || v.isAfter(getFieldValue('startDate'), 'day') ? Promise.resolve() : Promise.reject(new Error(tx("يجب أن يكون بعد تاريخ البداية")))) })]}>
                       <DatePicker style={{ width: '100%' }} onChange={() => form.setFieldsValue({ duration: undefined })} /></Form.Item></Col>
-                    <Col xs={24} md={8}><Form.Item name="status" label="حالة العقد"><Select options={[{ value: 'active', label: 'نشط — تفعيل الآن' }, { value: 'draft', label: 'مسودة' }]} /></Form.Item></Col>
+                    <Col xs={24} md={8}><Form.Item name="status" label={tx("حالة العقد")}><Select options={[{ value: 'active', label: tx("نشط — تفعيل الآن") }, { value: 'draft', label: tx("مسودة") }]} /></Form.Item></Col>
                   </Row>
                   <div className="ua-toggle">
-                    <div><div className="ua-toggle-title">تجديد تلقائي</div><div className="ua-toggle-desc">يُجدَّد العقد تلقائياً عند انتهائه</div></div>
+                    <div><div className="ua-toggle-title">{tx("تجديد تلقائي")}</div><div className="ua-toggle-desc">{tx("يُجدَّد العقد تلقائياً عند انتهائه")}</div></div>
                     <Form.Item name="autoRenew" valuePropName="checked" noStyle><Switch /></Form.Item>
                   </div>
                 </Section>
 
                 <Form.Item noStyle shouldUpdate={(a, b) => a.status !== b.status}>
                   {({ getFieldValue }) => getFieldValue('status') === 'active' ? (
-                    <Section icon={<DashboardOutlined />} title={`القراءة الافتتاحية — العداد ${unit.meter ?? ''}`} tone="#1565c0"
-                      hint="قراءة العداد يوم استلام الوحدة — بداية احتساب استهلاك هذا المستأجر">
+                    <Section icon={<DashboardOutlined />} title={tx("القراءة الافتتاحية — العداد {0}", [unit.meter ?? ''])} tone="#1565c0"
+                      hint={tx("قراءة العداد يوم استلام الوحدة — بداية احتساب استهلاك هذا المستأجر")}>
                       <Row gutter={12} align="middle" style={{ paddingBottom: 16 }}>
                         <Col xs={24} md={12}>
-                          <Form.Item name="openingReading" label="قراءة العداد عند الاستلام" style={{ marginBottom: 0 }}
-                            rules={[{ required: true, message: 'القراءة الافتتاحية مطلوبة' },
-                              { validator: (_, val) => (val == null || !lastRead || val >= lastRead.value ? Promise.resolve() : Promise.reject(new Error(`لا يمكن أن تكون أقل من آخر قراءة (${lastRead.value.toLocaleString()})`))) }]}>
-                            <InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter="م³" />
+                          <Form.Item name="openingReading" label={tx("قراءة العداد عند الاستلام")} style={{ marginBottom: 0 }}
+                            rules={[{ required: true, message: tx("القراءة الافتتاحية مطلوبة") },
+                              { validator: (_, val) => (val == null || !lastRead || val >= lastRead.value ? Promise.resolve() : Promise.reject(new Error(tx("لا يمكن أن تكون أقل من آخر قراءة ({0})", [lastRead.value.toLocaleString()])))) }]}>
+                            <InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter={tx("م³")} />
                           </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
                           <div className="ua-lastread">
-                            <div className="k">آخر قراءة مسجّلة للعداد</div>
-                            <div className="v">{lastRead ? `${lastRead.value.toLocaleString()} م³` : '—'}</div>
-                            <div className="d">{lastRead?.date ? dayjs(lastRead.date).format('YYYY-MM-DD') : 'لا توجد قراءات بعد'}</div>
+                            <div className="k">{tx("آخر قراءة مسجّلة للعداد")}</div>
+                            <div className="v">{lastRead ? tx("{0} م³", [lastRead.value.toLocaleString()]) : '—'}</div>
+                            <div className="d">{lastRead?.date ? dayjs(lastRead.date).format('YYYY-MM-DD') : tx("لا توجد قراءات بعد")}</div>
                           </div>
                         </Col>
                       </Row>
                     </Section>
                   ) : (
-                    <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message="العقد كمسودة — تُسجَّل القراءة الافتتاحية عند تفعيل العقد." />
+                    <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("العقد كمسودة — تُسجَّل القراءة الافتتاحية عند تفعيل العقد.")} />
                   )}
                 </Form.Item>
 
-                <Section icon={<DollarOutlined />} title="الرسوم" hint="اترك الحقل فارغاً إذا لم تنطبق الرسوم" tone="#8a6d1f">
+                <Section icon={<DollarOutlined />} title={tx("الرسوم")} hint={tx("اترك الحقل فارغاً إذا لم تنطبق الرسوم")} tone="#8a6d1f">
                   <Row gutter={12}>
                     <Col xs={24} md={12}>
-                      <Form.Item name="gasPrice" label="سعر الغاز" dependencies={['status']}
-                        rules={[({ getFieldValue }) => ({ validator: (_, v) => (getFieldValue('status') !== 'active' || (v != null && v > 0) ? Promise.resolve() : Promise.reject(new Error('سعر الغاز مطلوب للعقد النشط'))) })]}>
-                        <InputNumber min={0} step={0.1} style={{ width: '100%' }} placeholder="0.00" addonAfter="د.إ / م³" />
+                      <Form.Item name="gasPrice" label={tx("سعر الغاز")} dependencies={['status']}
+                        rules={[({ getFieldValue }) => ({ validator: (_, v) => (getFieldValue('status') !== 'active' || (v != null && v > 0) ? Promise.resolve() : Promise.reject(new Error(tx("سعر الغاز مطلوب للعقد النشط")))) })]}>
+                        <InputNumber min={0} step={0.1} style={{ width: '100%' }} placeholder="0.00" addonAfter={tx("د.إ / م³")} />
                       </Form.Item>
                     </Col>
-                    <Col xs={24} md={12}>{amount('monthlyFee', 'رسوم الخدمة الشهرية', 'Monthly service charges')}</Col>
-                    <Col xs={24} md={12}>{amount('maintenanceFee', 'رسوم صيانة شهرية')}</Col>
-                    <Col xs={24} md={12}>{amount('connectionFee', 'رسوم التوصيل / التسجيل', 'مرة واحدة — في الفاتورة الأولية')}</Col>
-                    <Col xs={24} md={12}>{amount('disconnectionFee', 'رسوم القطع', 'مرة واحدة — في الفاتورة الأولية')}</Col>
-                    <Col xs={24} md={12}>{amount('adminFee', 'رسوم إدارية', 'مرة واحدة — في الفاتورة الأولية')}</Col>
+                    <Col xs={24} md={12}>{amount('monthlyFee', tx("رسوم الخدمة الشهرية"), 'Monthly service charges')}</Col>
+                    <Col xs={24} md={12}>{amount('maintenanceFee', tx("رسوم صيانة شهرية"))}</Col>
+                    <Col xs={24} md={12}>{amount('connectionFee', tx("رسوم التوصيل / التسجيل"), tx("مرة واحدة — في الفاتورة الأولية"))}</Col>
+                    <Col xs={24} md={12}>{amount('disconnectionFee', tx("رسوم القطع"), tx("مرة واحدة — في الفاتورة الأولية"))}</Col>
+                    <Col xs={24} md={12}>{amount('adminFee', tx("رسوم إدارية"), tx("مرة واحدة — في الفاتورة الأولية"))}</Col>
                   </Row>
                 </Section>
 
-                <Section icon={<IdcardOutlined />} title="تفاصيل العقد" hint="تظهر في نموذج العقد المطبوع" tone="#6a1b9a">
+                <Section icon={<IdcardOutlined />} title={tx("تفاصيل العقد")} hint={tx("تظهر في نموذج العقد المطبوع")} tone="#6a1b9a">
                   <Row gutter={12}>
-                    <Col xs={24} md={12}><Form.Item name="serviceType" label="نوع الخدمة">
+                    <Col xs={24} md={12}><Form.Item name="serviceType" label={tx("نوع الخدمة")}>
                       <Radio.Group optionType="button" buttonStyle="solid" options={serviceTypeOptions(ref?.lookups?.CONTRACT_SERVICE_TYPE)} />
                     </Form.Item></Col>
-                    <Col xs={24} md={12}><Form.Item name="usageType" label="نوع العقد">
+                    <Col xs={24} md={12}><Form.Item name="usageType" label={tx("نوع العقد")}>
                       <Radio.Group optionType="button" buttonStyle="solid" options={usageTypeOptions(ref?.lookups?.CONTRACT_USAGE_TYPE)} />
                     </Form.Item></Col>
-                    <Col xs={24} md={12}><Form.Item name="billDelivery" label="طريقة استلام الفاتورة">
-                      <Checkbox.Group options={[{ value: 'email', label: 'البريد الإلكتروني' }, { value: 'post', label: 'صندوق البريد' }]} />
+                    <Col xs={24} md={12}><Form.Item name="billDelivery" label={tx("طريقة استلام الفاتورة")}>
+                      <Checkbox.Group options={[{ value: 'email', label: tx("البريد الإلكتروني") }, { value: 'post', label: tx("صندوق البريد") }]} />
                     </Form.Item></Col>
-                    <Col xs={24} md={12}><Form.Item name="billingCycleMonths" label="فاتورة واحدة كل">
-                      <Select options={[1, 2, 3, 6, 12].map(m => ({ value: m, label: m === 1 ? 'شهر (شهرياً)' : m === 3 ? '3 أشهر (ربع سنوي)' : m === 12 ? '12 شهراً (سنوي)' : `${m} أشهر` }))} />
+                    <Col xs={24} md={12}><Form.Item name="billingCycleMonths" label={tx("فاتورة واحدة كل")}>
+                      <Select options={[1, 2, 3, 6, 12].map(m => ({ value: m, label: m === 1 ? tx("شهر (شهرياً)") : m === 3 ? tx("3 أشهر (ربع سنوي)") : m === 12 ? tx("12 شهراً (سنوي)") : tx("{0} أشهر", [m]) }))} />
                     </Form.Item></Col>
                   </Row>
                 </Section>
 
-                <Section icon={<FileTextOutlined />} title="الشروط والأحكام" tone={PRIMARY}
-                  hint="من إعدادات الشروط لعقود توريد الغاز — يمكنك تعديل أي بند أو إضافة بنود خاصة بهذا المستأجر">
+                <Section icon={<FileTextOutlined />} title={tx("الشروط والأحكام")} tone={PRIMARY}
+                  hint={tx("من إعدادات الشروط لعقود توريد الغاز — يمكنك تعديل أي بند أو إضافة بنود خاصة بهذا المستأجر")}>
                   <div style={{ marginBottom: 12 }}>
                     <ContractTermsPicker contractType="supply" value={contractTerms} onChange={setContractTerms} />
                   </div>
                 </Section>
 
-                <Section icon={<SafetyCertificateOutlined />} title="الوديعة والفوترة" tone="#1565c0">
+                <Section icon={<SafetyCertificateOutlined />} title={tx("الوديعة والفوترة")} tone="#1565c0">
                   <Row gutter={12} align="bottom">
-                    <Col xs={24} md={12}>{amount('depositAmount', 'مبلغ الوديعة')}</Col>
+                    <Col xs={24} md={12}>{amount('depositAmount', tx("مبلغ الوديعة"))}</Col>
                     <Col xs={24} md={12}>
                       <div className="ua-toggle">
-                        <div><div className="ua-toggle-title">الوديعة مسددة</div><div className="ua-toggle-desc">تم استلام مبلغ الوديعة</div></div>
+                        <div><div className="ua-toggle-title">{tx("الوديعة مسددة")}</div><div className="ua-toggle-desc">{tx("تم استلام مبلغ الوديعة")}</div></div>
                         <Form.Item name="depositPaid" valuePropName="checked" noStyle><Switch /></Form.Item>
                       </div>
                     </Col>
@@ -667,36 +671,36 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                     {({ getFieldValue }) => getFieldValue('depositPaid') && Number(getFieldValue('depositAmount') ?? 0) > 0 ? (
                       <Row gutter={12}>
                         <Col xs={24} md={8}>
-                          <Form.Item name="depositMethod" label="طريقة استلام الوديعة" initialValue="cash" rules={[{ required: true }]}>
+                          <Form.Item name="depositMethod" label={tx("طريقة استلام الوديعة")} initialValue="cash" rules={[{ required: true }]}>
                             <Select options={[
-                              { value: 'cash', label: 'نقداً' }, { value: 'bank_transfer', label: 'تحويل بنكي' },
-                              { value: 'cheque', label: 'شيك' }, { value: 'card', label: 'بطاقة' },
+                              { value: 'cash', label: tx("نقداً") }, { value: 'bank_transfer', label: tx("تحويل بنكي") },
+                              { value: 'cheque', label: tx("شيك") }, { value: 'card', label: tx("بطاقة") },
                             ]} />
                           </Form.Item>
                         </Col>
                         <Col xs={24} md={8}>
-                          <Form.Item name="depositDate" label="تاريخ الاستلام">
-                            <DatePicker style={{ width: '100%' }} format="DD-MM-YYYY" disabledDate={d => d.isAfter(dayjs(), 'day')} placeholder="تاريخ بداية العقد" />
+                          <Form.Item name="depositDate" label={tx("تاريخ الاستلام")}>
+                            <DatePicker style={{ width: '100%' }} format="DD-MM-YYYY" disabledDate={d => d.isAfter(dayjs(), 'day')} placeholder={tx("تاريخ بداية العقد")} />
                           </Form.Item>
                         </Col>
                         <Col xs={24} md={8}>
-                          <Form.Item name="depositReference" label="المرجع (رقم الشيك / التحويل)">
+                          <Form.Item name="depositReference" label={tx("المرجع (رقم الشيك / التحويل)")}>
                             <Input />
                           </Form.Item>
                         </Col>
                         <Col span={24}>
                           <Alert type="info" showIcon style={{ marginBottom: 12 }}
-                            message="يُسجَّل سند قبض بالوديعة تلقائياً عند الحفظ (مدين الصندوق / البنك، دائن تأمينات العملاء)" />
+                            message={tx("يُسجَّل سند قبض بالوديعة تلقائياً عند الحفظ (مدين الصندوق / البنك، دائن تأمينات العملاء)")} />
                         </Col>
                       </Row>
                     ) : null}
                   </Form.Item>
                   <div className="ua-toggle">
-                    <div><div className="ua-toggle-title"><FileTextOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />إصدار فاتورة أولية</div><div className="ua-toggle-desc">برسوم التوصيل ورسوم القطع والوديعة غير المسددة</div></div>
+                    <div><div className="ua-toggle-title"><FileTextOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("إصدار فاتورة أولية")}</div><div className="ua-toggle-desc">{tx("برسوم التوصيل ورسوم القطع والوديعة غير المسددة")}</div></div>
                     <Form.Item name="issueInitialInvoice" valuePropName="checked" noStyle><Switch /></Form.Item>
                   </div>
                   <div className="ua-toggle">
-                    <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />طباعة العقد بعد الحفظ</div><div className="ua-toggle-desc">يفتح عقد توريد الغاز جاهزاً للطباعة والتوقيع</div></div>
+                    <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("طباعة العقد بعد الحفظ")}</div><div className="ua-toggle-desc">{tx("يفتح عقد توريد الغاز جاهزاً للطباعة والتوقيع")}</div></div>
                     <Form.Item name="printContract" valuePropName="checked" noStyle><Switch /></Form.Item>
                   </div>
                 </Section>
@@ -707,10 +711,10 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                     const tenantName = v.mode === 'existing' ? tenants.find(t => t.id === v.tenantId)?.name : v.nameAr;
                     return (
                       <div className="ua-summary">
-                        <div><div className="k">المستأجر</div><div className="v">{tenantName || '—'}</div></div>
-                        <div><div className="k">من</div><div className="v">{v.startDate ? dayjs(v.startDate).format('YYYY-MM-DD') : '—'}</div></div>
-                        <div><div className="k">إلى</div><div className="v">{v.endDate ? dayjs(v.endDate).format('YYYY-MM-DD') : '—'}</div></div>
-                        <div><div className="k">القراءة الافتتاحية</div><div className="v">{v.status === 'active' && v.openingReading != null ? `${Number(v.openingReading).toLocaleString()} م³` : '—'}</div></div>
+                        <div><div className="k">{tx("المستأجر")}</div><div className="v">{tenantName || '—'}</div></div>
+                        <div><div className="k">{tx("من")}</div><div className="v">{v.startDate ? dayjs(v.startDate).format('YYYY-MM-DD') : '—'}</div></div>
+                        <div><div className="k">{tx("إلى")}</div><div className="v">{v.endDate ? dayjs(v.endDate).format('YYYY-MM-DD') : '—'}</div></div>
+                        <div><div className="k">{tx("القراءة الافتتاحية")}</div><div className="v">{v.status === 'active' && v.openingReading != null ? tx("{0} م³", [Number(v.openingReading).toLocaleString()]) : '—'}</div></div>
                       </div>
                     );
                   }}
@@ -722,48 +726,48 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           {/* ───────── install meter ───────── */}
           {action === 'meter' && (
             <>
-              {unit.meterId && <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={`الوحدة بها عداد مركّب (${unit.meter}) — فك العداد الحالي أولاً.`} />}
+              {unit.meterId && <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("الوحدة بها عداد مركّب ({0}) — فك العداد الحالي أولاً.", [unit.meter])} />}
               <Form.Item name="mode" noStyle>
                 <ChoiceCards options={[
-                  { value: 'existing', icon: <InboxOutlined />, title: `من المخزون${meters.length ? ` (${meters.length})` : ''}`, desc: 'اختيار عداد متوفر في المخزون' },
-                  { value: 'new', icon: <PlusCircleOutlined />, title: 'عداد جديد', desc: 'يُسجَّل في المخزون ثم يُركّب هنا مباشرة' },
+                  { value: 'existing', icon: <InboxOutlined />, title: tx("من المخزون{0}", [meters.length ? ` (${meters.length})` : '']), desc: tx("اختيار عداد متوفر في المخزون") },
+                  { value: 'new', icon: <PlusCircleOutlined />, title: tx("عداد جديد"), desc: tx("يُسجَّل في المخزون ثم يُركّب هنا مباشرة") },
                 ]} />
               </Form.Item>
               <Form.Item noStyle shouldUpdate={(a, b) => a.mode !== b.mode}>
                 {({ getFieldValue }) => getFieldValue('mode') === 'existing' ? (
-                  <Section icon={<InboxOutlined />} title="اختيار العداد" tone="#d46b08">
-                    <Form.Item name="meterId" rules={[{ required: true, message: 'اختر العداد' }]} extra={meters.length ? undefined : 'لا توجد عدادات غير مركّبة — اختر «عداد جديد»'}>
-                      <Select size="large" showSearch optionFilterProp="label" placeholder="اختر عداداً…"
+                  <Section icon={<InboxOutlined />} title={tx("اختيار العداد")} tone="#d46b08">
+                    <Form.Item name="meterId" rules={[{ required: true, message: tx("اختر العداد") }]} extra={meters.length ? undefined : tx("لا توجد عدادات غير مركّبة — اختر «عداد جديد»")}>
+                      <Select size="large" showSearch optionFilterProp="label" placeholder={tx("اختر عداداً…")}
                         options={meters.map(x => ({ value: x.id, label: `${x.meterNo}${x.serial ? ` — ${x.serial}` : ''}${x.typeLabel ? ` — ${x.typeLabel}` : ''}${x.brand ? ` — ${x.brand}` : ''}` }))} />
                     </Form.Item>
                   </Section>
                 ) : (
-                  <Section icon={<FireOutlined />} title="بيانات العداد" tone="#d46b08">
+                  <Section icon={<FireOutlined />} title={tx("بيانات العداد")} tone="#d46b08">
                     <Row gutter={12}>
-                      <Col xs={24} md={12}><Form.Item name="serial" label="الرقم التسلسلي" rules={[{ required: true, whitespace: true, message: 'الرجاء إدخال الرقم التسلسلي' }]}><Input placeholder="SN-XXXXXXXX" style={{ direction: 'ltr' }} /></Form.Item></Col>
-                      <Col xs={24} md={12}><Form.Item name="meterNo" label="رقم العداد" extra="فارغ = ترقيم تلقائي (M-0001)"><Input placeholder="تلقائي" style={{ direction: 'ltr' }} /></Form.Item></Col>
-                      <Col xs={24} md={12}><Form.Item name="type" label="نوع العداد"><Select options={lk('METER_TYPE')} /></Form.Item></Col>
-                      <Col xs={24} md={12}><Form.Item name="brand" label="الشركة المصنعة"><Input placeholder="مثال: Itron" /></Form.Item></Col>
-                      <Col xs={24} md={12}><Form.Item name="initialReading" label="القراءة الابتدائية"><InputNumber min={0} style={{ width: '100%' }} addonAfter="م³" /></Form.Item></Col>
-                      <Col xs={24} md={12}><Form.Item name="calibrationDate" label="تاريخ المعايرة"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-                      <Col span={24}><Form.Item name="location" label="موقع العداد"><Input placeholder="مثال: غرفة الغاز — الطابق 1" /></Form.Item></Col>
+                      <Col xs={24} md={12}><Form.Item name="serial" label={tx("الرقم التسلسلي")} rules={[{ required: true, whitespace: true, message: tx("الرجاء إدخال الرقم التسلسلي") }]}><Input placeholder="SN-XXXXXXXX" style={{ direction: 'ltr' }} /></Form.Item></Col>
+                      <Col xs={24} md={12}><Form.Item name="meterNo" label={tx("رقم العداد")} extra={tx("فارغ = ترقيم تلقائي (M-0001)")}><Input placeholder={tx("تلقائي")} style={{ direction: 'ltr' }} /></Form.Item></Col>
+                      <Col xs={24} md={12}><Form.Item name="type" label={tx("نوع العداد")}><Select options={lk('METER_TYPE')} /></Form.Item></Col>
+                      <Col xs={24} md={12}><Form.Item name="brand" label={tx("الشركة المصنعة")}><Input placeholder={tx("مثال: Itron")} /></Form.Item></Col>
+                      <Col xs={24} md={12}><Form.Item name="initialReading" label={tx("القراءة الابتدائية")}><InputNumber min={0} style={{ width: '100%' }} addonAfter={tx("م³")} /></Form.Item></Col>
+                      <Col xs={24} md={12}><Form.Item name="calibrationDate" label={tx("تاريخ المعايرة")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                      <Col span={24}><Form.Item name="location" label={tx("موقع العداد")}><Input placeholder={tx("مثال: غرفة الغاز — الطابق 1")} /></Form.Item></Col>
                     </Row>
                   </Section>
                 )}
               </Form.Item>
-              <Section icon={<CalendarOutlined />} title="التركيب" tone="#d46b08">
+              <Section icon={<CalendarOutlined />} title={tx("التركيب")} tone="#d46b08">
                 <Row gutter={12} align="bottom">
-                  <Col xs={24} md={12}><Form.Item name="installDate" label="تاريخ التركيب" rules={[{ required: true, message: 'مطلوب' }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="installDate" label={tx("تاريخ التركيب")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
                   {!unit.contractId && (
                     <Col xs={24} md={12}>
                       <div className="ua-toggle">
-                        <div><div className="ua-toggle-title"><UserAddOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />إضافة مستأجر بعد التركيب</div><div className="ua-toggle-desc">يُفتح نموذج المستأجر والعقد مباشرة</div></div>
+                        <div><div className="ua-toggle-title"><UserAddOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("إضافة مستأجر بعد التركيب")}</div><div className="ua-toggle-desc">{tx("يُفتح نموذج المستأجر والعقد مباشرة")}</div></div>
                         <Form.Item name="addTenantNext" valuePropName="checked" noStyle><Switch /></Form.Item>
                       </div>
                     </Col>
                   )}
                 </Row>
-                <div className="ua-note"><HomeOutlined style={{ color: PRIMARY }} /> العداد يُركّب في الوحدة {unit.no} ويبقى فيها عند تغيير المستأجر — كل مستأجر له قراءة افتتاحية وختامية خاصة به.</div>
+                <div className="ua-note"><HomeOutlined style={{ color: PRIMARY }} /> {tx("العداد يُركّب في الوحدة")} {unit.no} {tx("ويبقى فيها عند تغيير المستأجر — كل مستأجر له قراءة افتتاحية وختامية خاصة به.")}</div>
               </Section>
             </>
           )}
@@ -771,22 +775,22 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
           {/* ───────── record reading ───────── */}
           {action === 'reading' && (
             unit.meterId ? (
-              <Section icon={<DatabaseOutlined />} title={`العداد ${unit.meter}`} hint="الاستهلاك يُحسب تلقائياً = القراءة − القراءة السابقة" tone="#1565c0">
+              <Section icon={<DatabaseOutlined />} title={tx("العداد {0}", [unit.meter])} hint={tx("الاستهلاك يُحسب تلقائياً = القراءة − القراءة السابقة")} tone="#1565c0">
                 <Row gutter={12}>
-                  <Col xs={24} md={12}><Form.Item name="readingValue" label="القراءة الحالية" rules={[{ required: true, message: 'الرجاء إدخال القراءة' }]}><InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter="م³" autoFocus /></Form.Item></Col>
-                  <Col xs={24} md={12}><Form.Item name="readingDate" label="تاريخ القراءة" rules={[{ required: true, message: 'مطلوب' }]}><DatePicker size="large" style={{ width: '100%' }} disabledDate={x => x.isAfter(dayjs(), 'day')} /></Form.Item></Col>
-                  <Col xs={24} md={12}><Form.Item name="method" label="طريقة القراءة"><Select options={lk('READING_METHOD')} /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="readingValue" label={tx("القراءة الحالية")} rules={[{ required: true, message: tx("الرجاء إدخال القراءة") }]}><InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter={tx("م³")} autoFocus /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="readingDate" label={tx("تاريخ القراءة")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker size="large" style={{ width: '100%' }} disabledDate={x => x.isAfter(dayjs(), 'day')} /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="method" label={tx("طريقة القراءة")}><Select options={lk('READING_METHOD')} /></Form.Item></Col>
                   <Col xs={24} md={12}>
                     <div className="ua-toggle" style={{ marginTop: 30 }}>
-                      <div><div className="ua-toggle-title">عداد جديد / تصفير</div><div className="ua-toggle-desc">فقط إذا كانت القراءة أقل من السابقة</div></div>
+                      <div><div className="ua-toggle-title">{tx("عداد جديد / تصفير")}</div><div className="ua-toggle-desc">{tx("فقط إذا كانت القراءة أقل من السابقة")}</div></div>
                       <Form.Item name="allowReset" valuePropName="checked" noStyle><Switch /></Form.Item>
                     </div>
                   </Col>
-                  <Col span={24}><Form.Item name="notes" label="ملاحظات"><Input.TextArea rows={2} placeholder="اختياري" /></Form.Item></Col>
+                  <Col span={24}><Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={2} placeholder={tx("اختياري")} /></Form.Item></Col>
                   {unit.contractId ? (<>
                     <Col xs={24} md={12}>
                       <div className="ua-toggle">
-                        <div><div className="ua-toggle-title">إصدار فاتورة الاستهلاك مباشرة</div><div className="ua-toggle-desc">تُفوتر كل القراءات غير المفوترة للعقد حتى هذه القراءة × سعر الغاز</div></div>
+                        <div><div className="ua-toggle-title">{tx("إصدار فاتورة الاستهلاك مباشرة")}</div><div className="ua-toggle-desc">{tx("تُفوتر كل القراءات غير المفوترة للعقد حتى هذه القراءة × سعر الغاز")}</div></div>
                         <Form.Item name="issueInvoice" valuePropName="checked" noStyle><Switch /></Form.Item>
                       </div>
                     </Col>
@@ -794,28 +798,28 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                       <Form.Item noStyle shouldUpdate={(a, b) => a.issueInvoice !== b.issueInvoice}>
                         {({ getFieldValue }) => getFieldValue('issueInvoice') && (
                           <div className="ua-toggle">
-                            <div><div className="ua-toggle-title">طباعة الفاتورة بعد الإصدار</div><div className="ua-toggle-desc">فاتورة ضريبية جاهزة للعميل</div></div>
+                            <div><div className="ua-toggle-title">{tx("طباعة الفاتورة بعد الإصدار")}</div><div className="ua-toggle-desc">{tx("فاتورة ضريبية جاهزة للعميل")}</div></div>
                             <Form.Item name="printInvoice" valuePropName="checked" noStyle><Switch /></Form.Item>
                           </div>)}
                       </Form.Item>
                     </Col>
                   </>) : (
-                    <Col span={24}><Alert type="info" showIcon style={{ borderRadius: 10 }} message="لا يوجد عقد نشط على الوحدة — تُسجل القراءة بدون فاتورة." /></Col>
+                    <Col span={24}><Alert type="info" showIcon style={{ borderRadius: 10 }} message={tx("لا يوجد عقد نشط على الوحدة — تُسجل القراءة بدون فاتورة.")} /></Col>
                   )}
                 </Row>
               </Section>
-            ) : <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message="لا يوجد عداد مركّب في هذه الوحدة — قم بتركيب عداد أولاً." />
+            ) : <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("لا يوجد عداد مركّب في هذه الوحدة — قم بتركيب عداد أولاً.")} />
           )}
 
           {/* ───────── service requests: new / track ───────── */}
           {isService && (
             <div className="ua-srtabs" role="tablist">
               <button type="button" role="tab" aria-selected={srTab === 'new'} className={`ua-srtab${srTab === 'new' ? ' on' : ''}`} onClick={() => setSrTab('new')}>
-                <ToolOutlined /> طلب جديد
+                <ToolOutlined /> {tx("طلب جديد")}
               </button>
               <button type="button" role="tab" aria-selected={srTab === 'track'} className={`ua-srtab${srTab === 'track' ? ' on' : ''}`} onClick={() => setSrTab('track')}>
-                <UnorderedListOutlined /> متابعة الطلبات
-                {srCounts && <span className={`cnt${srCounts.open ? '' : ' zero'}`} title="الطلبات المفتوحة">{srCounts.open}</span>}
+                <UnorderedListOutlined /> {tx("متابعة الطلبات")}
+                {srCounts && <span className={`cnt${srCounts.open ? '' : ' zero'}`} title={tx("الطلبات المفتوحة")}>{srCounts.open}</span>}
               </button>
             </div>
           )}
@@ -827,46 +831,46 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
             <>
               <div className="ua-flowcard">
                 <div className="ua-flowcard-head">
-                  <span>مسار الطلب</span>
-                  <span>يبدأ بحالة: <b style={{ color: srAssignId ? '#1565c0' : '#d46b08' }}>{srAssignId ? 'قيد التنفيذ' : 'معلق'}</b></span>
+                  <span>{tx("مسار الطلب")}</span>
+                  <span>{tx("يبدأ بحالة:")} <b style={{ color: srAssignId ? '#1565c0' : '#d46b08' }}>{srAssignId ? tx("قيد التنفيذ") : tx("معلق")}</b></span>
                 </div>
                 <SrFlow status={srAssignId ? 'in_progress' : 'pending'} preview />
               </div>
               <div className="ua-summary" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                <div><div className="k">الوحدة</div><div className="v">{unit.no}</div></div>
-                <div><div className="k">المستأجر</div><div className="v">{unit.tenant ?? '—'}</div></div>
-                <div><div className="k">العداد</div><div className="v" style={{ fontFamily: 'monospace' }}>{unit.meter ?? '—'}</div></div>
+                <div><div className="k">{tx("الوحدة")}</div><div className="v">{unit.no}</div></div>
+                <div><div className="k">{tx("المستأجر")}</div><div className="v">{unit.tenant ?? '—'}</div></div>
+                <div><div className="k">{tx("العداد")}</div><div className="v" style={{ fontFamily: 'monospace' }}>{unit.meter ?? '—'}</div></div>
               </div>
 
-              <Section icon={<ToolOutlined />} title="نوع الطلب" hint="اختر النوع — تُضبط الأولوية تلقائياً ويمكنك تغييرها">
-                <Form.Item name="srType" rules={[{ required: true, message: 'اختر نوع الطلب' }]}>
+              <Section icon={<ToolOutlined />} title={tx("نوع الطلب")} hint={tx("اختر النوع — تُضبط الأولوية تلقائياً ويمكنك تغييرها")}>
+                <Form.Item name="srType" rules={[{ required: true, message: tx("اختر نوع الطلب") }]}>
                   <SrTypeCards onPick={t => form.setFieldsValue({ priority: t.priority })} />
                 </Form.Item>
               </Section>
 
-              <Section icon={<FileTextOutlined />} title="التفاصيل">
-                <Form.Item name="description" label="وصف المشكلة"
+              <Section icon={<FileTextOutlined />} title={tx("التفاصيل")}>
+                <Form.Item name="description" label={tx("وصف المشكلة")}
                   dependencies={['srType']}
-                  rules={[({ getFieldValue }) => ({ validator: (_, v) => (getFieldValue('srType') !== 'other' || (v && v.trim()) ? Promise.resolve() : Promise.reject(new Error('الرجاء وصف الطلب'))) })]}>
-                  <Input.TextArea rows={3} placeholder="اكتب تفاصيل المشكلة أو الخدمة المطلوبة…" showCount maxLength={500} />
+                  rules={[({ getFieldValue }) => ({ validator: (_, v) => (getFieldValue('srType') !== 'other' || (v && v.trim()) ? Promise.resolve() : Promise.reject(new Error(tx("الرجاء وصف الطلب")))) })]}>
+                  <Input.TextArea rows={3} placeholder={tx("اكتب تفاصيل المشكلة أو الخدمة المطلوبة…")} showCount maxLength={500} />
                 </Form.Item>
-                <Form.Item label="الأولوية" style={{ marginBottom: 14 }}>
+                <Form.Item label={tx("الأولوية")} style={{ marginBottom: 14 }}>
                   <Form.Item name="priority" noStyle>
                     <PriorityPills />
                   </Form.Item>
                 </Form.Item>
               </Section>
 
-              <Section icon={<ClockCircleOutlined />} title="الموعد المفضل للزيارة" hint="اختياري — يظهر لفريق الصيانة في ملاحظات الطلب">
+              <Section icon={<ClockCircleOutlined />} title={tx("الموعد المفضل للزيارة")} hint={tx("اختياري — يظهر لفريق الصيانة في ملاحظات الطلب")}>
                 <Row gutter={12}>
-                  <Col xs={24} md={8}><Form.Item name="visitDate" label="التاريخ"><DatePicker style={{ width: '100%' }} disabledDate={x => x.isBefore(dayjs(), 'day')} /></Form.Item></Col>
-                  <Col xs={24} md={8}><Form.Item name="visitSlot" label="الوقت"><Select options={VISIT_SLOTS} /></Form.Item></Col>
-                  <Col xs={24} md={8}><Form.Item name="contactPhone" label="هاتف التواصل"><Input prefix={<PhoneOutlined style={{ color: '#bbb' }} />} placeholder="+971 50 000 0000" style={{ direction: 'ltr' }} /></Form.Item></Col>
-                  <Col span={24}><Form.Item name="notes" label="ملاحظات إضافية"><Input.TextArea rows={2} placeholder="مثال: الاتصال قبل الحضور / المفتاح لدى الحارس" /></Form.Item></Col>
+                  <Col xs={24} md={8}><Form.Item name="visitDate" label={tx("التاريخ")}><DatePicker style={{ width: '100%' }} disabledDate={x => x.isBefore(dayjs(), 'day')} /></Form.Item></Col>
+                  <Col xs={24} md={8}><Form.Item name="visitSlot" label={tx("الوقت")}><Select options={VISIT_SLOTS} /></Form.Item></Col>
+                  <Col xs={24} md={8}><Form.Item name="contactPhone" label={tx("هاتف التواصل")}><Input prefix={<PhoneOutlined style={{ color: '#bbb' }} />} placeholder="+971 50 000 0000" style={{ direction: 'ltr' }} /></Form.Item></Col>
+                  <Col span={24}><Form.Item name="notes" label={tx("ملاحظات إضافية")}><Input.TextArea rows={2} placeholder={tx("مثال: الاتصال قبل الحضور / المفتاح لدى الحارس")} /></Form.Item></Col>
                 </Row>
               </Section>
 
-              <Section icon={<UserSwitchOutlined />} title="الإسناد" hint="اختياري — إسناد الطلب الآن ينقله مباشرة إلى «قيد التنفيذ»، ويمكن إسناده لاحقاً من «متابعة الطلبات»" tone="#1565c0">
+              <Section icon={<UserSwitchOutlined />} title={tx("الإسناد")} hint={tx("اختياري — إسناد الطلب الآن ينقله مباشرة إلى «قيد التنفيذ»، ويمكن إسناده لاحقاً من «متابعة الطلبات»")} tone="#1565c0">
                 <div style={{ marginBottom: 14 }}>
                   <AssigneePicker allowNone assignees={assignees} kind={srAssignKind} onKind={setSrAssignKind} value={srAssignId} onChange={setSrAssignId} />
                 </div>
@@ -876,46 +880,46 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
 
           {/* ───────── record payment ───────── */}
           {action === 'payment' && (
-            !unit.tenantId ? <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message="لا يوجد مستأجر في هذه الوحدة." /> : (
+            !unit.tenantId ? <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("لا يوجد مستأجر في هذه الوحدة.")} /> : (
             <>
               <div className="ua-summary" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                <div><div className="k">العميل</div><div className="v">{unit.tenant}</div></div>
-                <div><div className="k">الفواتير المفتوحة</div><div className="v">{openInvoices.length}</div></div>
-                <div><div className="k">إجمالي المستحق</div><div className="v" style={{ color: totalDue > 0 ? '#c62828' : PRIMARY }}>{`${totalDue.toLocaleString()} د.إ`}</div></div>
+                <div><div className="k">{tx("العميل")}</div><div className="v">{unit.tenant}</div></div>
+                <div><div className="k">{tx("الفواتير المفتوحة")}</div><div className="v">{openInvoices.length}</div></div>
+                <div><div className="k">{tx("إجمالي المستحق")}</div><div className="v" style={{ color: totalDue > 0 ? '#c62828' : PRIMARY }}>{tx("{0} د.إ", [totalDue.toLocaleString()])}</div></div>
               </div>
-              {credit > 0 && <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={`للعميل رصيد دائن غير مخصص: ${money(credit)}`} />}
+              {credit > 0 && <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("للعميل رصيد دائن غير مخصص: {0}", [money(credit)])} />}
               <Form.Item name="alloc" noStyle>
                 <ChoiceCards options={[
-                  { value: 'auto', icon: <OrderedListOutlined />, title: 'سداد تلقائي', desc: 'تُسدَّد الفواتير الأقدم أولاً' },
-                  { value: 'invoice', icon: <FileTextOutlined />, title: 'فاتورة محددة', desc: 'اختيار الفاتورة التي تُسدَّد' },
+                  { value: 'auto', icon: <OrderedListOutlined />, title: tx("سداد تلقائي"), desc: tx("تُسدَّد الفواتير الأقدم أولاً") },
+                  { value: 'invoice', icon: <FileTextOutlined />, title: tx("فاتورة محددة"), desc: tx("اختيار الفاتورة التي تُسدَّد") },
                 ]} />
               </Form.Item>
-              <Section icon={<WalletOutlined />} title="بيانات الدفعة">
+              <Section icon={<WalletOutlined />} title={tx("بيانات الدفعة")}>
                 <Row gutter={12}>
                   <Form.Item noStyle shouldUpdate={(a, b) => a.alloc !== b.alloc}>
                     {({ getFieldValue }) => getFieldValue('alloc') === 'invoice' && (
                       <Col span={24}>
-                        <Form.Item name="invoiceId" label="الفاتورة" rules={[{ required: true, message: 'اختر الفاتورة' }]}>
-                          <Select placeholder={openInvoices.length ? 'اختر فاتورة مفتوحة' : 'لا توجد فواتير مفتوحة'}
+                        <Form.Item name="invoiceId" label={tx("الفاتورة")} rules={[{ required: true, message: tx("اختر الفاتورة") }]}>
+                          <Select placeholder={openInvoices.length ? tx("اختر فاتورة مفتوحة") : tx("لا توجد فواتير مفتوحة")}
                             onChange={(id: number) => { const inv = openInvoices.find(i => i.id === id); if (inv) form.setFieldsValue({ amount: inv.balance }); }}
-                            options={openInvoices.map(i => ({ value: i.id, label: `${i.no} — مستحق ${money(i.balance)} — يستحق ${d(i.dueDate)}` }))} />
+                            options={openInvoices.map(i => ({ value: i.id, label: tx("{0} — مستحق {1} — يستحق {2}", [i.no, money(i.balance), d(i.dueDate)]) }))} />
                         </Form.Item>
                       </Col>
                     )}
                   </Form.Item>
                   <Col xs={24} md={12}>
-                    <Form.Item name="amount" label="المبلغ المستلم" rules={[{ required: true, message: 'أدخل المبلغ' }, { type: 'number', min: 0.01, message: 'المبلغ يجب أن يكون أكبر من صفر' }]}>
-                      <InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter="د.إ" autoFocus
+                    <Form.Item name="amount" label={tx("المبلغ المستلم")} rules={[{ required: true, message: tx("أدخل المبلغ") }, { type: 'number', min: 0.01, message: tx("المبلغ يجب أن يكون أكبر من صفر") }]}>
+                      <InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter={tx("د.إ")} autoFocus
                         formatter={x => `${x ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={x => (x ? Number(x.replace(/,/g, '')) : (null as any))} />
                     </Form.Item>
                   </Col>
-                  <Col xs={24} md={12}><Form.Item name="date" label="تاريخ الدفع" rules={[{ required: true, message: 'مطلوب' }]}><DatePicker size="large" style={{ width: '100%' }} disabledDate={x => x.isAfter(dayjs(), 'day')} /></Form.Item></Col>
-                  <Col xs={24} md={12}><Form.Item name="method" label="طريقة الدفع"><Select options={lk('PAYMENT_METHOD')} /></Form.Item></Col>
-                  <Col xs={24} md={12}><Form.Item name="reference" label="المرجع" extra="رقم الشيك / التحويل"><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
-                  <Col span={24}><Form.Item name="notes" label="ملاحظات"><Input.TextArea rows={2} placeholder="اختياري" /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="date" label={tx("تاريخ الدفع")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker size="large" style={{ width: '100%' }} disabledDate={x => x.isAfter(dayjs(), 'day')} /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="method" label={tx("طريقة الدفع")}><Select options={lk('PAYMENT_METHOD')} /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="reference" label={tx("المرجع")} extra={tx("رقم الشيك / التحويل")}><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
+                  <Col span={24}><Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={2} placeholder={tx("اختياري")} /></Form.Item></Col>
                 </Row>
                 <div className="ua-toggle">
-                  <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />طباعة سند القبض بعد الحفظ</div><div className="ua-toggle-desc">يُفتح الإيصال جاهزاً للطباعة</div></div>
+                  <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("طباعة سند القبض بعد الحفظ")}</div><div className="ua-toggle-desc">{tx("يُفتح الإيصال جاهزاً للطباعة")}</div></div>
                   <Form.Item name="print" valuePropName="checked" noStyle><Switch /></Form.Item>
                 </div>
               </Section>
@@ -924,26 +928,26 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
 
           {/* ───────── terminate contract ───────── */}
           {action === 'terminate' && (
-            !unit.contractId ? <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message="لا يوجد عقد نشط لهذه الوحدة." /> : (
+            !unit.contractId ? <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("لا يوجد عقد نشط لهذه الوحدة.")} /> : (
             <>
               <div className="ua-summary" style={{ gridTemplateColumns: 'repeat(3, 1fr)', background: '#fff5f5', borderColor: '#ffccc7' }}>
-                <div><div className="k">المستأجر</div><div className="v">{unit.tenant ?? '—'}</div></div>
-                <div><div className="k">العقد</div><div className="v">{unit.contractNo}</div></div>
-                <div><div className="k">الرصيد المستحق</div><div className="v" style={{ color: (contractInfo?.balanceAmount ?? 0) > 0 ? '#c62828' : PRIMARY }}>{contractInfo ? `${Number(contractInfo.balanceAmount ?? 0).toLocaleString()} د.إ` : '…'}</div></div>
+                <div><div className="k">{tx("المستأجر")}</div><div className="v">{unit.tenant ?? '—'}</div></div>
+                <div><div className="k">{tx("العقد")}</div><div className="v">{unit.contractNo}</div></div>
+                <div><div className="k">{tx("الرصيد المستحق")}</div><div className="v" style={{ color: (contractInfo?.balanceAmount ?? 0) > 0 ? '#c62828' : PRIMARY }}>{contractInfo ? tx("{0} د.إ", [Number(contractInfo.balanceAmount ?? 0).toLocaleString()]) : '…'}</div></div>
               </div>
               {(contractInfo?.balanceAmount ?? 0) > 0 && (
                 <Alert type="warning" showIcon icon={<WarningOutlined />} style={{ marginBottom: 14, borderRadius: 10 }}
-                  message={`على المستأجر رصيد مستحق ${money(contractInfo!.balanceAmount)} — يبقى الرصيد على حسابه بعد إنهاء العقد.`} />
+                  message={tx("على المستأجر رصيد مستحق {0} — يبقى الرصيد على حسابه بعد إنهاء العقد.", [money(contractInfo!.balanceAmount)])} />
               )}
               {unit.meterId && (
-                <Section icon={<DashboardOutlined />} title={`القراءة الختامية — العداد ${unit.meter ?? ''}`} tone="#1565c0"
-                  hint="قراءة العداد يوم تسليم الوحدة — نهاية احتساب استهلاك المستأجر">
+                <Section icon={<DashboardOutlined />} title={tx("القراءة الختامية — العداد {0}", [unit.meter ?? ''])} tone="#1565c0"
+                  hint={tx("قراءة العداد يوم تسليم الوحدة — نهاية احتساب استهلاك المستأجر")}>
                   <Row gutter={12} align="middle">
                     <Col xs={24} md={12}>
-                      <Form.Item name="closingReading" label="قراءة العداد عند التسليم" style={{ marginBottom: 0 }}
-                        rules={[{ required: true, message: 'القراءة الختامية مطلوبة' },
-                          { validator: (_, val) => (val == null || !lastRead || val >= lastRead.value ? Promise.resolve() : Promise.reject(new Error(`لا يمكن أن تكون أقل من آخر قراءة (${lastRead.value.toLocaleString()})`))) }]}>
-                        <InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter="م³" />
+                      <Form.Item name="closingReading" label={tx("قراءة العداد عند التسليم")} style={{ marginBottom: 0 }}
+                        rules={[{ required: true, message: tx("القراءة الختامية مطلوبة") },
+                          { validator: (_, val) => (val == null || !lastRead || val >= lastRead.value ? Promise.resolve() : Promise.reject(new Error(tx("لا يمكن أن تكون أقل من آخر قراءة ({0})", [lastRead.value.toLocaleString()])))) }]}>
+                        <InputNumber min={0} size="large" style={{ width: '100%' }} addonAfter={tx("م³")} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
@@ -953,9 +957,9 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                           const diff = cr != null && lastRead ? Math.max(0, cr - lastRead.value) : null;
                           return (
                             <div className="ua-lastread">
-                              <div className="k">آخر قراءة: {lastRead ? `${lastRead.value.toLocaleString()} م³` : '—'}</div>
-                              <div className="v">{diff != null ? `+${diff.toLocaleString()} م³` : '—'}</div>
-                              <div className="d">استهلاك منذ آخر قراءة</div>
+                              <div className="k">{tx("آخر قراءة:")} {lastRead ? tx("{0} م³", [lastRead.value.toLocaleString()]) : '—'}</div>
+                              <div className="v">{diff != null ? tx("+{0} م³", [diff.toLocaleString()]) : '—'}</div>
+                              <div className="d">{tx("استهلاك منذ آخر قراءة")}</div>
                             </div>
                           );
                         }}
@@ -963,30 +967,30 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                     </Col>
                   </Row>
                   <div className="ua-toggle" style={{ marginTop: 12 }}>
-                    <div><div className="ua-toggle-title"><FileTextOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />إصدار الفاتورة النهائية</div><div className="ua-toggle-desc">فوترة كل الاستهلاك غير المفوتر حتى القراءة الختامية</div></div>
+                    <div><div className="ua-toggle-title"><FileTextOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("إصدار الفاتورة النهائية")}</div><div className="ua-toggle-desc">{tx("فوترة كل الاستهلاك غير المفوتر حتى القراءة الختامية")}</div></div>
                     <Form.Item name="finalInvoice" valuePropName="checked" noStyle><Switch /></Form.Item>
                   </div>
                   <Form.Item noStyle shouldUpdate={(a, b) => a.finalInvoice !== b.finalInvoice}>
                     {({ getFieldValue }) => getFieldValue('finalInvoice') && (
                       <div className="ua-toggle">
-                        <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />طباعة الفاتورة النهائية</div><div className="ua-toggle-desc">تُفتح جاهزة للطباعة بعد الإنهاء</div></div>
+                        <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("طباعة الفاتورة النهائية")}</div><div className="ua-toggle-desc">{tx("تُفتح جاهزة للطباعة بعد الإنهاء")}</div></div>
                         <Form.Item name="print" valuePropName="checked" noStyle><Switch /></Form.Item>
                       </div>
                     )}
                   </Form.Item>
                 </Section>
               )}
-              <Section icon={<StopOutlined />} title="بيانات الإنهاء" hint="تصبح الوحدة شاغرة ويبقى العداد مركّباً فيها" tone="#c62828">
+              <Section icon={<StopOutlined />} title={tx("بيانات الإنهاء")} hint={tx("تصبح الوحدة شاغرة ويبقى العداد مركّباً فيها")} tone="#c62828">
                 <Row gutter={12}>
-                  <Col xs={24} md={12}><Form.Item name="date" label="تاريخ الإنهاء" rules={[{ required: true, message: 'مطلوب' }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-                  <Col span={24}><Form.Item name="reason" label="سبب الإنهاء" rules={[{ required: true, whitespace: true, message: 'الرجاء ذكر السبب' }]}><Input.TextArea rows={2} placeholder="مثال: انتقال المستأجر / انتهاء الإيجار" /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name="date" label={tx("تاريخ الإنهاء")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                  <Col span={24}><Form.Item name="reason" label={tx("سبب الإنهاء")} rules={[{ required: true, whitespace: true, message: tx("الرجاء ذكر السبب") }]}><Input.TextArea rows={2} placeholder={tx("مثال: انتقال المستأجر / انتهاء الإيجار")} /></Form.Item></Col>
                 </Row>
                 <div className="ua-toggle">
-                  <div><div className="ua-toggle-title"><UserAddOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />إضافة مستأجر جديد بعد الإنهاء</div><div className="ua-toggle-desc">يُفتح نموذج المستأجر الجديد مباشرة</div></div>
+                  <div><div className="ua-toggle-title"><UserAddOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("إضافة مستأجر جديد بعد الإنهاء")}</div><div className="ua-toggle-desc">{tx("يُفتح نموذج المستأجر الجديد مباشرة")}</div></div>
                   <Form.Item name="addNext" valuePropName="checked" noStyle><Switch /></Form.Item>
                 </div>
-                <Form.Item name="confirm" valuePropName="checked" rules={[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error('يجب تأكيد الإنهاء'))) }]}>
-                  <Checkbox>أؤكد إنهاء عقد {unit.contractNo} للمستأجر {unit.tenant}</Checkbox>
+                <Form.Item name="confirm" valuePropName="checked" rules={[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error(tx("يجب تأكيد الإنهاء")))) }]}>
+                  <Checkbox>{tx("أؤكد إنهاء عقد")} {unit.contractNo} {tx("للمستأجر")} {unit.tenant}</Checkbox>
                 </Form.Item>
               </Section>
             </>
@@ -994,20 +998,20 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
 
           {/* ───────── consumption invoice ───────── */}
           {action === 'invoice' && (
-            !unit.contractId ? <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message="لا يوجد عقد نشط — لا يمكن إصدار فاتورة." /> : (
-            <Section icon={<FileTextOutlined />} title="فترة الفوترة" hint="تُفوتر القراءات غير المفوترة × سعر الغاز + الرسوم الشهرية للفترة">
+            !unit.contractId ? <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("لا يوجد عقد نشط — لا يمكن إصدار فاتورة.")} /> : (
+            <Section icon={<FileTextOutlined />} title={tx("فترة الفوترة")} hint={tx("تُفوتر القراءات غير المفوترة × سعر الغاز + الرسوم الشهرية للفترة")}>
               <Row gutter={12}>
-                <Col xs={24} md={12}><Form.Item name="periodStart" label="من" rules={[{ required: true, message: 'مطلوب' }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-                <Col xs={24} md={12}><Form.Item name="periodEnd" label="إلى" dependencies={['periodStart']}
-                  rules={[{ required: true, message: 'مطلوب' }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue('periodStart') || !v.isBefore(getFieldValue('periodStart'), 'day') ? Promise.resolve() : Promise.reject(new Error('يجب أن تكون بعد تاريخ البداية'))) })]}>
+                <Col xs={24} md={12}><Form.Item name="periodStart" label={tx("من")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                <Col xs={24} md={12}><Form.Item name="periodEnd" label={tx("إلى")} dependencies={['periodStart']}
+                  rules={[{ required: true, message: tx("مطلوب") }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue('periodStart') || !v.isBefore(getFieldValue('periodStart'), 'day') ? Promise.resolve() : Promise.reject(new Error(tx("يجب أن تكون بعد تاريخ البداية")))) })]}>
                   <DatePicker style={{ width: '100%' }} /></Form.Item></Col>
               </Row>
               <div className="ua-toggle">
-                <div><div className="ua-toggle-title">إصدار الفاتورة مباشرة</div><div className="ua-toggle-desc">إيقافها يحفظ الفاتورة كمسودة</div></div>
+                <div><div className="ua-toggle-title">{tx("إصدار الفاتورة مباشرة")}</div><div className="ua-toggle-desc">{tx("إيقافها يحفظ الفاتورة كمسودة")}</div></div>
                 <Form.Item name="issue" valuePropName="checked" noStyle><Switch /></Form.Item>
               </div>
               <div className="ua-toggle">
-                <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />طباعة الفاتورة بعد الإصدار</div><div className="ua-toggle-desc">فاتورة ضريبية جاهزة للعميل</div></div>
+                <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("طباعة الفاتورة بعد الإصدار")}</div><div className="ua-toggle-desc">{tx("فاتورة ضريبية جاهزة للعميل")}</div></div>
                 <Form.Item name="print" valuePropName="checked" noStyle><Switch /></Form.Item>
               </div>
             </Section>
@@ -1017,12 +1021,12 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
 
       {/* footer */}
       <div className="ua-foot">
-        <Button onClick={onClose} disabled={saving} style={{ borderRadius: 8 }}>{isService && srTab === 'track' ? 'رجوع لتفاصيل الوحدة' : 'إلغاء'}</Button>
+        <Button onClick={onClose} disabled={saving} style={{ borderRadius: 8 }}>{isService && srTab === 'track' ? tx("رجوع لتفاصيل الوحدة") : tx("إلغاء")}</Button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {isTenant && !noMeter && <div className="ua-dots"><span className={step === 0 ? 'on' : ''} /><span className={step === 1 ? 'on' : ''} /></div>}
-          {isTenant && step > 0 && <Button onClick={() => setStep(0)} disabled={saving} style={{ borderRadius: 8 }}>السابق</Button>}
+          {isTenant && step > 0 && <Button onClick={() => setStep(0)} disabled={saving} style={{ borderRadius: 8 }}>{tx("السابق")}</Button>}
           {isService && srTab === 'track' ? null : noMeter ? null : step < lastStep
-            ? <Button type="primary" onClick={next} style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 8, minWidth: 110, fontWeight: 600 }}>التالي</Button>
+            ? <Button type="primary" onClick={next} style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 8, minWidth: 110, fontWeight: 600 }}>{tx("التالي")}</Button>
             : <Button type="primary" icon={<CheckCircleOutlined />} loading={saving} disabled={blocked} onClick={save}
                 danger={action === 'terminate'}
                 style={{ background: blocked ? undefined : action === 'terminate' ? '#c62828' : PRIMARY, borderColor: blocked ? undefined : action === 'terminate' ? '#c62828' : PRIMARY, borderRadius: 8, minWidth: 140, fontWeight: 600 }}>{meta.ok}</Button>}

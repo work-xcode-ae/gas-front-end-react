@@ -8,6 +8,8 @@ import {
   EnvironmentOutlined, HomeOutlined, CheckCircleOutlined, ArrowRightOutlined, ArrowLeftOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { phoneRule, emiratesIdRule } from '../../utils/validators';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
@@ -28,10 +30,10 @@ interface Props {
   onAdd: (data: TenantFormData) => void;
 }
 
-const STEPS = ['البيانات الشخصية', 'الهوية والعنوان', 'تعيين الوحدة', 'المراجعة'];
+const STEPS = [tx("البيانات الشخصية"), tx("الهوية والعنوان"), tx("تعيين الوحدة"), tx("المراجعة")];
 
-const NATIONALITIES = ['إماراتي', 'سعودي', 'مصري', 'أردني', 'هندي', 'باكستاني', 'بنغلاديشي', 'فلبيني', 'سوداني', 'يمني', 'سوري', 'لبناني', 'أخرى'];
-const CITIES = ['أبوظبي', 'دبي', 'الشارقة', 'عجمان', 'رأس الخيمة', 'الفجيرة', 'أم القيوين', 'العين', 'الظفرة'];
+const NATIONALITIES = [tx("إماراتي"), tx("سعودي"), tx("مصري"), tx("أردني"), tx("هندي"), tx("باكستاني"), tx("بنغلاديشي"), tx("فلبيني"), tx("سوداني"), tx("يمني"), tx("سوري"), tx("لبناني"), tx("أخرى")];
+const CITIES = [tx("أبوظبي"), tx("دبي"), tx("الشارقة"), tx("عجمان"), tx("رأس الخيمة"), tx("الفجيرة"), tx("أم القيوين"), tx("العين"), tx("الظفرة")];
 
 const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }) => {
   const [step, setStep] = useState(0);
@@ -69,7 +71,7 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
     } catch {}
   };
 
-  const initials = (name: string) => name ? name.split(' ').map((w: string) => w[0]).slice(0, 2).join('') : '؟';
+  const initials = (name: string) => name ? name.split(' ').map((w: string) => w[0]).slice(0, 2).join('') : tx("؟");
 
   const ReviewRow = ({ label, value }: { label: string; value?: string }) => (
     <div style={{ display: 'flex', gap: 12, padding: '6px 0', borderBottom: '1px solid #f5f5f5' }}>
@@ -87,8 +89,8 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
             <UserOutlined />
           </div>
           <div>
-            <Title level={5} style={{ margin: 0, color: PRIMARY }}>إضافة مستأجر جديد</Title>
-            <Text type="secondary" style={{ fontSize: 12 }}>أدخل بيانات المستأجر وخصص له وحدة</Text>
+            <Title level={5} style={{ margin: 0, color: PRIMARY }}>{tx("إضافة مستأجر جديد")}</Title>
+            <Text type="secondary" style={{ fontSize: 12 }}>{tx("أدخل بيانات المستأجر وخصص له وحدة")}</Text>
           </div>
         </div>
         <Steps current={step} size="small" style={{ marginTop: 14 }} items={STEPS.map(t => ({ title: t }))} />
@@ -102,8 +104,8 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
             <>
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item name="nameAr" label="الاسم الكامل (عربي)" rules={[{ required: true, message: 'أدخل الاسم بالعربي' }]}>
-                    <Input placeholder="مثال: أحمد علي محمد" prefix={<UserOutlined style={{ color: '#ccc' }} />} />
+                  <Form.Item name="nameAr" label={tx("الاسم الكامل (عربي)")} rules={[{ required: true, message: tx("أدخل الاسم بالعربي") }]}>
+                    <Input placeholder={tx("مثال: أحمد علي محمد")} prefix={<UserOutlined style={{ color: '#ccc' }} />} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -114,27 +116,27 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
               </Row>
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item name="phone" label="رقم الجوال" rules={[{ required: true, message: 'أدخل رقم الجوال' }]}>
+                  <Form.Item name="phone" label={tx("رقم الجوال")} rules={[{ required: true, message: tx("أدخل رقم الجوال") }, phoneRule]}>
                     <Input placeholder="+971 5X XXX XXXX" prefix={<PhoneOutlined style={{ color: '#ccc' }} />} dir="ltr" />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="email" label="البريد الإلكتروني" rules={[{ type: 'email', message: 'بريد غير صحيح' }]}>
+                  <Form.Item name="email" label={tx("البريد الإلكتروني")} rules={[{ type: 'email', message: tx("بريد غير صحيح") }]}>
                     <Input placeholder="example@email.com" prefix={<MailOutlined style={{ color: '#ccc' }} />} dir="ltr" />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item name="nationality" label="الجنسية" rules={[{ required: true, message: 'اختر الجنسية' }]}>
-                    <Select placeholder="اختر الجنسية" showSearch>
+                  <Form.Item name="nationality" label={tx("الجنسية")} rules={[{ required: true, message: tx("اختر الجنسية") }]}>
+                    <Select placeholder={tx("اختر الجنسية")} showSearch>
                       {NATIONALITIES.map(n => <Option key={n} value={n}>{n}</Option>)}
                     </Select>
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="dob" label="تاريخ الميلاد">
-                    <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" maxDate={dayjs().subtract(18, 'year')} placeholder="اختر التاريخ" />
+                  <Form.Item name="dob" label={tx("تاريخ الميلاد")}>
+                    <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" maxDate={dayjs().subtract(18, 'year')} placeholder={tx("اختر التاريخ")} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -144,22 +146,22 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
           {/* ── Step 1: Emirates ID + Address ── */}
           {step === 1 && (
             <>
-              <Form.Item name="emiratesId" label="رقم الهوية الإماراتية (Emirates ID)" rules={[{ required: false }]}>
+              <Form.Item name="emiratesId" label={tx("رقم الهوية الإماراتية (Emirates ID)")} rules={[emiratesIdRule]}>
                 <Input placeholder="784-YYYY-XXXXXXX-X" prefix={<IdcardOutlined style={{ color: '#ccc' }} />} dir="ltr" maxLength={18} />
               </Form.Item>
-              <Alert type="info" showIcon message="سيتم استخدام رقم الهوية للتحقق من هوية المستأجر في عقد الغاز" style={{ marginBottom: 16, fontSize: 12 }} />
-              <Divider style={{ margin: '4px 0 16px' }}>العنوان</Divider>
+              <Alert type="info" showIcon message={tx("سيتم استخدام رقم الهوية للتحقق من هوية المستأجر في عقد الغاز")} style={{ marginBottom: 16, fontSize: 12 }} />
+              <Divider style={{ margin: '4px 0 16px' }}>{tx("العنوان")}</Divider>
               <Row gutter={12}>
                 <Col span={10}>
-                  <Form.Item name="city" label="المدينة" rules={[{ required: true, message: 'اختر المدينة' }]}>
-                    <Select placeholder="اختر المدينة">
+                  <Form.Item name="city" label={tx("المدينة")} rules={[{ required: true, message: tx("اختر المدينة") }]}>
+                    <Select placeholder={tx("اختر المدينة")}>
                       {CITIES.map(c => <Option key={c} value={c}>{c}</Option>)}
                     </Select>
                   </Form.Item>
                 </Col>
                 <Col span={14}>
-                  <Form.Item name="address" label="العنوان التفصيلي">
-                    <Input placeholder="اسم الشارع، المنطقة..." prefix={<EnvironmentOutlined style={{ color: '#ccc' }} />} />
+                  <Form.Item name="address" label={tx("العنوان التفصيلي")}>
+                    <Input placeholder={tx("اسم الشارع، المنطقة...")} prefix={<EnvironmentOutlined style={{ color: '#ccc' }} />} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -170,14 +172,14 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
           {step === 2 && (
             <>
               {freeUnits.length === 0 ? (
-                <Alert type="warning" showIcon message="لا توجد وحدات شاغرة في هذا المبنى" style={{ marginBottom: 16 }} />
+                <Alert type="warning" showIcon message={tx("لا توجد وحدات شاغرة في هذا المبنى")} style={{ marginBottom: 16 }} />
               ) : (
-                <Form.Item name="unitKey" label="اختر الوحدة" rules={[{ required: true, message: 'اختر وحدة للمستأجر' }]}>
-                  <Select placeholder="اختر الوحدة الشاغرة" showSearch optionLabelProp="label">
+                <Form.Item name="unitKey" label={tx("اختر الوحدة")} rules={[{ required: true, message: tx("اختر وحدة للمستأجر") }]}>
+                  <Select placeholder={tx("اختر الوحدة الشاغرة")} showSearch optionLabelProp="label">
                     {freeUnits.map(u => (
-                      <Option key={u.key} value={u.key} label={`وحدة ${u.no} — الطابق ${u.floor}`}>
+                      <Option key={u.key} value={u.key} label={tx("وحدة {0} — الطابق {1}", [u.no, u.floor])}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span><HomeOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} /><strong>وحدة {u.no}</strong> — الطابق {u.floor}</span>
+                          <span><HomeOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} /><strong>{tx("وحدة")} {u.no}</strong> {tx("— الطابق")} {u.floor}</span>
                           <Tag color="success" style={{ fontSize: 10 }}>{u.typeLabel}</Tag>
                         </div>
                       </Option>
@@ -185,7 +187,7 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
                   </Select>
                 </Form.Item>
               )}
-              <Alert type="info" showIcon message="بعد إضافة المستأجر يمكنك إنشاء عقد الغاز من بطاقة المستأجر" style={{ fontSize: 12 }} />
+              <Alert type="info" showIcon message={tx("بعد إضافة المستأجر يمكنك إنشاء عقد الغاز من بطاقة المستأجر")} style={{ fontSize: 12 }} />
             </>
           )}
 
@@ -202,26 +204,26 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
                     <Text type="secondary" style={{ fontSize: 12 }}>{vals.nameEn}</Text>
                   </div>
                 </div>
-                <Divider style={{ margin: '8px 0 12px' }}>البيانات الشخصية</Divider>
-                <ReviewRow label="الجوال" value={vals.phone} />
-                <ReviewRow label="البريد" value={vals.email} />
-                <ReviewRow label="الجنسية" value={vals.nationality} />
-                <ReviewRow label="تاريخ الميلاد" value={vals.dob?.format?.('YYYY-MM-DD')} />
-                <Divider style={{ margin: '12px 0' }}>الهوية والعنوان</Divider>
-                <ReviewRow label="رقم الهوية الإماراتية" value={vals.emiratesId} />
-                <ReviewRow label="المدينة" value={vals.city} />
-                <ReviewRow label="العنوان" value={vals.address} />
-                <Divider style={{ margin: '12px 0' }}>الوحدة المعينة</Divider>
+                <Divider style={{ margin: '8px 0 12px' }}>{tx("البيانات الشخصية")}</Divider>
+                <ReviewRow label={tx("الجوال")} value={vals.phone} />
+                <ReviewRow label={tx("البريد")} value={vals.email} />
+                <ReviewRow label={tx("الجنسية")} value={vals.nationality} />
+                <ReviewRow label={tx("تاريخ الميلاد")} value={vals.dob?.format?.('YYYY-MM-DD')} />
+                <Divider style={{ margin: '12px 0' }}>{tx("الهوية والعنوان")}</Divider>
+                <ReviewRow label={tx("رقم الهوية الإماراتية")} value={vals.emiratesId} />
+                <ReviewRow label={tx("المدينة")} value={vals.city} />
+                <ReviewRow label={tx("العنوان")} value={vals.address} />
+                <Divider style={{ margin: '12px 0' }}>{tx("الوحدة المعينة")}</Divider>
                 {unit ? (
                   <div style={{ background: `${PRIMARY}08`, borderRadius: 8, padding: '10px 14px', border: `1px solid ${PRIMARY}30` }}>
                     <Space>
                       <HomeOutlined style={{ color: PRIMARY }} />
-                      <Text strong style={{ color: PRIMARY }}>وحدة {unit.no}</Text>
-                      <Text type="secondary">— الطابق {unit.floor}</Text>
+                      <Text strong style={{ color: PRIMARY }}>{tx("وحدة")} {unit.no}</Text>
+                      <Text type="secondary">{tx("— الطابق")} {unit.floor}</Text>
                       <Tag color="success">{unit.typeLabel}</Tag>
                     </Space>
                   </div>
-                ) : <Text type="secondary">لم يتم تعيين وحدة</Text>}
+                ) : <Text type="secondary">{tx("لم يتم تعيين وحدة")}</Text>}
               </div>
             );
           })()}
@@ -232,15 +234,15 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
       {/* Footer */}
       <div style={{ padding: '12px 24px 20px', borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between' }}>
         <Button onClick={step === 0 ? handleClose : () => setStep(s => s - 1)} icon={step > 0 ? <ArrowRightOutlined /> : undefined}>
-          {step === 0 ? 'إلغاء' : 'السابق'}
+          {step === 0 ? tx("إلغاء") : tx("السابق")}
         </Button>
         {step < 3 ? (
           <Button type="primary" icon={<ArrowLeftOutlined />} iconPosition="end" onClick={next} style={{ background: PRIMARY, borderColor: PRIMARY }}>
-            التالي
+            {tx("التالي")}
           </Button>
         ) : (
           <Button type="primary" icon={<CheckCircleOutlined />} loading={submitting} onClick={handleSave} style={{ background: PRIMARY, borderColor: PRIMARY }}>
-            إضافة المستأجر
+            {tx("إضافة المستأجر")}
           </Button>
         )}
       </div>

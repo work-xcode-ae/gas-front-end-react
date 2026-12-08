@@ -13,6 +13,7 @@ import {
 import dayjs from 'dayjs';
 import { API_BASE, api, apiUpload, errorMessage, type Paged, authFetch } from '../../api/client';
 import { AssigneePicker, PRIORITY_STYLE, SR_FLOW_CSS, SR_STATUS, SrFlow, useAssignees, type SrRow, type SrStatus } from '../Buildings/ServiceRequestTracker';
+import { tx } from '../../utils/tx';
 
 const PRIMARY = '#1a5c2a';
 
@@ -32,7 +33,7 @@ async function openAttachment(a: Attachment) {
   const w = window.open('', '_blank');
   try {
     const res = await authFetch(`${API_BASE}/service-requests/attachments/${a.id}`);
-    if (!res.ok) throw new Error(res.status === 404 ? 'الملف غير موجود' : `تعذر تحميل الملف (${res.status})`);
+    if (!res.ok) throw new Error(res.status === 404 ? tx("الملف غير موجود") : tx("تعذر تحميل الملف ({0})", [res.status]));
     const url = URL.createObjectURL(await res.blob());
     const viewable = /^image\/|pdf/.test(a.mimeType ?? '');
     if (w && viewable) w.location.href = url;
@@ -53,14 +54,14 @@ const fmt = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm') : '�
 const ago = (v?: string | null) => {
   if (!v) return '';
   const m = Math.max(0, dayjs().diff(dayjs(v), 'minute'));
-  if (m < 60) return `منذ ${m} دقيقة`;
+  if (m < 60) return tx("منذ {0} دقيقة", [m]);
   const h = Math.floor(m / 60);
-  if (h < 24) return `منذ ${h} ساعة`;
-  return `منذ ${Math.floor(h / 24)} يوم`;
+  if (h < 24) return tx("منذ {0} ساعة", [h]);
+  return tx("منذ {0} يوم", [Math.floor(h / 24)]);
 };
 const duration = (from: string, to?: string | null) => {
   const h = dayjs(to ?? undefined).diff(dayjs(from), 'hour');
-  return h < 24 ? `${h} ساعة` : `${Math.floor(h / 24)} يوم ${h % 24 ? `و ${h % 24} ساعة` : ''}`;
+  return h < 24 ? tx("{0} ساعة", [h]) : tx("{0} يوم {1}", [Math.floor(h / 24), h % 24 ? tx("و {0} ساعة", [h % 24]) : '']);
 };
 const isOpen = (s?: string) => s === 'pending' || s === 'in_progress';
 const overdue = (r: SrRow) => isOpen(r.status) && dayjs().diff(dayjs(r.requestedAt), 'hour') > (PRIORITY_STYLE[r.priority ?? 'medium']?.slaHours ?? 72);
@@ -93,7 +94,7 @@ interface Props {
 
 type Filter = 'open' | 'all' | SrStatus;
 
-const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, scopeToAudit, siteLabel = 'الفيلا', canNew = true, newDisabledReason, reloadKey, highlightId, onChanged, onNew, onCounts }) => {
+const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, scopeToAudit, siteLabel = tx("الفيلا"), canNew = true, newDisabledReason, reloadKey, highlightId, onChanged, onNew, onCounts }) => {
   const [rows, setRows] = useState<SrRow[]>([]);
   const [audit, setAudit] = useState<Record<number, Audit>>({});
   const [loading, setLoading] = useState(false);
@@ -165,26 +166,26 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
 
   const submit = async () => {
     if (!act) return;
-    if (act.kind === 'cancel' && !note.trim()) { message.warning('اذكر سبب الإلغاء'); return; }
-    if (act.kind === 'assign' && !assignId) { message.warning('اختر الفني أو المقاول'); return; }
+    if (act.kind === 'cancel' && !note.trim()) { message.warning(tx("اذكر سبب الإلغاء")); return; }
+    if (act.kind === 'assign' && !assignId) { message.warning(tx("اختر الفني أو المقاول")); return; }
     setBusy(true);
     try {
       if (act.kind === 'assign') {
         await api(`/service-requests/${act.id}/assign`, { body: {
           assignedTo: assignKind === 'user' ? assignId : null, assignedVendorId: assignKind === 'vendor' ? assignId : null, notes: note.trim() || undefined,
         } });
-        message.success('تم إسناد الطلب — الحالة الآن: قيد التنفيذ');
+        message.success(tx("تم إسناد الطلب — الحالة الآن: قيد التنفيذ"));
       } else if (act.kind === 'complete') {
         const fd = new FormData();
         if (note.trim()) fd.append('notes', note.trim());
         if (doneAt) fd.append('completedAt', doneAt.toISOString());
         files.forEach(f => { if (f.originFileObj) fd.append('files', f.originFileObj as File, f.name); });
         await apiUpload(`/service-requests/${act.id}/complete`, fd);
-        message.success(files.length ? `تم إغلاق الطلب كمكتمل مع ${files.length} مرفق` : 'تم إغلاق الطلب كمكتمل');
+        message.success(files.length ? tx("تم إغلاق الطلب كمكتمل مع {0} مرفق", [files.length]) : tx("تم إغلاق الطلب كمكتمل"));
       } else {
         const status = act.kind === 'cancel' ? 'cancelled' : 'pending';
         await api(`/service-requests/${act.id}/status`, { body: { status, notes: note.trim() || undefined } });
-        message.success(act.kind === 'cancel' ? 'تم إلغاء الطلب' : 'تمت إعادة فتح الطلب');
+        message.success(act.kind === 'cancel' ? tx("تم إلغاء الطلب") : tx("تمت إعادة فتح الطلب"));
       }
       const id = act.id;
       setAct(null);
@@ -201,20 +202,20 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
   const historyItem = (h: HistoryRow) => {
     const to = (h.to ?? '') as SrStatus;
     let color = '#999', title: React.ReactNode = h.description;
-    if (h.action === 'create') { color = SR_STATUS.pending.color; title = 'تم استلام الطلب'; }
-    else if (h.action === 'assign') { color = SR_STATUS.in_progress.color; title = <>أُسند إلى <b>{h.assignee ?? h.vendor ?? '—'}</b>{h.vendor && h.assignee ? ` / ${h.vendor}` : ''}</>; }
+    if (h.action === 'create') { color = SR_STATUS.pending.color; title = tx("تم استلام الطلب"); }
+    else if (h.action === 'assign') { color = SR_STATUS.in_progress.color; title = <>{tx("أُسند إلى")} <b>{h.assignee ?? h.vendor ?? '—'}</b>{h.vendor && h.assignee ? ` / ${h.vendor}` : ''}</>; }
     else if (h.action === 'status_change' && SR_STATUS[to]) {
       color = SR_STATUS[to].color;
-      title = h.from === 'completed' || h.from === 'cancelled' ? 'أُعيد فتح الطلب' : <>تغيرت الحالة إلى <b style={{ color }}>{SR_STATUS[to].label}</b></>;
+      title = h.from === 'completed' || h.from === 'cancelled' ? tx("أُعيد فتح الطلب") : <>{tx("تغيرت الحالة إلى")} <b style={{ color }}>{SR_STATUS[to].label}</b></>;
     }
     return {
       color,
       children: (
         <div>
           <div style={{ fontSize: 12.5 }}>{title}</div>
-          {h.completedAt && <div style={{ fontSize: 12, color: '#2e7d32' }}><CalendarOutlined /> تاريخ الإنجاز: {fmt(h.completedAt)}</div>}
+          {h.completedAt && <div style={{ fontSize: 12, color: '#2e7d32' }}><CalendarOutlined /> {tx("تاريخ الإنجاز:")} {fmt(h.completedAt)}</div>}
           {h.note && <div className="sr-hist-note">{h.note}</div>}
-          {!!h.attachments && <div style={{ fontSize: 11.5, color: '#666' }}><PaperClipOutlined /> {h.attachments} مرفق</div>}
+          {!!h.attachments && <div style={{ fontSize: 11.5, color: '#666' }}><PaperClipOutlined /> {h.attachments} {tx("مرفق")}</div>}
           <div style={{ fontSize: 11, color: '#999' }}>{fmt(h.at)}{h.user ? ` · ${h.user}` : ''}</div>
         </div>
       ),
@@ -224,8 +225,8 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
   const actionForm = (r: SrRow) => act && act.id === r.id && (
     <div className="sr-act">
       <div className="sr-act-title">
-        {act.kind === 'assign' ? (r.status === 'in_progress' ? 'تغيير الإسناد' : 'إسناد الطلب وبدء التنفيذ')
-          : act.kind === 'complete' ? 'إغلاق الطلب كمكتمل' : act.kind === 'cancel' ? 'إلغاء الطلب' : 'إعادة فتح الطلب'}
+        {act.kind === 'assign' ? (r.status === 'in_progress' ? tx("تغيير الإسناد") : tx("إسناد الطلب وبدء التنفيذ"))
+          : act.kind === 'complete' ? tx("إغلاق الطلب كمكتمل") : act.kind === 'cancel' ? tx("إلغاء الطلب") : tx("إعادة فتح الطلب")}
       </div>
       {act.kind === 'assign' && (
         <div style={{ marginBottom: 8 }}>
@@ -234,33 +235,33 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
       )}
       {act.kind === 'complete' && (
         <div className="sr-field">
-          <div className="sr-label">تاريخ ووقت الإنجاز <span className="opt">(اختياري)</span></div>
+          <div className="sr-label">{tx("تاريخ ووقت الإنجاز")} <span className="opt">{tx("(اختياري)")}</span></div>
           <DatePicker showTime={{ format: 'HH:mm' }} format="YYYY-MM-DD HH:mm" value={doneAt} onChange={setDoneAt} style={{ width: '100%' }}
-            placeholder="الآن" disabledDate={x => x.isAfter(dayjs(), 'day') || x.isBefore(dayjs(r.requestedAt), 'day')} />
+            placeholder={tx("الآن")} disabledDate={x => x.isAfter(dayjs(), 'day') || x.isBefore(dayjs(r.requestedAt), 'day')} />
         </div>
       )}
-      {act.kind === 'complete' && <div className="sr-label">ملاحظات الإنجاز <span className="opt">(اختياري)</span></div>}
+      {act.kind === 'complete' && <div className="sr-label">{tx("ملاحظات الإنجاز")} <span className="opt">{tx("(اختياري)")}</span></div>}
       <Input.TextArea rows={2} value={note} onChange={e => setNote(e.target.value)} maxLength={500}
-        placeholder={act.kind === 'complete' ? 'مثال: تم استبدال الصمام وفحص التسريب'
-          : act.kind === 'cancel' ? 'سبب الإلغاء (مطلوب)' : 'ملاحظة (اختياري)'} />
+        placeholder={act.kind === 'complete' ? tx("مثال: تم استبدال الصمام وفحص التسريب")
+          : act.kind === 'cancel' ? tx("سبب الإلغاء (مطلوب)") : tx("ملاحظة (اختياري)")} />
       {act.kind === 'complete' && (
         <div className="sr-field" style={{ marginTop: 10 }}>
-          <div className="sr-label">المرفقات <span className="opt">(اختياري — صور، تقرير الفني … حتى {MAX_FILES} ملفات)</span></div>
+          <div className="sr-label">{tx("المرفقات")} <span className="opt">{tx("(اختياري — صور، تقرير الفني … حتى")} {MAX_FILES} {tx("ملفات)")}</span></div>
           <Upload multiple accept={ACCEPT} fileList={files} maxCount={MAX_FILES}
             beforeUpload={f => {
-              if (f.size > 20 * 1024 * 1024) { message.warning(`${f.name}: الحد الأقصى 20 ميجابايت`); return Upload.LIST_IGNORE; }
+              if (f.size > 20 * 1024 * 1024) { message.warning(tx("{0}: الحد الأقصى 20 ميجابايت", [f.name])); return Upload.LIST_IGNORE; }
               return false; // keep locally — sent together with «تأكيد»
             }}
             onChange={({ fileList }) => setFiles(fileList.slice(0, MAX_FILES))}>
-            <Button size="small" icon={<UploadOutlined />} disabled={files.length >= MAX_FILES}>إضافة مرفق</Button>
+            <Button size="small" icon={<UploadOutlined />} disabled={files.length >= MAX_FILES}>{tx("إضافة مرفق")}</Button>
           </Upload>
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
-        <Button size="small" onClick={() => setAct(null)} disabled={busy}>تراجع</Button>
+        <Button size="small" onClick={() => setAct(null)} disabled={busy}>{tx("تراجع")}</Button>
         <Button size="small" type="primary" loading={busy} onClick={submit} danger={act.kind === 'cancel'}
           icon={act.kind === 'complete' ? <CheckCircleOutlined /> : undefined}
-          style={act.kind === 'cancel' ? undefined : { background: PRIMARY, borderColor: PRIMARY }}>{act.kind === 'complete' ? 'إكمال الطلب' : 'تأكيد'}</Button>
+          style={act.kind === 'cancel' ? undefined : { background: PRIMARY, borderColor: PRIMARY }}>{act.kind === 'complete' ? tx("إكمال الطلب") : tx("تأكيد")}</Button>
       </div>
     </div>
   );
@@ -318,20 +319,20 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
 
       <div className="sr-filter">
         <Radio.Group size="small" value={filter === 'open' || filter === 'all' ? filter : undefined} onChange={e => setFilter(e.target.value)} optionType="button">
-          <Radio.Button value="open">المفتوحة ({counts.pending + counts.in_progress})</Radio.Button>
-          <Radio.Button value="all">الكل ({rows.length})</Radio.Button>
+          <Radio.Button value="open">{tx("المفتوحة (")}{counts.pending + counts.in_progress})</Radio.Button>
+          <Radio.Button value="all">{tx("الكل (")}{rows.length})</Radio.Button>
         </Radio.Group>
         <div style={{ display: 'flex', gap: 6 }}>
-          <Tooltip title="تحديث"><Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading} /></Tooltip>
-          <Tooltip title={canNew ? undefined : newDisabledReason}><Button size="small" type="primary" icon={<PlusOutlined />} disabled={!canNew} style={canNew ? { background: PRIMARY, borderColor: PRIMARY } : undefined} onClick={onNew}>طلب جديد</Button></Tooltip>
+          <Tooltip title={tx("تحديث")}><Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading} /></Tooltip>
+          <Tooltip title={canNew ? undefined : newDisabledReason}><Button size="small" type="primary" icon={<PlusOutlined />} disabled={!canNew} style={canNew ? { background: PRIMARY, borderColor: PRIMARY } : undefined} onClick={onNew}>{tx("طلب جديد")}</Button></Tooltip>
         </div>
       </div>
 
       <Spin spinning={loading && rows.length > 0}>
         {loading && rows.length === 0 ? <div style={{ textAlign: 'center', padding: 30 }}><Spin /></div>
           : shown.length === 0 ? (
-            <Empty style={{ padding: '24px 0' }} description={rows.length === 0 ? `لا توجد طلبات خدمة لهذا ${siteLabel === 'الفيلا' ? 'العقار' : 'المطعم'}` : 'لا توجد طلبات بهذه الحالة'}>
-              {rows.length === 0 && canNew && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={onNew}>إنشاء طلب خدمة</Button>}
+            <Empty style={{ padding: '24px 0' }} description={rows.length === 0 ? tx("لا توجد طلبات خدمة لهذا {0}", [siteLabel === 'الفيلا' ? tx("العقار") : tx("المطعم")]) : tx("لا توجد طلبات بهذه الحالة")}>
+              {rows.length === 0 && canNew && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={onNew}>{tx("إنشاء طلب خدمة")}</Button>}
             </Empty>
           ) : shown.map(r => {
             const st = SR_STATUS[r.status ?? 'pending'] ?? SR_STATUS.pending;
@@ -349,7 +350,7 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
                       <span className="sr-no">{r.requestNo}</span>
                       <span className="sr-pill" style={{ color: st.color, background: st.bg }}>{st.icon} {st.label}</span>
                       <span className="sr-pill" style={{ color: pr.color, background: pr.bg }}>{pr.label}</span>
-                      {late && <span className="sr-pill" style={{ color: '#fff', background: '#c62828' }}><WarningOutlined /> متأخر عن المهلة ({pr.slaHours} ساعة)</span>}
+                      {late && <span className="sr-pill" style={{ color: '#fff', background: '#c62828' }}><WarningOutlined /> {tx("متأخر عن المهلة (")}{pr.slaHours} {tx("ساعة)")}</span>}
                     </div>
                     <div className="sr-desc">{r.description}</div>
                   </div>
@@ -358,17 +359,17 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
 
                 <div className="sr-meta">
                   <span><FieldTimeOutlined /> {fmt(r.requestedAt)} · {ago(r.requestedAt)}</span>
-                  <span>{r.vendor && !r.assignee ? <ShopOutlined /> : <UserOutlined />} {who ? <b>{who}</b> : 'غير مُسند'}
+                  <span>{r.vendor && !r.assignee ? <ShopOutlined /> : <UserOutlined />} {who ? <b>{who}</b> : tx("غير مُسند")}
                     {phone && <> · <a href={`tel:${phone}`} onClick={e => e.stopPropagation()} style={{ direction: 'ltr' }}><PhoneOutlined /> {phone}</a></>}</span>
-                  {r.closedAt ? <span>أُغلق {fmt(r.closedAt)} · مدة المعالجة <b>{duration(r.requestedAt, r.closedAt)}</b></span>
-                    : <span>مفتوح منذ <b>{duration(r.requestedAt)}</b></span>}
+                  {r.closedAt ? <span>{tx("أُغلق")} {fmt(r.closedAt)} {tx("· مدة المعالجة")} <b>{duration(r.requestedAt, r.closedAt)}</b></span>
+                    : <span>{tx("مفتوح منذ")} <b>{duration(r.requestedAt)}</b></span>}
                 </div>
 
                 {audit[r.id] && (
                   <div className="sr-audit">
-                    <span><PlusOutlined /> أُنشئ <b>{fmt(audit[r.id].createdAt)}</b> بواسطة <b>{audit[r.id].createdBy ?? '—'}</b></span>
-                    <span><EditOutlined /> آخر تحديث <b>{fmt(audit[r.id].updatedAt)}</b> بواسطة <b>{audit[r.id].updatedBy ?? '—'}</b> · {ago(audit[r.id].updatedAt)}</span>
-                    <span><HistoryOutlined /> {audit[r.id].steps} خطوة في السجل</span>
+                    <span><PlusOutlined /> {tx("أُنشئ")} <b>{fmt(audit[r.id].createdAt)}</b> {tx("بواسطة")} <b>{audit[r.id].createdBy ?? '—'}</b></span>
+                    <span><EditOutlined /> {tx("آخر تحديث")} <b>{fmt(audit[r.id].updatedAt)}</b> {tx("بواسطة")} <b>{audit[r.id].updatedBy ?? '—'}</b> · {ago(audit[r.id].updatedAt)}</span>
+                    <span><HistoryOutlined /> {audit[r.id].steps} {tx("خطوة في السجل")}</span>
                   </div>
                 )}
 
@@ -380,35 +381,35 @@ const VillaServiceRequestTracker: React.FC<Props> = ({ buildingId, premisesId, s
                     {r.notes && <div className="sr-notes">{r.notes}</div>}
                     {(attachments[r.id]?.length ?? 0) > 0 && (
                       <>
-                        <div style={{ fontWeight: 700, fontSize: 12.5, color: '#555', marginTop: 8 }}><PaperClipOutlined /> المرفقات ({attachments[r.id].length})</div>
+                        <div style={{ fontWeight: 700, fontSize: 12.5, color: '#555', marginTop: 8 }}><PaperClipOutlined /> {tx("المرفقات (")}{attachments[r.id].length})</div>
                         <div className="sr-files">
                           {attachments[r.id].map(a => (
                             <Tooltip key={a.id} title={`${a.fileName ?? ''} · ${kb(a.sizeBytes)}`}>
                               <div className="sr-file" role="button" tabIndex={0} onClick={() => openAttachment(a)}
                                 onKeyDown={e => { if (e.key === 'Enter') openAttachment(a); }}>
                                 {(a.mimeType ?? '').startsWith('image/') ? <FileImageOutlined /> : <FileOutlined />}
-                                <span>{a.fileName ?? `ملف ${a.id}`}</span>
+                                <span>{a.fileName ?? tx("ملف {0}", [a.id])}</span>
                               </div>
                             </Tooltip>
                           ))}
                         </div>
                       </>
                     )}
-                    <div style={{ fontWeight: 700, fontSize: 12.5, color: '#555', margin: '8px 0' }}><HistoryOutlined /> سجل المتابعة</div>
+                    <div style={{ fontWeight: 700, fontSize: 12.5, color: '#555', margin: '8px 0' }}><HistoryOutlined /> {tx("سجل المتابعة")}</div>
                     {hist === 'loading' || hist === undefined ? <Spin size="small" />
-                      : hist.length === 0 ? <div style={{ fontSize: 12, color: '#999', marginBottom: 10 }}>لا يوجد سجل لهذا الطلب.</div>
+                      : hist.length === 0 ? <div style={{ fontSize: 12, color: '#999', marginBottom: 10 }}>{tx("لا يوجد سجل لهذا الطلب.")}</div>
                       : <Timeline style={{ marginTop: 6, marginBottom: -12 }} items={hist.map(historyItem)} />}
                   </div>
                 )}
 
                 {!(act && act.id === r.id) && (
                   <div className="sr-actions">
-                    {r.status === 'pending' && <Button size="small" type="primary" icon={<UserSwitchOutlined />} style={{ background: SR_STATUS.in_progress.color, borderColor: SR_STATUS.in_progress.color }} onClick={() => startAct(r, 'assign')}>إسناد وبدء التنفيذ</Button>}
-                    {r.status === 'in_progress' && <Button size="small" icon={<UserSwitchOutlined />} onClick={() => startAct(r, 'assign')}>تغيير الإسناد</Button>}
-                    {isOpen(r.status) && <Button size="small" type="primary" icon={<CheckCircleOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={() => startAct(r, 'complete')}>إغلاق كمكتمل</Button>}
-                    {isOpen(r.status) && <Button size="small" danger icon={<CloseCircleOutlined />} onClick={() => startAct(r, 'cancel')}>إلغاء</Button>}
-                    {!isOpen(r.status) && <Button size="small" icon={<ReloadOutlined />} onClick={() => startAct(r, 'reopen')}>إعادة فتح</Button>}
-                    {!open && <Button size="small" type="link" icon={<HistoryOutlined />} onClick={() => toggle(r.id)}>سجل المتابعة</Button>}
+                    {r.status === 'pending' && <Button size="small" type="primary" icon={<UserSwitchOutlined />} style={{ background: SR_STATUS.in_progress.color, borderColor: SR_STATUS.in_progress.color }} onClick={() => startAct(r, 'assign')}>{tx("إسناد وبدء التنفيذ")}</Button>}
+                    {r.status === 'in_progress' && <Button size="small" icon={<UserSwitchOutlined />} onClick={() => startAct(r, 'assign')}>{tx("تغيير الإسناد")}</Button>}
+                    {isOpen(r.status) && <Button size="small" type="primary" icon={<CheckCircleOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={() => startAct(r, 'complete')}>{tx("إغلاق كمكتمل")}</Button>}
+                    {isOpen(r.status) && <Button size="small" danger icon={<CloseCircleOutlined />} onClick={() => startAct(r, 'cancel')}>{tx("إلغاء")}</Button>}
+                    {!isOpen(r.status) && <Button size="small" icon={<ReloadOutlined />} onClick={() => startAct(r, 'reopen')}>{tx("إعادة فتح")}</Button>}
+                    {!open && <Button size="small" type="link" icon={<HistoryOutlined />} onClick={() => toggle(r.id)}>{tx("سجل المتابعة")}</Button>}
                   </div>
                 )}
               </div>

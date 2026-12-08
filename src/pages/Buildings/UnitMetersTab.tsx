@@ -6,6 +6,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { api, errorMessage } from '../../api/client';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -29,22 +30,22 @@ interface Installation {
 interface MeterHistory { current: Installation | null; history: Installation[]; totals: { meters: number; installations: number; consumption: number } }
 
 const READING_TYPE: Record<string, { label: string; color: string }> = {
-  opening: { label: 'افتتاحية', color: 'green' }, periodic: { label: 'دورية', color: 'default' }, closing: { label: 'ختامية', color: 'red' },
-  replacement_out: { label: 'استبدال – قديم', color: 'orange' }, replacement_in: { label: 'استبدال – جديد', color: 'blue' }, removal: { label: 'فك العداد', color: 'volcano' },
+  opening: { label: tx("افتتاحية"), color: 'green' }, periodic: { label: tx("دورية"), color: 'default' }, closing: { label: tx("ختامية"), color: 'red' },
+  replacement_out: { label: tx("استبدال – قديم"), color: 'orange' }, replacement_in: { label: tx("استبدال – جديد"), color: 'blue' }, removal: { label: tx("فك العداد"), color: 'volcano' },
 };
 const END_REASON: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  current: { label: 'مركّب حالياً', color: PRIMARY, icon: <CheckCircleOutlined /> },
-  replaced: { label: 'تم استبداله', color: '#d46b08', icon: <SwapOutlined /> },
-  removed: { label: 'تم فكّه', color: '#c62828', icon: <CloseCircleOutlined /> },
-  ended: { label: 'انتهى التركيب', color: '#8c8c8c', icon: <CloseCircleOutlined /> },
+  current: { label: tx("مركّب حالياً"), color: PRIMARY, icon: <CheckCircleOutlined /> },
+  replaced: { label: tx("تم استبداله"), color: '#d46b08', icon: <SwapOutlined /> },
+  removed: { label: tx("تم فكّه"), color: '#c62828', icon: <CloseCircleOutlined /> },
+  ended: { label: tx("انتهى التركيب"), color: '#8c8c8c', icon: <CloseCircleOutlined /> },
 };
 
 const d = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—');
-const m3 = (v?: number | null) => (v == null ? '—' : `${Number(v).toLocaleString()} م³`);
+const m3 = (v?: number | null) => (v == null ? '—' : tx("{0} م³", [Number(v).toLocaleString()]));
 const span = (days: number) => {
-  if (days < 31) return `${days} يوم`;
+  if (days < 31) return tx("{0} يوم", [days]);
   const mo = Math.floor(days / 30.44);
-  return mo < 12 ? `${mo} شهر` : `${Math.floor(mo / 12)} سنة${mo % 12 ? ` و${mo % 12} شهر` : ''}`;
+  return mo < 12 ? tx("{0} شهر", [mo]) : tx("{0} سنة{1}", [Math.floor(mo / 12), mo % 12 ? tx(" و{0} شهر", [mo % 12]) : '']);
 };
 
 interface Props {
@@ -80,22 +81,22 @@ const UnitMetersTab: React.FC<Props> = ({ unitId, refreshKey, canManage, onInsta
 
   const readingsTable = (h: Installation) => (
     <Table<MeterReadingRow> size="small" rowKey="id" dataSource={h.readings} pagination={h.readings.length > 6 ? { pageSize: 6, size: 'small' } : false}
-      locale={{ emptyText: 'لا توجد قراءات خلال هذه الفترة' }}
+      locale={{ emptyText: tx("لا توجد قراءات خلال هذه الفترة") }}
       columns={[
-        { title: 'التاريخ', dataIndex: 'readingDate', width: 96, render: (v: string) => <Text style={{ fontSize: 12 }}>{d(v)}</Text> },
-        { title: 'القراءة', dataIndex: 'readingValue', width: 110, render: (v: number) => <Text strong style={{ fontSize: 12, color: PRIMARY }}>{m3(v)}</Text> },
-        { title: 'الاستهلاك', dataIndex: 'consumption', width: 96, render: (v?: number | null) => <Text style={{ fontSize: 12, color: WARNING }}>{v == null ? '—' : m3(v)}</Text> },
-        { title: 'النوع', dataIndex: 'type', width: 104, render: (v: string | null, r: MeterReadingRow) => {
+        { title: tx("التاريخ"), dataIndex: 'readingDate', width: 96, render: (v: string) => <Text style={{ fontSize: 12 }}>{d(v)}</Text> },
+        { title: tx("القراءة"), dataIndex: 'readingValue', width: 110, render: (v: number) => <Text strong style={{ fontSize: 12, color: PRIMARY }}>{m3(v)}</Text> },
+        { title: tx("الاستهلاك"), dataIndex: 'consumption', width: 96, render: (v?: number | null) => <Text style={{ fontSize: 12, color: WARNING }}>{v == null ? '—' : m3(v)}</Text> },
+        { title: tx("النوع"), dataIndex: 'type', width: 104, render: (v: string | null, r: MeterReadingRow) => {
           const t = READING_TYPE[v ?? 'periodic'] ?? READING_TYPE.periodic;
           return <Tag color={t.color} style={{ fontSize: 10 }}>{r.typeLabel ?? t.label}</Tag>;
         } },
-        { title: 'الفوترة', dataIndex: 'billed', width: 86, render: (v: boolean) => <Tag color={v ? 'success' : 'warning'} style={{ fontSize: 10 }}>{v ? 'مفوترة' : 'غير مفوترة'}</Tag> },
-        { title: 'القارئ', dataIndex: 'readBy', render: (v: string | null | undefined, r: MeterReadingRow) => <Text style={{ fontSize: 11 }} title={r.notes ?? undefined}>{v ?? '—'}</Text> },
+        { title: tx("الفوترة"), dataIndex: 'billed', width: 86, render: (v: boolean) => <Tag color={v ? 'success' : 'warning'} style={{ fontSize: 10 }}>{v ? tx("مفوترة") : tx("غير مفوترة")}</Tag> },
+        { title: tx("القارئ"), dataIndex: 'readBy', render: (v: string | null | undefined, r: MeterReadingRow) => <Text style={{ fontSize: 11 }} title={r.notes ?? undefined}>{v ?? '—'}</Text> },
       ]} />
   );
 
   if (loading && !data) return <div style={{ textAlign: 'center', padding: 40 }}><Spin /></div>;
-  if (error) return <Empty description={error}><Button icon={<ReloadOutlined />} onClick={() => setReloadKey(k => k + 1)}>إعادة المحاولة</Button></Empty>;
+  if (error) return <Empty description={error}><Button icon={<ReloadOutlined />} onClick={() => setReloadKey(k => k + 1)}>{tx("إعادة المحاولة")}</Button></Empty>;
 
   return (
     <Spin spinning={loading}>
@@ -130,9 +131,9 @@ const UnitMetersTab: React.FC<Props> = ({ unitId, refreshKey, canManage, onInsta
 
       {/* summary */}
       <div className="um-tiles">
-        <div className="um-tile" style={{ background: '#e8f5e9' }}><div className="k">العدادات التي رُكّبت في الوحدة</div><div className="v" style={{ color: PRIMARY }}>{data?.totals.meters ?? 0}</div></div>
-        <div className="um-tile" style={{ background: '#fff7e6' }}><div className="k">إجمالي الاستهلاك المسجّل</div><div className="v" style={{ color: '#d46b08' }}>{m3(data?.totals.consumption ?? 0)}</div></div>
-        <div className="um-tile" style={{ background: '#e3f2fd' }}><div className="k">مدة العداد الحالي</div><div className="v" style={{ color: '#1565c0' }}>{cur ? span(cur.days) : '—'}</div></div>
+        <div className="um-tile" style={{ background: '#e8f5e9' }}><div className="k">{tx("العدادات التي رُكّبت في الوحدة")}</div><div className="v" style={{ color: PRIMARY }}>{data?.totals.meters ?? 0}</div></div>
+        <div className="um-tile" style={{ background: '#fff7e6' }}><div className="k">{tx("إجمالي الاستهلاك المسجّل")}</div><div className="v" style={{ color: '#d46b08' }}>{m3(data?.totals.consumption ?? 0)}</div></div>
+        <div className="um-tile" style={{ background: '#e3f2fd' }}><div className="k">{tx("مدة العداد الحالي")}</div><div className="v" style={{ color: '#1565c0' }}>{cur ? span(cur.days) : '—'}</div></div>
       </div>
 
       {/* current meter */}
@@ -144,42 +145,42 @@ const UnitMetersTab: React.FC<Props> = ({ unitId, refreshKey, canManage, onInsta
               <div className="um-cur-no">{cur.meterNo}</div>
               <div className="um-cur-sub">{[cur.serial ? `S/N ${cur.serial}` : null, cur.typeLabel, [cur.brand, cur.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</div>
             </div>
-            <span className="um-live">● العداد الحالي</span>
+            <span className="um-live">{tx("● العداد الحالي")}</span>
           </div>
           <div className="um-grid">
-            <div><div className="k">مركّب منذ</div><div className="v">{d(cur.fromDate)}</div><div className="k">{span(cur.days)}</div></div>
-            <div><div className="k">القراءة عند التركيب</div><div className="v">{m3(cur.openingReading)}</div></div>
-            <div><div className="k">آخر قراءة</div><div className="v" style={{ color: PRIMARY }}>{m3(cur.lastReading)}</div><div className="k">{d(cur.lastReadingDate)}</div></div>
-            <div><div className="k">الاستهلاك منذ التركيب</div><div className="v" style={{ color: '#d46b08' }}>{m3(cur.consumption)}</div><div className="k">{cur.readingsCount} قراءة</div></div>
+            <div><div className="k">{tx("مركّب منذ")}</div><div className="v">{d(cur.fromDate)}</div><div className="k">{span(cur.days)}</div></div>
+            <div><div className="k">{tx("القراءة عند التركيب")}</div><div className="v">{m3(cur.openingReading)}</div></div>
+            <div><div className="k">{tx("آخر قراءة")}</div><div className="v" style={{ color: PRIMARY }}>{m3(cur.lastReading)}</div><div className="k">{d(cur.lastReadingDate)}</div></div>
+            <div><div className="k">{tx("الاستهلاك منذ التركيب")}</div><div className="v" style={{ color: '#d46b08' }}>{m3(cur.consumption)}</div><div className="k">{cur.readingsCount} {tx("قراءة")}</div></div>
           </div>
           <div className="um-cur-foot">
             {cur.location && <span><EnvironmentOutlined /> {cur.location}</span>}
-            <span><SafetyCertificateOutlined /> المعايرة: {d(cur.calibrationDate)}</span>
+            <span><SafetyCertificateOutlined /> {tx("المعايرة:")} {d(cur.calibrationDate)}</span>
             {cur.statusLabel && <Tag color={cur.status === 'active' ? 'success' : 'default'} style={{ margin: 0 }}>{cur.statusLabel}</Tag>}
             <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 6 }}>
               <Button size="small" icon={open === cur.assignmentId ? <UpOutlined /> : <HistoryOutlined />} onClick={() => setOpen(open === cur.assignmentId ? null : cur.assignmentId)}>
-                قراءات هذا العداد
+                {tx("قراءات هذا العداد")}
               </Button>
-              {canManage && <Button size="small" type="primary" icon={<DatabaseOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={onReading}>تسجيل قراءة</Button>}
+              {canManage && <Button size="small" type="primary" icon={<DatabaseOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={onReading}>{tx("تسجيل قراءة")}</Button>}
             </span>
           </div>
           {open === cur.assignmentId && <div style={{ padding: '0 12px 10px' }}>{readingsTable(cur)}</div>}
         </div>
       ) : (
         <Empty style={{ margin: '8px 0 20px' }} image={<FireOutlined style={{ fontSize: 40, color: '#ccc' }} />}
-          description={past.length ? 'لا يوجد عداد مركّب حالياً — آخر عداد مذكور في السجل أدناه' : 'لم يُركّب أي عداد في هذه الوحدة بعد'}>
-          {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: WARNING, borderColor: WARNING }} onClick={onInstall}>تركيب عداد</Button>}
+          description={past.length ? tx("لا يوجد عداد مركّب حالياً — آخر عداد مذكور في السجل أدناه") : tx("لم يُركّب أي عداد في هذه الوحدة بعد")}>
+          {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: WARNING, borderColor: WARNING }} onClick={onInstall}>{tx("تركيب عداد")}</Button>}
         </Empty>
       )}
 
       {/* history */}
       <div className="um-h-title">
-        <HistoryOutlined style={{ color: PRIMARY }} /> سجل العدادات في الوحدة
-        <Text type="secondary" style={{ fontWeight: 400, fontSize: 12 }}>({data?.history.length ?? 0} تركيب)</Text>
-        <Tooltip title="تحديث"><Button size="small" type="text" icon={<ReloadOutlined />} onClick={() => setReloadKey(k => k + 1)} style={{ marginInlineStart: 'auto' }} /></Tooltip>
+        <HistoryOutlined style={{ color: PRIMARY }} /> {tx("سجل العدادات في الوحدة")}
+        <Text type="secondary" style={{ fontWeight: 400, fontSize: 12 }}>({data?.history.length ?? 0} {tx("تركيب)")}</Text>
+        <Tooltip title={tx("تحديث")}><Button size="small" type="text" icon={<ReloadOutlined />} onClick={() => setReloadKey(k => k + 1)} style={{ marginInlineStart: 'auto' }} /></Tooltip>
       </div>
       {(data?.history.length ?? 0) === 0 ? (
-        <Text type="secondary" style={{ fontSize: 12 }}>لا يوجد سجل عدادات.</Text>
+        <Text type="secondary" style={{ fontSize: 12 }}>{tx("لا يوجد سجل عدادات.")}</Text>
       ) : (
         <div className="um-tl">
           {data!.history.map(h => {
@@ -191,14 +192,14 @@ const UnitMetersTab: React.FC<Props> = ({ unitId, refreshKey, canManage, onInsta
                 <div className="um-item-head" onClick={() => setOpen(isOpen ? null : h.assignmentId)}>
                   <span className="um-item-no">{h.meterNo}</span>
                   <span className="um-pill" style={{ color: r.color, background: `${r.color}14` }}>{r.icon} {r.label}</span>
-                  <span style={{ fontSize: 12, color: '#666' }}><CalendarOutlined /> {d(h.fromDate)} ← {h.toDate ? d(h.toDate) : 'الآن'} · {span(h.days)}</span>
+                  <span style={{ fontSize: 12, color: '#666' }}><CalendarOutlined /> {d(h.fromDate)} ← {h.toDate ? d(h.toDate) : tx("الآن")} · {span(h.days)}</span>
                   <span style={{ marginInlineStart: 'auto', color: '#aaa' }}>{isOpen ? <UpOutlined /> : <DownOutlined />}</span>
                 </div>
                 <div className="um-item-meta">
-                  <div>قراءة التركيب<b>{m3(h.openingReading)}</b></div>
-                  <div>{h.isCurrent ? 'آخر قراءة' : 'قراءة الفك'}<b>{m3(h.isCurrent ? h.lastReading : h.closingReading)}</b></div>
-                  <div>الاستهلاك<b style={{ color: '#d46b08' }}>{m3(h.consumption)}</b></div>
-                  <div>القراءات<b>{h.readingsCount}</b></div>
+                  <div>{tx("قراءة التركيب")}<b>{m3(h.openingReading)}</b></div>
+                  <div>{h.isCurrent ? tx("آخر قراءة") : tx("قراءة الفك")}<b>{m3(h.isCurrent ? h.lastReading : h.closingReading)}</b></div>
+                  <div>{tx("الاستهلاك")}<b style={{ color: '#d46b08' }}>{m3(h.consumption)}</b></div>
+                  <div>{tx("القراءات")}<b>{h.readingsCount}</b></div>
                 </div>
                 {isOpen && (
                   <div className="um-item-body">

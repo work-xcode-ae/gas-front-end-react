@@ -6,6 +6,7 @@ import {
 import { errorMessage } from '../../api/client';
 import { TERM_CATEGORIES, TERM_CONTRACT_TYPES, termCategory, termsApi, type TermContractType, type TermTemplate } from '../../api/terms';
 import { TermText, TermTextArea } from '../../components/TermFields';
+import { tx } from '../../utils/tx';
 
 const PRIMARY = '#1a5c2a';
 const DARK = '#0b2e18';
@@ -54,7 +55,7 @@ const TermsSettings: React.FC = () => {
     try {
       if (edit === 'new') await termsApi.create(v);
       else if (edit) await termsApi.update(edit.id, { ...v, sortOrder: edit.sortOrder });
-      message.success(edit === 'new' ? 'تمت إضافة البند' : 'تم حفظ البند');
+      message.success(edit === 'new' ? tx("تمت إضافة البند") : tx("تم حفظ البند"));
       if (v.contractType !== type) setType(v.contractType);
       setEdit(null); setKey(k => k + 1);
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
@@ -81,7 +82,7 @@ const TermsSettings: React.FC = () => {
   };
 
   const remove = async (t: TermTemplate) => {
-    try { await termsApi.remove(t.id); message.success('تم حذف البند'); setKey(k => k + 1); }
+    try { await termsApi.remove(t.id); message.success(tx("تم حذف البند")); setKey(k => k + 1); }
     catch (e) { message.error(errorMessage(e)); }
   };
 
@@ -115,7 +116,7 @@ const TermsSettings: React.FC = () => {
             <div key={k} className={`ts-type${type === k ? ' on' : ''}`} role="button" tabIndex={0} onClick={() => { setType(k); setCat(null); }}
               onKeyDown={e => { if (e.key === 'Enter') setType(k); }}>
               <span className="ts-type-ic" style={{ background: `${m.color}14`, color: m.color }}><FileProtectOutlined /></span>
-              <div><div className="ts-type-t">{m.label}</div><div className="ts-type-s">{counts[k]} بند · {rows.filter(r => r.contractType === k && r.isDefault && r.isActive).length} محدد افتراضياً</div></div>
+              <div><div className="ts-type-t">{m.label}</div><div className="ts-type-s">{counts[k]} {tx("بند ·")} {rows.filter(r => r.contractType === k && r.isDefault && r.isActive).length} {tx("محدد افتراضياً")}</div></div>
               <code>{k}</code>
             </div>
           );
@@ -126,7 +127,7 @@ const TermsSettings: React.FC = () => {
         <Row gutter={[10, 10]} align="middle">
           <Col flex="auto">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              <Tag.CheckableTag checked={!cat} onChange={() => setCat(null)}>الكل ({ofType.length})</Tag.CheckableTag>
+              <Tag.CheckableTag checked={!cat} onChange={() => setCat(null)}>{tx("الكل (")}{ofType.length})</Tag.CheckableTag>
               {Object.entries(TERM_CATEGORIES).map(([k, m]) => {
                 const n = ofType.filter(r => r.category === k).length;
                 return n ? <Tag.CheckableTag key={k} checked={cat === k} onChange={on => setCat(on ? k : null)}>{m.label} ({n})</Tag.CheckableTag> : null;
@@ -135,10 +136,10 @@ const TermsSettings: React.FC = () => {
           </Col>
           <Col>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, color: '#777' }}>إظهار غير النشطة <Switch size="small" checked={showInactive} onChange={setShowInactive} /></span>
-              <Input allowClear prefix={<SearchOutlined style={{ color: '#bbb' }} />} placeholder="بحث في البنود" value={search} onChange={e => setSearch(e.target.value)} style={{ width: 200 }} />
-              <Tooltip title="تحديث"><Button icon={<ReloadOutlined />} onClick={() => setKey(k => k + 1)} loading={loading} /></Tooltip>
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => openForm('new')} style={{ background: PRIMARY, borderColor: PRIMARY, fontWeight: 600 }}>إضافة بند</Button>
+              <span style={{ fontSize: 12, color: '#777' }}>{tx("إظهار غير النشطة")} <Switch size="small" checked={showInactive} onChange={setShowInactive} /></span>
+              <Input allowClear prefix={<SearchOutlined style={{ color: '#bbb' }} />} placeholder={tx("بحث في البنود")} value={search} onChange={e => setSearch(e.target.value)} style={{ width: 200 }} />
+              <Tooltip title={tx("تحديث")}><Button icon={<ReloadOutlined />} onClick={() => setKey(k => k + 1)} loading={loading} /></Tooltip>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => openForm('new')} style={{ background: PRIMARY, borderColor: PRIMARY, fontWeight: 600 }}>{tx("إضافة بند")}</Button>
             </div>
           </Col>
         </Row>
@@ -146,8 +147,8 @@ const TermsSettings: React.FC = () => {
 
       <Spin spinning={loading}>
         {!loading && groups.length === 0 ? (
-          <Empty description={ofType.length ? 'لا توجد بنود مطابقة' : `لا توجد بنود لـ ${TERM_CONTRACT_TYPES[type].label} بعد`}>
-            <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={() => openForm('new')}>إضافة أول بند</Button>
+          <Empty description={ofType.length ? tx("لا توجد بنود مطابقة") : tx("لا توجد بنود لـ {0} بعد", [TERM_CONTRACT_TYPES[type].label])}>
+            <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={() => openForm('new')}>{tx("إضافة أول بند")}</Button>
           </Empty>
         ) : groups.map(([c, list]) => {
           const m = termCategory(c);
@@ -162,17 +163,17 @@ const TermsSettings: React.FC = () => {
                     {t.textEn && <div className="ts-en"><TermText text={t.textEn} lang="en" /></div>}
                   </div>
                   <div className="ts-meta">
-                    <Tooltip title={t.isDefault ? 'محدد افتراضياً في العقود الجديدة — اضغط لإلغاء' : 'اجعله محدداً افتراضياً في العقود الجديدة'}>
+                    <Tooltip title={t.isDefault ? tx("محدد افتراضياً في العقود الجديدة — اضغط لإلغاء") : tx("اجعله محدداً افتراضياً في العقود الجديدة")}>
                       <Tag color={t.isDefault ? 'gold' : 'default'} style={{ cursor: 'pointer', margin: 0 }} icon={t.isDefault ? <StarFilled /> : undefined}
-                        onClick={() => quick(t, { isDefault: !t.isDefault })}>{t.isDefault ? 'افتراضي' : 'اختياري'}</Tag>
+                        onClick={() => quick(t, { isDefault: !t.isDefault })}>{t.isDefault ? tx("افتراضي") : tx("اختياري")}</Tag>
                     </Tooltip>
-                    <Tooltip title={t.isActive ? 'نشط — يظهر في نماذج العقود' : 'غير نشط — لا يظهر في العقود الجديدة'}>
+                    <Tooltip title={t.isActive ? tx("نشط — يظهر في نماذج العقود") : tx("غير نشط — لا يظهر في العقود الجديدة")}>
                       <Switch size="small" checked={t.isActive} onChange={on => quick(t, { isActive: on })} />
                     </Tooltip>
                     <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={i === 0} onClick={() => move(t, -1)} />
                     <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={i === list.length - 1} onClick={() => move(t, 1)} />
                     <Button size="small" type="text" icon={<EditOutlined />} onClick={() => openForm(t)} />
-                    <Popconfirm title="حذف هذا البند؟" description="العقود السابقة تحتفظ بنسختها من النص." okText="حذف" cancelText="إلغاء" okButtonProps={{ danger: true }} onConfirm={() => remove(t)}>
+                    <Popconfirm title={tx("حذف هذا البند؟")} description={tx("العقود السابقة تحتفظ بنسختها من النص.")} okText={tx("حذف")} cancelText={tx("إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => remove(t)}>
                       <Button size="small" type="text" danger icon={<DeleteOutlined />} />
                     </Popconfirm>
                   </div>
@@ -184,32 +185,32 @@ const TermsSettings: React.FC = () => {
       </Spin>
 
       <Modal open={!!edit} onCancel={() => setEdit(null)} onOk={save} confirmLoading={saving} width={640} destroyOnHidden centered
-        title={<span><FileProtectOutlined style={{ color: PRIMARY }} /> {edit === 'new' ? 'إضافة بند جديد' : 'تعديل البند'}</span>}
-        okText={edit === 'new' ? 'إضافة' : 'حفظ'} cancelText="إلغاء" okButtonProps={{ style: { background: PRIMARY, borderColor: PRIMARY } }}>
+        title={<span><FileProtectOutlined style={{ color: PRIMARY }} /> {edit === 'new' ? tx("إضافة بند جديد") : tx("تعديل البند")}</span>}
+        okText={edit === 'new' ? tx("إضافة") : tx("حفظ")} cancelText={tx("إلغاء")} okButtonProps={{ style: { background: PRIMARY, borderColor: PRIMARY } }}>
         <Form form={form} layout="vertical" requiredMark="optional">
-          <Form.Item name="contractType" label="نوع العقد (الرمز)" rules={[{ required: true }]}>
+          <Form.Item name="contractType" label={tx("نوع العقد (الرمز)")} rules={[{ required: true }]}>
             <Radio.Group optionType="button" buttonStyle="solid"
               options={(Object.keys(TERM_CONTRACT_TYPES) as TermContractType[]).map(k => ({ value: k, label: `${TERM_CONTRACT_TYPES[k].short} — ${k}` }))} />
           </Form.Item>
-          <Form.Item name="category" label="الفئة" rules={[{ required: true, message: 'اختر الفئة' }]}>
+          <Form.Item name="category" label={tx("الفئة")} rules={[{ required: true, message: tx("اختر الفئة") }]}>
             <Select options={Object.entries(TERM_CATEGORIES).map(([k, m]) => ({ value: k, label: <span><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: m.color, marginInlineEnd: 6 }} />{m.label}</span> }))} />
           </Form.Item>
           <Form.Item noStyle shouldUpdate={(a, b) => a.contractType !== b.contractType}>
             {({ getFieldValue }) => (
               <>
-                <Form.Item name="textAr" label="نص البند (عربي)" rules={[{ required: true, whitespace: true, message: 'أدخل نص البند' }]}
-                  extra="الأزرار تُدرج حقلاً مثل {gas_price} يُستبدل بقيمة العقد عند الطباعة">
+                <Form.Item name="textAr" label={tx("نص البند (عربي)")} rules={[{ required: true, whitespace: true, message: tx("أدخل نص البند") }]}
+                  extra={tx("الأزرار تُدرج حقلاً مثل {gas_price} يُستبدل بقيمة العقد عند الطباعة")}>
                   <TermTextArea contractType={getFieldValue('contractType') ?? 'supply'} minRows={3} maxRows={8} showCount />
                 </Form.Item>
-                <Form.Item name="textEn" label="نص البند (إنجليزي)" extra="يُطبع بجانب النص العربي في العقد — استخدم نفس الحقول">
+                <Form.Item name="textEn" label={tx("نص البند (إنجليزي)")} extra={tx("يُطبع بجانب النص العربي في العقد — استخدم نفس الحقول")}>
                   <TermTextArea contractType={getFieldValue('contractType') ?? 'supply'} dir="ltr" lang="en" minRows={2} maxRows={6} />
                 </Form.Item>
               </>
             )}
           </Form.Item>
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="isDefault" label="محدد افتراضياً في العقود الجديدة" valuePropName="checked"><Switch /></Form.Item></Col>
-            <Col span={12}><Form.Item name="isActive" label="نشط" valuePropName="checked"><Switch /></Form.Item></Col>
+            <Col span={12}><Form.Item name="isDefault" label={tx("محدد افتراضياً في العقود الجديدة")} valuePropName="checked"><Switch /></Form.Item></Col>
+            <Col span={12}><Form.Item name="isActive" label={tx("نشط")} valuePropName="checked"><Switch /></Form.Item></Col>
           </Row>
         </Form>
       </Modal>

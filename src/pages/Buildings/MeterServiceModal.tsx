@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { MeterRecord } from './meterTypes';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 const { TextArea } = Input;
@@ -28,10 +29,10 @@ interface Props {
 }
 
 const SERVICE_META: Record<ServiceType, { icon: React.ReactNode; title: string; color: string; tag: string }> = {
-  disconnect: { icon: <DisconnectOutlined />, title: 'طلب قطع الغاز',        color: '#ff4d4f', tag: 'قطع' },
-  connect:    { icon: <ThunderboltOutlined />, title: 'طلب وصل الغاز',        color: PRIMARY,  tag: 'وصل' },
-  report_issue:{ icon: <WarningOutlined />,   title: 'الإبلاغ عن عطل / مشكلة', color: '#fa8c16', tag: 'بلاغ' },
-  replace:    { icon: <SwapOutlined />,        title: 'طلب استبدال العداد',   color: '#722ed1', tag: 'استبدال' },
+  disconnect: { icon: <DisconnectOutlined />, title: tx("طلب قطع الغاز"),        color: '#ff4d4f', tag: tx("قطع") },
+  connect:    { icon: <ThunderboltOutlined />, title: tx("طلب وصل الغاز"),        color: PRIMARY,  tag: tx("وصل") },
+  report_issue:{ icon: <WarningOutlined />,   title: tx("الإبلاغ عن عطل / مشكلة"), color: '#fa8c16', tag: tx("بلاغ") },
+  replace:    { icon: <SwapOutlined />,        title: tx("طلب استبدال العداد"),   color: '#722ed1', tag: tx("استبدال") },
 };
 
 const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose, onSave }) => {
@@ -67,20 +68,20 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
   /* ── Disconnect-specific fields ── */
   const DisconnectFields = () => (
     <>
-      <Form.Item name="reason" label="سبب القطع" rules={[{ required: true, message: 'اختر السبب' }]}>
-        <Select placeholder="اختر السبب">
-          <Option value="nonpayment">عدم السداد</Option>
-          <Option value="tenant_request">طلب المستأجر</Option>
-          <Option value="maintenance">أعمال صيانة</Option>
-          <Option value="safety">أسباب أمنية</Option>
-          <Option value="other">أخرى</Option>
+      <Form.Item name="reason" label={tx("سبب القطع")} rules={[{ required: true, message: tx("اختر السبب") }]}>
+        <Select placeholder={tx("اختر السبب")}>
+          <Option value="nonpayment">{tx("عدم السداد")}</Option>
+          <Option value="tenant_request">{tx("طلب المستأجر")}</Option>
+          <Option value="maintenance">{tx("أعمال صيانة")}</Option>
+          <Option value="safety">{tx("أسباب أمنية")}</Option>
+          <Option value="other">{tx("أخرى")}</Option>
         </Select>
       </Form.Item>
-      <Form.Item name="requestDate" label="تاريخ التنفيذ المطلوب">
+      <Form.Item name="requestDate" label={tx("تاريخ التنفيذ المطلوب")}>
         <DatePicker style={{ width: '100%' }} minDate={dayjs()} format="YYYY-MM-DD" />
       </Form.Item>
-      <Form.Item name="notifyTenant" label="إشعار المستأجر" valuePropName="checked" initialValue={true}>
-        <Switch checkedChildren="نعم" unCheckedChildren="لا" />
+      <Form.Item name="notifyTenant" label={tx("إشعار المستأجر")} valuePropName="checked" initialValue={true}>
+        <Switch checkedChildren={tx("نعم")} unCheckedChildren={tx("لا")} />
       </Form.Item>
     </>
   );
@@ -88,20 +89,20 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
   /* ── Connect-specific fields ── */
   const ConnectFields = () => (
     <>
-      <Form.Item name="reason" label="سبب الوصل" rules={[{ required: true, message: 'اختر السبب' }]}>
-        <Select placeholder="اختر السبب">
-          <Option value="payment_cleared">تسوية المديونية</Option>
-          <Option value="new_tenant">مستأجر جديد</Option>
-          <Option value="maintenance_done">انتهاء أعمال الصيانة</Option>
-          <Option value="new_install">تركيب جديد</Option>
-          <Option value="other">أخرى</Option>
+      <Form.Item name="reason" label={tx("سبب الوصل")} rules={[{ required: true, message: tx("اختر السبب") }]}>
+        <Select placeholder={tx("اختر السبب")}>
+          <Option value="payment_cleared">{tx("تسوية المديونية")}</Option>
+          <Option value="new_tenant">{tx("مستأجر جديد")}</Option>
+          <Option value="maintenance_done">{tx("انتهاء أعمال الصيانة")}</Option>
+          <Option value="new_install">{tx("تركيب جديد")}</Option>
+          <Option value="other">{tx("أخرى")}</Option>
         </Select>
       </Form.Item>
-      <Form.Item name="requestDate" label="تاريخ التنفيذ المطلوب">
+      <Form.Item name="requestDate" label={tx("تاريخ التنفيذ المطلوب")}>
         <DatePicker style={{ width: '100%' }} minDate={dayjs()} format="YYYY-MM-DD" />
       </Form.Item>
-      <Form.Item name="safetyCheck" label="فحص السلامة قبل الوصل" valuePropName="checked" initialValue={true}>
-        <Switch checkedChildren="مطلوب" unCheckedChildren="غير مطلوب" />
+      <Form.Item name="safetyCheck" label={tx("فحص السلامة قبل الوصل")} valuePropName="checked" initialValue={true}>
+        <Switch checkedChildren={tx("مطلوب")} unCheckedChildren={tx("غير مطلوب")} />
       </Form.Item>
     </>
   );
@@ -109,35 +110,35 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
   /* ── Report Issue-specific fields ── */
   const ReportIssueFields = () => (
     <>
-      <Form.Item name="issueType" label="نوع العطل / المشكلة" rules={[{ required: true, message: 'اختر النوع' }]}>
-        <Select placeholder="اختر نوع المشكلة">
-          <Option value="gas_leak">تسريب غاز</Option>
-          <Option value="smell">رائحة غاز</Option>
-          <Option value="low_pressure">ضغط منخفض</Option>
-          <Option value="meter_fault">عطل في العداد</Option>
-          <Option value="display_fault">شاشة العداد معطلة</Option>
-          <Option value="valve_fault">عطل في الصمام</Option>
-          <Option value="other">أخرى</Option>
+      <Form.Item name="issueType" label={tx("نوع العطل / المشكلة")} rules={[{ required: true, message: tx("اختر النوع") }]}>
+        <Select placeholder={tx("اختر نوع المشكلة")}>
+          <Option value="gas_leak">{tx("تسريب غاز")}</Option>
+          <Option value="smell">{tx("رائحة غاز")}</Option>
+          <Option value="low_pressure">{tx("ضغط منخفض")}</Option>
+          <Option value="meter_fault">{tx("عطل في العداد")}</Option>
+          <Option value="display_fault">{tx("شاشة العداد معطلة")}</Option>
+          <Option value="valve_fault">{tx("عطل في الصمام")}</Option>
+          <Option value="other">{tx("أخرى")}</Option>
         </Select>
       </Form.Item>
       <Row gutter={12}>
         <Col span={12}>
-          <Form.Item label="عاجل" style={{ marginBottom: 0 }}>
+          <Form.Item label={tx("عاجل")} style={{ marginBottom: 0 }}>
             <Switch
               checked={urgent}
               onChange={setUrgent}
-              checkedChildren="عاجل 🚨"
-              unCheckedChildren="عادي"
+              checkedChildren={tx("عاجل 🚨")}
+              unCheckedChildren={tx("عادي")}
               style={urgent ? { background: '#ff4d4f' } : {}}
             />
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="priority" label="الأولوية" initialValue="medium">
+          <Form.Item name="priority" label={tx("الأولوية")} initialValue="medium">
             <Select>
-              <Option value="high">عالية</Option>
-              <Option value="medium">متوسطة</Option>
-              <Option value="low">منخفضة</Option>
+              <Option value="high">{tx("عالية")}</Option>
+              <Option value="medium">{tx("متوسطة")}</Option>
+              <Option value="low">{tx("منخفضة")}</Option>
             </Select>
           </Form.Item>
         </Col>
@@ -146,7 +147,7 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
         <Alert
           type="error"
           showIcon
-          message="بلاغ عاجل — سيتم إرسال إشعار فوري لفريق الصيانة"
+          message={tx("بلاغ عاجل — سيتم إرسال إشعار فوري لفريق الصيانة")}
           style={{ marginBottom: 12 }}
         />
       )}
@@ -156,24 +157,24 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
   /* ── Replace-specific fields ── */
   const ReplaceFields = () => (
     <>
-      <Form.Item name="reason" label="سبب الاستبدال" rules={[{ required: true, message: 'اختر السبب' }]}>
-        <Select placeholder="اختر السبب">
-          <Option value="damaged">تلف / كسر</Option>
-          <Option value="expired">انتهاء صلاحية العداد</Option>
-          <Option value="upgrade">ترقية إلى عداد ذكي</Option>
-          <Option value="calibration_fail">فشل في معايرة</Option>
-          <Option value="tamper">تلاعب / فك غير مصرح</Option>
-          <Option value="other">أخرى</Option>
+      <Form.Item name="reason" label={tx("سبب الاستبدال")} rules={[{ required: true, message: tx("اختر السبب") }]}>
+        <Select placeholder={tx("اختر السبب")}>
+          <Option value="damaged">{tx("تلف / كسر")}</Option>
+          <Option value="expired">{tx("انتهاء صلاحية العداد")}</Option>
+          <Option value="upgrade">{tx("ترقية إلى عداد ذكي")}</Option>
+          <Option value="calibration_fail">{tx("فشل في معايرة")}</Option>
+          <Option value="tamper">{tx("تلاعب / فك غير مصرح")}</Option>
+          <Option value="other">{tx("أخرى")}</Option>
         </Select>
       </Form.Item>
-      <Form.Item name="newMeterType" label="نوع العداد البديل" rules={[{ required: true, message: 'اختر النوع' }]}>
-        <Select placeholder="اختر نوع العداد">
-          <Option value="smart">ذكي (Smart)</Option>
-          <Option value="standard">قياسي</Option>
-          <Option value="prepaid">مدفوع مسبقاً (Prepaid)</Option>
+      <Form.Item name="newMeterType" label={tx("نوع العداد البديل")} rules={[{ required: true, message: tx("اختر النوع") }]}>
+        <Select placeholder={tx("اختر نوع العداد")}>
+          <Option value="smart">{tx("ذكي (Smart)")}</Option>
+          <Option value="standard">{tx("قياسي")}</Option>
+          <Option value="prepaid">{tx("مدفوع مسبقاً (Prepaid)")}</Option>
         </Select>
       </Form.Item>
-      <Form.Item name="requestDate" label="التاريخ المفضل للتنفيذ">
+      <Form.Item name="requestDate" label={tx("التاريخ المفضل للتنفيذ")}>
         <DatePicker style={{ width: '100%' }} minDate={dayjs()} format="YYYY-MM-DD" />
       </Form.Item>
     </>
@@ -229,17 +230,17 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
         <Form form={form} layout="vertical" size="middle">
 
           {/* Source */}
-          <Form.Item label="مصدر الطلب" style={{ marginBottom: 16 }}>
+          <Form.Item label={tx("مصدر الطلب")} style={{ marginBottom: 16 }}>
             <Radio.Group
               value={source}
               onChange={e => setSource(e.target.value)}
               style={{ display: 'flex', gap: 8 }}
             >
               <Radio.Button value="admin" style={{ flex: 1, textAlign: 'center' }}>
-                <ToolOutlined style={{ marginInlineEnd: 6 }} />إداري (مباشر)
+                <ToolOutlined style={{ marginInlineEnd: 6 }} />{tx("إداري (مباشر)")}
               </Radio.Button>
               <Radio.Button value="tenant" style={{ flex: 1, textAlign: 'center' }}>
-                <UserOutlined style={{ marginInlineEnd: 6 }} />مستأجر
+                <UserOutlined style={{ marginInlineEnd: 6 }} />{tx("مستأجر")}
               </Radio.Button>
             </Radio.Group>
           </Form.Item>
@@ -247,12 +248,12 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
           {source === 'tenant' && (
             <Row gutter={12}>
               <Col span={12}>
-                <Form.Item name="tenantName" label="اسم المستأجر" initialValue={meter.tenant ?? ''}>
-                  <Input placeholder="اسم المستأجر" />
+                <Form.Item name="tenantName" label={tx("اسم المستأجر")} initialValue={meter.tenant ?? ''}>
+                  <Input placeholder={tx("اسم المستأجر")} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="tenantPhone" label="رقم الجوال">
+                <Form.Item name="tenantPhone" label={tx("رقم الجوال")}>
                   <Input placeholder="05xxxxxxxx" />
                 </Form.Item>
               </Col>
@@ -268,19 +269,19 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
           {serviceType === 'replace'      && <ReplaceFields />}
 
           {/* Common: Description */}
-          <Form.Item name="description" label="وصف / ملاحظات">
+          <Form.Item name="description" label={tx("وصف / ملاحظات")}>
             <TextArea
               rows={3}
-              placeholder="أي تفاصيل إضافية..."
+              placeholder={tx("أي تفاصيل إضافية...")}
               showCount
               maxLength={400}
             />
           </Form.Item>
 
           {/* Common: Photos */}
-          <Form.Item name="photos" label="صور داعمة (اختياري)">
+          <Form.Item name="photos" label={tx("صور داعمة (اختياري)")}>
             <Upload listType="picture" accept="image/*" beforeUpload={() => false} maxCount={4}>
-              <Button icon={<UploadOutlined />} size="small">رفع صورة</Button>
+              <Button icon={<UploadOutlined />} size="small">{tx("رفع صورة")}</Button>
             </Upload>
           </Form.Item>
 
@@ -295,7 +296,7 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
         gap: 8,
         justifyContent: 'flex-end',
       }}>
-        <Button onClick={onClose}>إلغاء</Button>
+        <Button onClick={onClose}>{tx("إلغاء")}</Button>
         <Button
           type="primary"
           icon={<CheckCircleOutlined />}
@@ -303,7 +304,7 @@ const MeterServiceModal: React.FC<Props> = ({ open, meter, serviceType, onClose,
           onClick={handleSave}
           style={{ background: meta.color, borderColor: meta.color }}
         >
-          {serviceType === 'report_issue' ? 'إرسال البلاغ' : 'إرسال الطلب'}
+          {serviceType === 'report_issue' ? tx("إرسال البلاغ") : tx("إرسال الطلب")}
         </Button>
       </div>
     </Modal>

@@ -4,6 +4,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { clearReferenceCache } from '../../api/reference';
 import { useAuth } from '../../auth/AuthContext';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 
@@ -55,7 +56,7 @@ export default function LookupListSettings({ typeCode, title, hint }: Props) {
         await api(`/lookup-values/${editing.id}`, { method: 'PUT', body: { ...editing, nameAr: v.nameAr, nameEn: v.nameEn || null, sortOrder: v.sortOrder, isActive: v.isActive } });
       }
       clearReferenceCache();
-      message.success('تم الحفظ');
+      message.success(tx("تم الحفظ"));
       setEditing(null);
       load();
     } catch (e) { message.error(errorMessage(e)); } finally { setSaving(false); }
@@ -66,7 +67,7 @@ export default function LookupListSettings({ typeCode, title, hint }: Props) {
     catch (e) { message.error(errorMessage(e)); }
   };
   const remove = async (r: LookupRow) => {
-    try { await api(`/lookup-values/${r.id}`, { method: 'DELETE' }); clearReferenceCache(); message.success('تم الحذف'); load(); }
+    try { await api(`/lookup-values/${r.id}`, { method: 'DELETE' }); clearReferenceCache(); message.success(tx("تم الحذف")); load(); }
     catch (e) { message.error(errorMessage(e)); }
   };
 
@@ -77,22 +78,22 @@ export default function LookupListSettings({ typeCode, title, hint }: Props) {
           <Text strong style={{ fontSize: 15 }}>{title}</Text>
           {hint && <div style={{ fontSize: 12, color: '#888' }}>{hint}</div>}
         </div>
-        {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={openNew} disabled={typeId == null}>إضافة بند</Button>}
+        {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={openNew} disabled={typeId == null}>{tx("إضافة بند")}</Button>}
       </div>
-      {!loading && typeId == null && <Alert type="warning" showIcon message="القائمة غير موجودة بعد — أعد تشغيل الـ API لإنشائها" style={{ marginBottom: 12 }} />}
+      {!loading && typeId == null && <Alert type="warning" showIcon message={tx("القائمة غير موجودة بعد — أعد تشغيل الـ API لإنشائها")} style={{ marginBottom: 12 }} />}
       <Table<LookupRow> size="small" rowKey="id" loading={loading} dataSource={rows} pagination={false}
         columns={[
           { title: '#', key: 'n', width: 50, render: (_, __, i) => i + 1 },
-          { title: 'البند', dataIndex: 'nameAr', render: (t, r) => <div><Text style={{ opacity: r.isActive ? 1 : 0.5 }}>{t || r.nameEn}</Text>{r.nameEn && t && <div style={{ fontSize: 11, color: '#999' }}>{r.nameEn}</div>}</div> },
-          { title: 'الترتيب', dataIndex: 'sortOrder', width: 80 },
-          { title: 'الحالة', key: 'active', width: 110, render: (_, r) => canManage
-            ? <Switch size="small" checked={r.isActive} onChange={c => toggle(r, c)} checkedChildren="نشط" unCheckedChildren="موقوف" />
-            : <Tag color={r.isActive ? 'success' : 'default'}>{r.isActive ? 'نشط' : 'موقوف'}</Tag> },
+          { title: tx("البند"), dataIndex: 'nameAr', render: (t, r) => <div><Text style={{ opacity: r.isActive ? 1 : 0.5 }}>{t || r.nameEn}</Text>{r.nameEn && t && <div style={{ fontSize: 11, color: '#999' }}>{r.nameEn}</div>}</div> },
+          { title: tx("الترتيب"), dataIndex: 'sortOrder', width: 80 },
+          { title: tx("الحالة"), key: 'active', width: 110, render: (_, r) => canManage
+            ? <Switch size="small" checked={r.isActive} onChange={c => toggle(r, c)} checkedChildren={tx("نشط")} unCheckedChildren={tx("موقوف")} />
+            : <Tag color={r.isActive ? 'success' : 'default'}>{r.isActive ? tx("نشط") : tx("موقوف")}</Tag> },
           ...(canManage ? [{
             title: '', key: 'act', width: 90, render: (_: any, r: LookupRow) => (
               <Space size={2}>
                 <Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(r)} />
-                <Popconfirm title="حذف هذا البند؟" okText="حذف" cancelText="إلغاء" onConfirm={() => remove(r)}>
+                <Popconfirm title={tx("حذف هذا البند؟")} okText={tx("حذف")} cancelText={tx("إلغاء")} onConfirm={() => remove(r)}>
                   <Button type="text" size="small" danger icon={<DeleteOutlined />} />
                 </Popconfirm>
               </Space>
@@ -100,15 +101,15 @@ export default function LookupListSettings({ typeCode, title, hint }: Props) {
           }] : []),
         ]} />
 
-      <Modal open={editing != null} title={editing === 'new' ? 'بند جديد' : 'تعديل البند'} okText="حفظ" cancelText="إلغاء"
+      <Modal open={editing != null} title={editing === 'new' ? tx("بند جديد") : tx("تعديل البند")} okText={tx("حفظ")} cancelText={tx("إلغاء")}
         onOk={save} confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnClose>
         <Form form={form} layout="vertical">
-          <Form.Item name="nameAr" label="الاسم بالعربية" rules={[{ required: true, message: 'مطلوب' }]}><Input /></Form.Item>
-          <Form.Item name="nameEn" label="الاسم بالإنجليزية"><Input dir="ltr" /></Form.Item>
-          {editing === 'new' && <Form.Item name="code" label="الرمز (اختياري)"><Input dir="ltr" placeholder="auto" /></Form.Item>}
+          <Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
+          <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item>
+          {editing === 'new' && <Form.Item name="code" label={tx("الرمز (اختياري)")}><Input dir="ltr" placeholder="auto" /></Form.Item>}
           <Space>
-            <Form.Item name="sortOrder" label="الترتيب"><InputNumber min={0} /></Form.Item>
-            <Form.Item name="isActive" label="نشط" valuePropName="checked"><Switch /></Form.Item>
+            <Form.Item name="sortOrder" label={tx("الترتيب")}><InputNumber min={0} /></Form.Item>
+            <Form.Item name="isActive" label={tx("نشط")} valuePropName="checked"><Switch /></Form.Item>
           </Space>
         </Form>
       </Modal>

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Layout, Menu, Button, Badge, Avatar, Input, Select, DatePicker, Dropdown } from 'antd';
+import { Layout, Menu, Button, Avatar, Input, Select, DatePicker, Dropdown } from 'antd';
 import {
   HomeOutlined, BankOutlined, AppstoreOutlined, TeamOutlined,
   FileTextOutlined, ToolOutlined, DashboardOutlined, FileDoneOutlined, CarOutlined,
   DollarOutlined, WarningOutlined, CustomerServiceOutlined, ThunderboltOutlined,
-  BarChartOutlined, UserOutlined, SettingOutlined, BellOutlined,
+  BarChartOutlined, UserOutlined, SettingOutlined,
   GlobalOutlined, PlusOutlined, CalendarOutlined, RightOutlined
 , CalculatorOutlined, ShopOutlined } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -13,9 +13,12 @@ import { useAuth } from '../../auth/AuthContext';
 import { api } from '../../api/client';
 import { track, installGlobalTracking } from '../../api/track';
 import SessionsModal from '../SessionsModal';
+import NotificationBell from './NotificationBell';
+import { switchLang } from '../../utils/tx';
 import { GlobalFiltersProvider, useGlobalFilters } from '../../context/GlobalFilters';
 import { useReference, locName } from '../../api/reference';
 import { useBranding, appName, brandingFileUrl } from '../../api/branding';
+import { tx } from '../../utils/tx';
 
 const { Sider, Content } = Layout;
 
@@ -68,9 +71,9 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
   };
   const quickAdd = {
     items: [
-      { key: '/buildings?new=1', icon: <BankOutlined />, label: isRTLLabel('مبنى جديد', 'New building') },
-      { key: '/buildings', icon: <AppstoreOutlined />, label: isRTLLabel('وحدة / مستأجر / عداد — من مخطط المبنى', 'Unit / tenant / meter — from the building plan') },
-      { key: '/settings', icon: <FileTextOutlined />, label: isRTLLabel('بند شروط وأحكام', 'Terms & conditions item') },
+      { key: '/buildings?new=1', icon: <BankOutlined />, label: isRTLLabel(tx("مبنى جديد"), 'New building') },
+      { key: '/buildings', icon: <AppstoreOutlined />, label: isRTLLabel(tx("وحدة / مستأجر / عداد — من مخطط المبنى"), 'Unit / tenant / meter — from the building plan') },
+      { key: '/settings', icon: <FileTextOutlined />, label: isRTLLabel(tx("بند شروط وأحكام"), 'Terms & conditions item') },
     ],
     onClick: ({ key }: { key: string }) => navigate(key),
   };
@@ -93,20 +96,20 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
   }, [isRTL, i18n.language]);
 
   const toggleLang = () => {
-    i18n.changeLanguage(isRTL ? 'en' : 'ar');
+    switchLang(isRTL ? 'en' : 'ar');   // reloads so every page is rendered in the new language
   };
 
   const dateStr = now.toLocaleDateString(isRTL ? 'ar-AE' : 'en-AE', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   });
   const timeStr = now.toLocaleTimeString(isRTL ? 'ar-AE' : 'en-AE', { hour: '2-digit', minute: '2-digit' });
-  const ampm = isRTL ? (now.getHours() < 12 ? 'ص' : 'م') : '';
+  const ampm = isRTL ? (now.getHours() < 12 ? tx("ص") : tx("م")) : '';
 
   const menuItems = [
     { key: '/', icon: <HomeOutlined />, label: t('nav.home') },
     { key: '/buildings', icon: <BankOutlined />, label: t('nav.buildings') },
-    { key: '/villas', icon: <HomeOutlined />, label: i18n.language === 'ar' ? 'الفلل' : 'Villas' },
-    { key: '/restaurants', icon: <ShopOutlined />, label: i18n.language === 'ar' ? 'المطاعم' : 'Restaurants' },
+    { key: '/villas', icon: <HomeOutlined />, label: i18n.language === 'ar' ? tx("الفلل") : 'Villas' },
+    { key: '/restaurants', icon: <ShopOutlined />, label: i18n.language === 'ar' ? tx("المطاعم") : 'Restaurants' },
     { key: '/apartments', icon: <AppstoreOutlined />, label: t('nav.apartments') },
     { key: '/customers', icon: <TeamOutlined />, label: t('nav.customers') },
     { key: '/gas-contracts', icon: <FileTextOutlined />, label: t('nav.gasContracts') },
@@ -114,15 +117,15 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
     { key: '/meters', icon: <DashboardOutlined />, label: t('nav.meters') },
     { key: '/invoices', icon: <FileDoneOutlined />, label: t('nav.invoices') },
     { key: '/payments', icon: <DollarOutlined />, label: t('nav.payments') },
-    { key: '/accounting', icon: <CalculatorOutlined />, label: i18n.language === 'ar' ? 'المحاسبة' : 'Accounting' },
+    { key: '/accounting', icon: <CalculatorOutlined />, label: i18n.language === 'ar' ? tx("المحاسبة") : 'Accounting' },
     { key: '/overdue', icon: <WarningOutlined />, label: t('nav.overdue') },
     { key: '/service-requests', icon: <CustomerServiceOutlined />, label: t('nav.serviceRequests') },
     { key: '/maintenance', icon: <ThunderboltOutlined />, label: t('nav.maintenance') },
     { key: '/reports', icon: <BarChartOutlined />, label: t('nav.reports') },
     { key: '/users', icon: <UserOutlined />, label: t('nav.users') },
-    { key: '/vehicles', icon: <CarOutlined />, label: 'إدارة المركبات' },
-    { key: '/employees', icon: <TeamOutlined />, label: 'الموظفون' },
-    { key: '/assets', icon: <AppstoreOutlined />, label: 'إدارة الأصول' },
+    { key: '/vehicles', icon: <CarOutlined />, label: tx("إدارة المركبات") },
+    { key: '/employees', icon: <TeamOutlined />, label: tx("الموظفون") },
+    { key: '/assets', icon: <AppstoreOutlined />, label: tx("إدارة الأصول") },
     { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
   ];
 
@@ -152,13 +155,13 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
     track('view', { path: location.pathname + location.search, title });
   }, [location.pathname, location.search, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const displayName = (isRTL ? user?.nameAr ?? user?.nameEn : user?.nameEn ?? user?.nameAr) ?? user?.email ?? '';
-  const roleLabel = user?.isAdmin ? (isRTL ? 'مدير النظام' : 'System Admin') : (user?.roles?.[0] ?? '');
+  const roleLabel = user?.isAdmin ? (isRTL ? tx("مدير النظام") : 'System Admin') : (user?.roles?.[0] ?? '');
 
   const userMenu = {
     items: [
-      { key: 'profile', label: isRTL ? 'الملف الشخصي' : 'Profile' },
-      { key: 'sessions', label: isRTL ? 'أجهزتي المسجّلة' : 'My devices' },
-      { key: 'logout', label: isRTL ? 'تسجيل الخروج' : 'Logout' },
+      { key: 'profile', label: isRTL ? tx("الملف الشخصي") : 'Profile' },
+      { key: 'sessions', label: isRTL ? tx("أجهزتي المسجّلة") : 'My devices' },
+      { key: 'logout', label: isRTL ? tx("تسجيل الخروج") : 'Logout' },
     ],
     onClick: ({ key }: { key: string }) => {
       if (key === 'logout') { logout(); navigate('/login', { replace: true }); }
@@ -197,14 +200,11 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
           }}>
             {/* Bell + Globe — left side in RTL (start in LTR) */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              <Badge count={alertsCount} size="small" overflowCount={99} offset={isRTL ? [-2, 2] : [2, 2]}>
-                <BellOutlined title={isRTL ? `${alertsCount} تنبيه خلال 30 يوماً` : `${alertsCount} alerts in 30 days`} onClick={() => navigate('/')}
-                  style={{ fontSize: 20, color: 'rgba(255,255,255,0.85)', cursor: 'pointer' }} />
-              </Badge>
+              <NotificationBell isRTL={isRTL} alertsCount={alertsCount} userId={user?.id} />
               <GlobalOutlined
                 onClick={toggleLang}
                 style={{ fontSize: 20, color: 'rgba(255,255,255,0.85)', cursor: 'pointer' }}
-                title={isRTL ? 'English' : 'عربي'}
+                title={isRTL ? 'English' : tx("عربي")}
               />
             </div>
 
@@ -299,17 +299,17 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
               <div>
                 <div style={{ fontSize: 26, fontWeight: 900, color: '#1a5c2a', lineHeight: 1.1, fontFamily: 'Cairo, sans-serif' }}>{nameAr}</div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#c9a84c', letterSpacing: 1 }}>{nameEn.toUpperCase()}</div>
-                <div style={{ fontSize: 10, color: '#666' }}>أمان .. طاقة .. لمستقبل أفضل</div>
+                <div style={{ fontSize: 10, color: '#666' }}>{tx("أمان .. طاقة .. لمستقبل أفضل")}</div>
               </div>
             </div>
 
             {/* Center welcome */}
             <div style={{ textAlign: 'center', flex: 1, padding: '0 20px' }}>
               <div style={{ fontSize: 22, fontWeight: 900, color: '#1a3a20', fontFamily: 'Cairo, sans-serif', lineHeight: 1.3 }}>
-                {isRTL ? `مرحباً بك في نظام ${nameAr}` : `Welcome to ${nameEn} Management System`}
+                {isRTL ? tx("مرحباً بك في نظام {0}", [nameAr]) : `Welcome to ${nameEn} Management System`}
               </div>
               <div style={{ fontSize: 13, color: '#4a6a50', marginTop: 4, fontFamily: 'Cairo, sans-serif' }}>
-                {isRTL ? 'إدارة متكاملة .. لخدمتكم بشكل أفضل' : 'Integrated Management .. Serving You Better'}
+                {isRTL ? tx("إدارة متكاملة .. لخدمتكم بشكل أفضل") : 'Integrated Management .. Serving You Better'}
               </div>
             </div>
 
@@ -317,7 +317,7 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
             <div style={{ textAlign: isRTL ? 'left' : 'right', minWidth: 150 }}>
               <div style={{ fontSize: 38, lineHeight: 1, marginBottom: 4 }}>🇦🇪</div>
               <div style={{ fontSize: 11, color: '#4a6a50', fontFamily: 'Cairo, sans-serif' }}>
-                {isRTL ? 'معاً لأمن وسلامة مجتمعنا' : 'Together for Community Safety'}
+                {isRTL ? tx("معاً لأمن وسلامة مجتمعنا") : 'Together for Community Safety'}
               </div>
             </div>
           </div>
@@ -337,26 +337,26 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
             <Dropdown menu={quickAdd} trigger={['click']} placement={isRTL ? 'bottomRight' : 'bottomLeft'}>
               <Button type="primary" icon={<PlusOutlined />}
                 style={{ background: '#1a5c2a', borderColor: '#1a5c2a', fontWeight: 600, flexShrink: 0 }}>
-                {isRTL ? 'إضافة سريع' : 'Quick Add'}
+                {isRTL ? tx("إضافة سريع") : 'Quick Add'}
               </Button>
             </Dropdown>
             <DatePicker
-              placeholder={isRTL ? 'كل الفترات' : 'All periods'}
+              placeholder={isRTL ? tx("كل الفترات") : 'All periods'}
               suffixIcon={<CalendarOutlined style={{ color: '#1a5c2a' }} />}
               style={{ width: 140 }} picker="month" allowClear
               value={filters.month} onChange={v => filters.setMonth(v ?? null)}
             />
-            <Select placeholder={isRTL ? 'كل الفروع' : 'All Branches'} style={{ width: 150 }} allowClear
+            <Select placeholder={isRTL ? tx("كل الفروع") : 'All Branches'} style={{ width: 150 }} allowClear
               value={filters.branchId} onChange={v => filters.setBranchId(v ?? undefined)}
               options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isRTL) }))}
             />
-            <Select placeholder={isRTL ? 'كل الأنواع' : 'All Types'} style={{ width: 130 }} allowClear
+            <Select placeholder={isRTL ? tx("كل الأنواع") : 'All Types'} style={{ width: 130 }} allowClear
               value={filters.buildingType} onChange={v => filters.setBuildingType(v ?? undefined)}
               options={(ref?.lookups?.BUILDING_TYPE ?? []).map(t => ({ value: t.code, label: t.label }))}
             />
             <div style={{ flex: 1 }} />
             <Input.Search
-              placeholder={isRTL ? 'بحث عن مبنى (الاسم، الرمز) — Enter' : 'Search buildings (name, code) — Enter'}
+              placeholder={isRTL ? tx("بحث عن مبنى (الاسم، الرمز) — Enter") : 'Search buildings (name, code) — Enter'}
               style={{ maxWidth: 340 }} allowClear
               value={searchText} onChange={e => { setSearchText(e.target.value); if (!e.target.value) filters.submitSearch(''); }}
               onSearch={runSearch}
@@ -372,7 +372,7 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
 
         {/* Footer */}
         <div style={{ textAlign: 'center', padding: '10px', background: '#fff', borderTop: '1px solid #eee', fontSize: 11, color: '#aaa' }}>
-          {isRTL ? 'BIN SIDRA GAS | جميع الحقوق محفوظة © 2025' : '© 2025 BIN SIDRA GAS | All Rights Reserved'} | Version 1.0
+          {isRTL ? tx("BIN SIDRA GAS | جميع الحقوق محفوظة © 2025") : '© 2025 BIN SIDRA GAS | All Rights Reserved'} | Version 1.0
         </div>
       </Layout>
     </Layout>

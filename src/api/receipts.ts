@@ -1,5 +1,6 @@
 import { Modal } from 'antd';
 import { api, ApiError } from './client';
+import { tx } from '../utils/tx';
 
 /**
  * Save a customer receipt (POST /api/payments). When the API answers «possible_duplicate» (same customer, amount, date and
@@ -12,12 +13,12 @@ export async function postReceipt<T = any>(opts: { method?: string; body: Record
   } catch (e) {
     if (!(e instanceof ApiError) || e.code !== 'possible_duplicate') throw e;
     const again = await new Promise<boolean>(resolve => Modal.confirm({
-      title: 'سند قبض مكرر محتمل',
-      content: `يوجد سند قبض لنفس العميل وبنفس المبلغ والتاريخ والمرجع. ${e.message} هل هذه دفعة ثانية منفصلة؟`,
-      okText: 'نعم، احفظ كسند جديد', cancelText: 'لا، إلغاء', okButtonProps: { danger: true },
+      title: tx("سند قبض مكرر محتمل"),
+      content: tx("يوجد سند قبض لنفس العميل وبنفس المبلغ والتاريخ والمرجع. {0} هل هذه دفعة ثانية منفصلة؟", [e.message]),
+      okText: tx("نعم، احفظ كسند جديد"), cancelText: tx("لا، إلغاء"), okButtonProps: { danger: true },
       onOk: () => resolve(true), onCancel: () => resolve(false),
     }));
-    if (!again) throw new ApiError('لم يُحفظ السند — يبدو أنه مسجّل مسبقاً.', 409, 'duplicate_cancelled');
+    if (!again) throw new ApiError(tx("لم يُحفظ السند — يبدو أنه مسجّل مسبقاً."), 409, 'duplicate_cancelled');
     return api<T>('/payments', { method: 'POST', body: { ...opts.body, allowDuplicate: true } });
   }
 }

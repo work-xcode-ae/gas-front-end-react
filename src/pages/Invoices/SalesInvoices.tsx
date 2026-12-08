@@ -18,6 +18,7 @@ import {
 import {
   InstallmentsSection, CreditNoteModal, CreditNoteDrawer, CreditNotesList, RefundModal, RefundsList, ScheduleEditor, scheduleBody, CN_STATUS, type ScheduleRow,
 } from './Receivables';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 
@@ -61,24 +62,24 @@ export function InvoiceDrawer({ id, onClose, onChanged, startCancel }: { id: num
 
   return (
     <Drawer open={!!id} onClose={onClose} width={Math.min(window.innerWidth - 40, 880)} destroyOnClose
-      title={<Space><FileDoneOutlined style={{ color: PRIMARY }} /><span>فاتورة {inv?.invoiceNo ?? ''}</span>{st && <Tag color={st.color}>{st.label}</Tag>}</Space>}
+      title={<Space><FileDoneOutlined style={{ color: PRIMARY }} /><span>{tx("فاتورة")} {inv?.invoiceNo ?? ''}</span>{st && <Tag color={st.color}>{st.label}</Tag>}</Space>}
       extra={inv && (
         <Space wrap className="no-print">
-          <HistoryButton entityType="Invoice" id={inv.id} title={`فاتورة ${inv.invoiceNo}`} size="middle" />
-          <Button icon={<PrinterOutlined />} onClick={() => printInvoice(openPrintWindow(), inv.id)}>طباعة / PDF</Button>
-          {inv.status === 'draft' && can('invoices.post') && <Button type="primary" icon={<CheckOutlined />} loading={busy} onClick={() => act(() => api(`/invoices/${inv.id}/issue`, { method: 'POST' }), 'تم إصدار الفاتورة')}>إصدار</Button>}
+          <HistoryButton entityType="Invoice" id={inv.id} title={tx("فاتورة {0}", [inv.invoiceNo])} size="middle" />
+          <Button icon={<PrinterOutlined />} onClick={() => printInvoice(openPrintWindow(), inv.id)}>{tx("طباعة / PDF")}</Button>
+          {inv.status === 'draft' && can('invoices.post') && <Button type="primary" icon={<CheckOutlined />} loading={busy} onClick={() => act(() => api(`/invoices/${inv.id}/issue`, { method: 'POST' }), tx("تم إصدار الفاتورة"))}>{tx("إصدار")}</Button>}
           {inv.status === 'draft' && can('invoices.manage') && (
-            <Popconfirm title="حذف المسودة؟" okText="حذف" cancelText="إلغاء" onConfirm={() => act(async () => { await api(`/invoices/${inv.id}`, { method: 'DELETE' }); onClose(); }, 'تم حذف المسودة')}>
-              <Button danger icon={<DeleteOutlined />}>حذف</Button>
+            <Popconfirm title={tx("حذف المسودة؟")} okText={tx("حذف")} cancelText={tx("إلغاء")} onConfirm={() => act(async () => { await api(`/invoices/${inv.id}`, { method: 'DELETE' }); onClose(); }, tx("تم حذف المسودة"))}>
+              <Button danger icon={<DeleteOutlined />}>{tx("حذف")}</Button>
             </Popconfirm>)}
           {inv.balance > 0 && inv.status !== 'draft' && inv.status !== 'cancelled' && can('payments.manage') &&
-            <Button type="primary" icon={<DollarOutlined />} style={{ background: GOLD, borderColor: GOLD, color: DARK }} onClick={() => setPayOpen(true)}>تسجيل دفعة</Button>}
+            <Button type="primary" icon={<DollarOutlined />} style={{ background: GOLD, borderColor: GOLD, color: DARK }} onClick={() => setPayOpen(true)}>{tx("تسجيل دفعة")}</Button>}
           {inv.status !== 'cancelled' && inv.status !== 'draft' && can('invoices.cancel') && (
-            <Button danger icon={<StopOutlined />} onClick={() => { setReason(''); setRelease(false); setCancelOpen(true); }}>إلغاء الفاتورة</Button>)}
+            <Button danger icon={<StopOutlined />} onClick={() => { setReason(''); setRelease(false); setCancelOpen(true); }}>{tx("إلغاء الفاتورة")}</Button>)}
           {inv.status !== 'cancelled' && inv.status !== 'draft' && can('invoices.manage') &&
-            <Button icon={<RollbackOutlined />} onClick={() => setCnOpen(true)}>إشعار دائن</Button>}
+            <Button icon={<RollbackOutlined />} onClick={() => setCnOpen(true)}>{tx("إشعار دائن")}</Button>}
           {Number(data?.customerCredit ?? 0) > 0 && can('payments.manage') &&
-            <Tooltip title={`رصيد دائن للعميل ${money(data.customerCredit)}`}><Button icon={<RollbackOutlined />} onClick={() => setRefundOpen(true)}>استرداد للعميل</Button></Tooltip>}
+            <Tooltip title={tx("رصيد دائن للعميل {0}", [money(data.customerCredit)])}><Button icon={<RollbackOutlined />} onClick={() => setRefundOpen(true)}>{tx("استرداد للعميل")}</Button></Tooltip>}
         </Space>
       )}>
       <style>{PRINT_CSS}</style>
@@ -90,111 +91,111 @@ export function InvoiceDrawer({ id, onClose, onChanged, startCancel }: { id: num
               {company?.nameEn && <div style={{ fontSize: 12, color: '#888', direction: 'ltr', textAlign: 'start' }}>{company.nameEn}</div>}
               <div style={{ fontSize: 12, color: '#666' }}>{company?.address}</div>
               <div style={{ fontSize: 12, color: '#666' }}>{[company?.phone, company?.email].filter(Boolean).join(' · ')}</div>
-              {company?.trn && <div style={{ fontSize: 12 }}>الرقم الضريبي: <b>{company.trn}</b></div>}
+              {company?.trn && <div style={{ fontSize: 12 }}>{tx("الرقم الضريبي:")} <b>{company.trn}</b></div>}
             </div>
             <div style={{ textAlign: 'end' }}>
               {company?.logoPath && <img src={`${API_BASE}/files/${company.logoPath}`} alt="" style={{ height: 48, marginBottom: 6 }} onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
-              <div style={{ fontSize: 20, fontWeight: 800, color: PRIMARY }}>فاتورة ضريبية</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: PRIMARY }}>{tx("فاتورة ضريبية")}</div>
               <div style={{ fontSize: 12, color: '#888' }}>TAX INVOICE</div>
               <div style={{ marginTop: 6, fontFamily: 'monospace', fontSize: 14 }}>{inv.invoiceNo}</div>
             </div>
           </div>
           <Row gutter={16} style={{ marginBottom: 16 }}>
             <Col span={12}>
-              <div style={{ fontSize: 11, color: '#888' }}>العميل</div>
+              <div style={{ fontSize: 11, color: '#888' }}>{tx("العميل")}</div>
               <div style={{ fontWeight: 700 }}>{inv.customer}</div>
-              {inv.building && <div style={{ fontSize: 12 }}>{inv.buildingCode} — {inv.building}{inv.unit ? ` · وحدة ${inv.unit}` : ''}</div>}
-              {inv.contractNo && <div style={{ fontSize: 12 }}>العقد: {inv.contractNo}</div>}
+              {inv.building && <div style={{ fontSize: 12 }}>{inv.buildingCode} — {inv.building}{inv.unit ? tx(" · وحدة {0}", [inv.unit]) : ''}</div>}
+              {inv.contractNo && <div style={{ fontSize: 12 }}>{tx("العقد:")} {inv.contractNo}</div>}
             </Col>
             <Col span={12} style={{ fontSize: 12 }}>
-              <div>تاريخ الإصدار: <b>{inv.date}</b></div>
-              <div>تاريخ الاستحقاق: <b style={{ color: inv.status === 'overdue' ? '#ff4d4f' : undefined }}>{inv.dueDate}</b></div>
-              {inv.period && <div>الفترة: <b>{inv.period}</b></div>}
-              <div>النوع: <b>{inv.typeLabel ?? inv.type}</b></div>
-              {data.journal && <div className="no-print">القيد: <b>{data.journal.journalNo}</b></div>}
+              <div>{tx("تاريخ الإصدار:")} <b>{inv.date}</b></div>
+              <div>{tx("تاريخ الاستحقاق:")} <b style={{ color: inv.status === 'overdue' ? '#ff4d4f' : undefined }}>{inv.dueDate}</b></div>
+              {inv.period && <div>{tx("الفترة:")} <b>{inv.period}</b></div>}
+              <div>{tx("النوع:")} <b>{inv.typeLabel ?? inv.type}</b></div>
+              {data.journal && <div className="no-print">{tx("القيد:")} <b>{data.journal.journalNo}</b></div>}
             </Col>
           </Row>
           <Table size="small" rowKey="id" pagination={false} dataSource={data.items ?? []} bordered
             columns={[
               { title: '#', key: 'n', width: 40, render: (_, __, i) => i + 1 },
-              { title: 'البيان', dataIndex: 'description', render: (v, r: any) => <div>{v}<div style={{ fontSize: 11, color: '#888' }}>{r.typeLabel}</div></div> },
-              { title: 'الكمية', dataIndex: 'quantity', width: 80, render: (v, r: any) => `${Number(v).toLocaleString()} ${r.uom ?? ''}` },
-              { title: 'سعر الوحدة', dataIndex: 'unitPrice', width: 110, render: v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 }) },
-              { title: 'المبلغ', dataIndex: 'amount', width: 110, render: v => money(v) },
-              { title: 'الضريبة', key: 'vat', width: 110, render: (_, r: any) => <span>{money(r.vat)} <span style={{ fontSize: 10, color: '#888' }}>({r.vatRate}%)</span></span> },
+              { title: tx("البيان"), dataIndex: 'description', render: (v, r: any) => <div>{v}<div style={{ fontSize: 11, color: '#888' }}>{r.typeLabel}</div></div> },
+              { title: tx("الكمية"), dataIndex: 'quantity', width: 80, render: (v, r: any) => `${Number(v).toLocaleString()} ${r.uom ?? ''}` },
+              { title: tx("سعر الوحدة"), dataIndex: 'unitPrice', width: 110, render: v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 }) },
+              { title: tx("المبلغ"), dataIndex: 'amount', width: 110, render: v => money(v) },
+              { title: tx("الضريبة"), key: 'vat', width: 110, render: (_, r: any) => <span>{money(r.vat)} <span style={{ fontSize: 10, color: '#888' }}>({r.vatRate}%)</span></span> },
             ]} />
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
             <table style={{ fontSize: 13, minWidth: 280 }}>
               <tbody>
-                <tr><td style={{ padding: 4, color: '#666' }}>المجموع قبل الضريبة</td><td style={{ padding: 4, textAlign: 'end' }}>{money(inv.subtotal)}</td></tr>
-                <tr><td style={{ padding: 4, color: '#666' }}>ضريبة القيمة المضافة</td><td style={{ padding: 4, textAlign: 'end' }}>{money(inv.vat)}</td></tr>
-                <tr style={{ borderTop: '2px solid #333' }}><td style={{ padding: 4, fontWeight: 700 }}>الإجمالي</td><td style={{ padding: 4, textAlign: 'end', fontWeight: 800, color: PRIMARY }}>{money(inv.amount)}</td></tr>
-                <tr><td style={{ padding: 4, color: '#52c41a' }}>المدفوع</td><td style={{ padding: 4, textAlign: 'end', color: '#52c41a' }}>{money(inv.paid - Number(inv.credited ?? 0))}</td></tr>
-                {Number(inv.credited ?? 0) > 0 && <tr><td style={{ padding: 4, color: '#1677ff' }}>إشعارات دائنة</td><td style={{ padding: 4, textAlign: 'end', color: '#1677ff' }}>{money(inv.credited)}</td></tr>}
-                <tr><td style={{ padding: 4, fontWeight: 700 }}>الرصيد المستحق</td><td style={{ padding: 4, textAlign: 'end', fontWeight: 700, color: inv.balance > 0 ? '#d4380d' : '#888' }}>{money(inv.balance)}</td></tr>
+                <tr><td style={{ padding: 4, color: '#666' }}>{tx("المجموع قبل الضريبة")}</td><td style={{ padding: 4, textAlign: 'end' }}>{money(inv.subtotal)}</td></tr>
+                <tr><td style={{ padding: 4, color: '#666' }}>{tx("ضريبة القيمة المضافة")}</td><td style={{ padding: 4, textAlign: 'end' }}>{money(inv.vat)}</td></tr>
+                <tr style={{ borderTop: '2px solid #333' }}><td style={{ padding: 4, fontWeight: 700 }}>{tx("الإجمالي")}</td><td style={{ padding: 4, textAlign: 'end', fontWeight: 800, color: PRIMARY }}>{money(inv.amount)}</td></tr>
+                <tr><td style={{ padding: 4, color: '#52c41a' }}>{tx("المدفوع")}</td><td style={{ padding: 4, textAlign: 'end', color: '#52c41a' }}>{money(inv.paid - Number(inv.credited ?? 0))}</td></tr>
+                {Number(inv.credited ?? 0) > 0 && <tr><td style={{ padding: 4, color: '#1677ff' }}>{tx("إشعارات دائنة")}</td><td style={{ padding: 4, textAlign: 'end', color: '#1677ff' }}>{money(inv.credited)}</td></tr>}
+                <tr><td style={{ padding: 4, fontWeight: 700 }}>{tx("الرصيد المستحق")}</td><td style={{ padding: 4, textAlign: 'end', fontWeight: 700, color: inv.balance > 0 ? '#d4380d' : '#888' }}>{money(inv.balance)}</td></tr>
               </tbody>
             </table>
           </div>
           {(data.payments ?? []).length > 0 && (
             <>
-              <Divider titlePlacement="right" style={{ fontSize: 13 }}>الدفعات</Divider>
+              <Divider titlePlacement="right" style={{ fontSize: 13 }}>{tx("الدفعات")}</Divider>
               <Table size="small" rowKey="id" pagination={false} dataSource={data.payments}
                 columns={[
-                  { title: 'سند القبض', dataIndex: 'receiptNo' }, { title: 'التاريخ', dataIndex: 'date' },
-                  { title: 'الطريقة', dataIndex: 'method', render: methodLabel }, { title: 'المرجع', dataIndex: 'reference', render: v => v ?? '—' },
-                  { title: 'المبلغ', dataIndex: 'amount', render: money },
-                  { title: 'الحالة', dataIndex: 'status', render: s => s === 'completed' ? <Tag color="success">مكتملة</Tag> : <Tag>{s}</Tag> },
+                  { title: tx("سند القبض"), dataIndex: 'receiptNo' }, { title: tx("التاريخ"), dataIndex: 'date' },
+                  { title: tx("الطريقة"), dataIndex: 'method', render: methodLabel }, { title: tx("المرجع"), dataIndex: 'reference', render: v => v ?? '—' },
+                  { title: tx("المبلغ"), dataIndex: 'amount', render: money },
+                  { title: tx("الحالة"), dataIndex: 'status', render: s => s === 'completed' ? <Tag color="success">{tx("مكتملة")}</Tag> : <Tag>{s}</Tag> },
                 ]} />
             </>
           )}
           <InstallmentsSection invoice={inv} rows={data.installments ?? []} onChanged={() => { load(); onChanged(); }} />
           {(data.creditNotes ?? []).length > 0 && (
             <>
-              <Divider titlePlacement="right" style={{ fontSize: 13 }}>الإشعارات الدائنة</Divider>
+              <Divider titlePlacement="right" style={{ fontSize: 13 }}>{tx("الإشعارات الدائنة")}</Divider>
               <Table size="small" rowKey="id" pagination={false} dataSource={data.creditNotes}
                 onRow={(c: any) => ({ onClick: () => setCnView(c.id), style: { cursor: 'pointer' } })}
                 columns={[
-                  { title: 'رقم الإشعار', dataIndex: 'creditNoteNo' }, { title: 'التاريخ', dataIndex: 'issueDate' },
-                  { title: 'السبب', dataIndex: 'reason', ellipsis: true }, { title: 'الإجمالي', dataIndex: 'totalAmount', render: money },
-                  { title: 'الحالة', dataIndex: 'status', render: s => <Tag color={CN_STATUS[s]?.color}>{CN_STATUS[s]?.label ?? s}</Tag> },
+                  { title: tx("رقم الإشعار"), dataIndex: 'creditNoteNo' }, { title: tx("التاريخ"), dataIndex: 'issueDate' },
+                  { title: tx("السبب"), dataIndex: 'reason', ellipsis: true }, { title: tx("الإجمالي"), dataIndex: 'totalAmount', render: money },
+                  { title: tx("الحالة"), dataIndex: 'status', render: s => <Tag color={CN_STATUS[s]?.color}>{CN_STATUS[s]?.label ?? s}</Tag> },
                 ]} />
             </>
           )}
-          {inv.notes && <div style={{ marginTop: 12, fontSize: 12, color: '#666', whiteSpace: 'pre-wrap' }}>ملاحظات: {inv.notes}</div>}
+          {inv.notes && <div style={{ marginTop: 12, fontSize: 12, color: '#666', whiteSpace: 'pre-wrap' }}>{tx("ملاحظات:")} {inv.notes}</div>}
         </div>
       )}
       <RecordPaymentModal open={payOpen} tenantId={inv?.tenantId} invoiceId={inv?.id} onClose={() => setPayOpen(false)} onSaved={() => { load(); onChanged(); }} />
       <CreditNoteModal open={cnOpen} invoiceId={inv?.id} onClose={() => setCnOpen(false)} onSaved={cid => { load(); onChanged(); setCnView(cid); }} />
       <CreditNoteDrawer id={cnView} onClose={() => setCnView(null)} onChanged={() => { load(); onChanged(); }} />
       <RefundModal open={refundOpen} tenantId={inv?.tenantId} onClose={() => setRefundOpen(false)} onSaved={() => { load(); onChanged(); }} />
-      <Modal open={cancelOpen} title={`إلغاء الفاتورة ${inv?.invoiceNo ?? ''}`} okText="إلغاء الفاتورة" cancelText="رجوع"
+      <Modal open={cancelOpen} title={tx("إلغاء الفاتورة {0}", [inv?.invoiceNo ?? ''])} okText={tx("إلغاء الفاتورة")} cancelText={tx("رجوع")}
         okButtonProps={{ danger: true, disabled: !reason.trim() || (!!inv && inv.paid > 0 && !release) }}
         confirmLoading={busy} onCancel={() => setCancelOpen(false)}
         onOk={() => act(async () => {
           const r = await api<{ releasedToCredit?: number }>(`/invoices/${inv!.id}/cancel`, { method: 'POST', body: { reason, releasePayments: release } });
           setCancelOpen(false);
-          if (r?.releasedToCredit) message.info(`أصبح ${money(r.releasedToCredit)} رصيداً دائناً للعميل — يمكن تخصيصه لفاتورة أخرى من سند القبض`, 8);
-        }, 'تم إلغاء الفاتورة')}>
+          if (r?.releasedToCredit) message.info(tx("أصبح {0} رصيداً دائناً للعميل — يمكن تخصيصه لفاتورة أخرى من سند القبض", [money(r.releasedToCredit)]), 8);
+        }, tx("تم إلغاء الفاتورة"))}>
         {inv && (
           <div style={{ fontSize: 13, marginBottom: 10 }}>
-            {inv.customer} — {money(inv.amount)}{inv.paid > 0 ? ` (مدفوع ${money(inv.paid)})` : ''}
+            {inv.customer} — {money(inv.amount)}{inv.paid > 0 ? tx(" (مدفوع {0})", [money(inv.paid)]) : ''}
           </div>
         )}
-        <Alert type="warning" showIcon style={{ marginBottom: 10 }} message="ماذا يحدث عند الإلغاء"
+        <Alert type="warning" showIcon style={{ marginBottom: 10 }} message={tx("ماذا يحدث عند الإلغاء")}
           description={<ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 12 }}>
-            <li>يُعكس القيد المحاسبي للفاتورة بقيد عكسي بتاريخ اليوم.</li>
-            <li>تُحرر قراءات العدادات المرتبطة لتدخل في فاتورة جديدة.</li>
-            <li>إن كانت فاتورة قسط صيانة AMC يعود القسط «جاهزاً للإصدار».</li>
-            <li>تبقى الفاتورة في السجل بحالة «ملغاة» مع السبب، ولا يمكن التراجع.</li>
+            <li>{tx("يُعكس القيد المحاسبي للفاتورة بقيد عكسي بتاريخ اليوم.")}</li>
+            <li>{tx("تُحرر قراءات العدادات المرتبطة لتدخل في فاتورة جديدة.")}</li>
+            <li>{tx("إن كانت فاتورة قسط صيانة AMC يعود القسط «جاهزاً للإصدار».")}</li>
+            <li>{tx("تبقى الفاتورة في السجل بحالة «ملغاة» مع السبب، ولا يمكن التراجع.")}</li>
           </ul>} />
         {inv && inv.paid > 0 && (
           <Alert type="error" showIcon style={{ marginBottom: 10 }}
-            message={`على الفاتورة دفعات بقيمة ${money(inv.paid)}`}
+            message={tx("على الفاتورة دفعات بقيمة {0}", [money(inv.paid)])}
             description={<Checkbox checked={release} onChange={e => setRelease(e.target.checked)}>
-              تحويل المبلغ المدفوع إلى رصيد دائن للعميل (سندات القبض تبقى صحيحة، ويُلغى تخصيصها لهذه الفاتورة)
+              {tx("تحويل المبلغ المدفوع إلى رصيد دائن للعميل (سندات القبض تبقى صحيحة، ويُلغى تخصيصها لهذه الفاتورة)")}
             </Checkbox>} />
         )}
-        <Input.TextArea rows={3} placeholder="سبب الإلغاء (إلزامي)" value={reason} onChange={e => setReason(e.target.value)} />
+        <Input.TextArea rows={3} placeholder={tx("سبب الإلغاء (إلزامي)")} value={reason} onChange={e => setReason(e.target.value)} />
       </Modal>
     </Drawer>
   );
@@ -233,12 +234,12 @@ function NewInvoiceModal({ open, onClose, onSaved }: { open: boolean; onClose: (
 
   const save = async () => {
     const v = await form.validateFields();
-    if (!tenantId) { message.warning('اختر العميل'); return; }
+    if (!tenantId) { message.warning(tx("اختر العميل")); return; }
     // VAT is rounded per line on the server; the schedule must match the rounded total
     const invTotal = Math.round((v.items as any[]).reduce((s, i) => { const a = Math.round(Number(i.quantity) * Number(i.unitPrice) * 100) / 100; return s + a + Math.round(a * Number(i.vatRate ?? 0)) / 100; }, 0) * 100) / 100;
     if (withSchedule) {
       const sum = Math.round(schedule.reduce((s, r) => s + Number(r.amount || 0), 0) * 100) / 100;
-      if (!schedule.length || Math.abs(sum - invTotal) > 0.01) { message.warning(`مجموع الأقساط (${money(sum)}) يجب أن يساوي إجمالي الفاتورة (${money(invTotal)})`); return; }
+      if (!schedule.length || Math.abs(sum - invTotal) > 0.01) { message.warning(tx("مجموع الأقساط ({0}) يجب أن يساوي إجمالي الفاتورة ({1})", [money(sum), money(invTotal)])); return; }
     }
     setSaving(true);
     try {
@@ -250,62 +251,62 @@ function NewInvoiceModal({ open, onClose, onSaved }: { open: boolean; onClose: (
           items: v.items.map((i: any) => ({ itemType: i.itemType ?? null, description: i.description, quantity: i.quantity, uom: i.uom || null, unitPrice: i.unitPrice, vatRate: i.vatRate ?? 0, taxRateId: i.taxRateId ?? null })),
         },
       });
-      message.success(`تم إنشاء الفاتورة ${r.invoiceNo}`);
+      message.success(tx("تم إنشاء الفاتورة {0}", [r.invoiceNo]));
       onSaved(r.id);
       onClose();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
 
   return (
-    <Modal open={open} title="فاتورة يدوية جديدة" okText="حفظ" cancelText="إلغاء" onOk={save} confirmLoading={saving} onCancel={onClose} width={900} destroyOnClose>
+    <Modal open={open} title={tx("فاتورة يدوية جديدة")} okText={tx("حفظ")} cancelText={tx("إلغاء")} onOk={save} confirmLoading={saving} onCancel={onClose} width={900} destroyOnClose>
       <Form form={form} layout="vertical">
         <Row gutter={12}>
-          <Col xs={24} md={8}><Form.Item label="العميل" required><CustomerSelect value={tenantId} onChange={v => { setTenantId(v); form.setFieldsValue({ contractId: undefined }); }} style={{ width: '100%' }} /></Form.Item></Col>
-          <Col xs={24} md={8}><Form.Item name="contractId" label="العقد (اختياري)">
-            <Select allowClear placeholder="بدون عقد" options={contracts.map(c => ({ value: c.id, label: `${c.contractNo} — وحدة ${c.unit ?? ''}` }))} />
+          <Col xs={24} md={8}><Form.Item label={tx("العميل")} required><CustomerSelect value={tenantId} onChange={v => { setTenantId(v); form.setFieldsValue({ contractId: undefined }); }} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="contractId" label={tx("العقد (اختياري)")}>
+            <Select allowClear placeholder={tx("بدون عقد")} options={contracts.map(c => ({ value: c.id, label: tx("{0} — وحدة {1}", [c.contractNo, c.unit ?? '']) }))} />
           </Form.Item></Col>
-          <Col xs={24} md={8}><Form.Item name="buildingId" label="المبنى (اختياري)"><BuildingSelect style={{ width: '100%' }} /></Form.Item></Col>
-          <Col xs={12} md={6}><Form.Item name="type" label="النوع"><Select options={INVOICE_TYPES} /></Form.Item></Col>
-          <Col xs={12} md={6}><Form.Item name="issueDate" label="تاريخ الإصدار" rules={[{ required: true }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-          <Col xs={12} md={6}><Form.Item name="dueDate" label="تاريخ الاستحقاق"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-          <Col xs={12} md={6}><Form.Item name="period" label="فترة الفوترة"><DatePicker.RangePicker style={{ width: '100%' }} /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="buildingId" label={tx("المبنى (اختياري)")}><BuildingSelect style={{ width: '100%' }} /></Form.Item></Col>
+          <Col xs={12} md={6}><Form.Item name="type" label={tx("النوع")}><Select options={INVOICE_TYPES} /></Form.Item></Col>
+          <Col xs={12} md={6}><Form.Item name="issueDate" label={tx("تاريخ الإصدار")} rules={[{ required: true }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+          <Col xs={12} md={6}><Form.Item name="dueDate" label={tx("تاريخ الاستحقاق")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+          <Col xs={12} md={6}><Form.Item name="period" label={tx("فترة الفوترة")}><DatePicker.RangePicker style={{ width: '100%' }} /></Form.Item></Col>
         </Row>
         <Form.List name="items">
           {(fields, { add, remove }) => (
             <>
               {fields.map(f => (
                 <Row gutter={8} key={f.key} align="bottom">
-                  <Col xs={24} md={9}><Form.Item name={[f.name, 'description']} label="البيان" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 8 }}><Input /></Form.Item></Col>
-                  <Col xs={6} md={3}><Form.Item name={[f.name, 'quantity']} label="الكمية" rules={[{ required: true }]} style={{ marginBottom: 8 }}><InputNumber min={0.001} style={{ width: '100%' }} /></Form.Item></Col>
-                  <Col xs={6} md={3}><Form.Item name={[f.name, 'uom']} label="الوحدة" style={{ marginBottom: 8 }}><Input placeholder="each / م³" /></Form.Item></Col>
-                  <Col xs={6} md={4}><Form.Item name={[f.name, 'unitPrice']} label="سعر الوحدة" rules={[{ required: true }]} style={{ marginBottom: 8 }}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+                  <Col xs={24} md={9}><Form.Item name={[f.name, 'description']} label={tx("البيان")} rules={[{ required: true, message: tx("مطلوب") }]} style={{ marginBottom: 8 }}><Input /></Form.Item></Col>
+                  <Col xs={6} md={3}><Form.Item name={[f.name, 'quantity']} label={tx("الكمية")} rules={[{ required: true }]} style={{ marginBottom: 8 }}><InputNumber min={0.001} style={{ width: '100%' }} /></Form.Item></Col>
+                  <Col xs={6} md={3}><Form.Item name={[f.name, 'uom']} label={tx("الوحدة")} style={{ marginBottom: 8 }}><Input placeholder={tx("each / م³")} /></Form.Item></Col>
+                  <Col xs={6} md={4}><Form.Item name={[f.name, 'unitPrice']} label={tx("سعر الوحدة")} rules={[{ required: true }]} style={{ marginBottom: 8 }}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
                   <Col xs={4} md={3}>
                     <Form.Item name={[f.name, 'taxCode']} hidden><Input /></Form.Item>
                     <Form.Item name={[f.name, 'vatRate']} hidden><InputNumber /></Form.Item>
-                    <Form.Item name={[f.name, 'taxRateId']} label="الضريبة" style={{ marginBottom: 8 }}
-                      rules={[{ validator: (_, v) => (tax.items.length === 0 || v != null ? Promise.resolve() : Promise.reject(new Error('غير سارية'))) }]}>
+                    <Form.Item name={[f.name, 'taxRateId']} label={tx("الضريبة")} style={{ marginBottom: 8 }}
+                      rules={[{ validator: (_, v) => (tax.items.length === 0 || v != null ? Promise.resolve() : Promise.reject(new Error(tx("غير سارية")))) }]}>
                       <TaxRateSelect tax={tax} form={form} listName="items" index={f.name} />
                     </Form.Item>
                   </Col>
                   <Col xs={2} md={2}><Button danger type="text" icon={<DeleteOutlined />} disabled={fields.length === 1} onClick={() => remove(f.name)} style={{ marginBottom: 8 }} /></Col>
                 </Row>
               ))}
-              <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ quantity: 1, uom: 'each', ...newTaxLine(tax) })}>إضافة بند</Button>
+              <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ quantity: 1, uom: 'each', ...newTaxLine(tax) })}>{tx("إضافة بند")}</Button>
             </>
           )}
         </Form.List>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 24, margin: '12px 0', fontSize: 13 }}>
-          <span>قبل الضريبة: <b>{money(totals.sub)}</b></span><span>الضريبة: <b>{money(totals.vat)}</b></span>
-          <span>الإجمالي: <b style={{ color: PRIMARY }}>{money(totals.sub + totals.vat)}</b></span>
+          <span>{tx("قبل الضريبة:")} <b>{money(totals.sub)}</b></span><span>{tx("الضريبة:")} <b>{money(totals.vat)}</b></span>
+          <span>{tx("الإجمالي:")} <b style={{ color: PRIMARY }}>{money(totals.sub + totals.vat)}</b></span>
         </div>
         <Row gutter={12}>
-          <Col xs={24} md={18}><Form.Item name="notes" label="ملاحظات"><Input.TextArea rows={2} /></Form.Item></Col>
-          <Col xs={24} md={6}><Form.Item name="issue" label="إصدار مباشرة" valuePropName="checked" extra={!can('invoices.post') ? 'تُحفظ كمسودة (لا تملك صلاحية الإصدار)' : 'وإلا تُحفظ كمسودة'}>
+          <Col xs={24} md={18}><Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={2} /></Form.Item></Col>
+          <Col xs={24} md={6}><Form.Item name="issue" label={tx("إصدار مباشرة")} valuePropName="checked" extra={!can('invoices.post') ? tx("تُحفظ كمسودة (لا تملك صلاحية الإصدار)") : tx("وإلا تُحفظ كمسودة")}>
             <Switch disabled={!can('invoices.post')} /></Form.Item></Col>
         </Row>
         <div style={{ borderTop: '1px dashed #e5e5e5', paddingTop: 10 }}>
-          <Space><Switch checked={withSchedule} disabled={!issueNow} onChange={setWithSchedule} /><CalendarOutlined /><span>جدول أقساط (اختياري)</span>
-            {!issueNow && <Text type="secondary" style={{ fontSize: 12 }}>متاح للفواتير الصادرة فقط</Text>}</Space>
+          <Space><Switch checked={withSchedule} disabled={!issueNow} onChange={setWithSchedule} /><CalendarOutlined /><span>{tx("جدول أقساط (اختياري)")}</span>
+            {!issueNow && <Text type="secondary" style={{ fontSize: 12 }}>{tx("متاح للفواتير الصادرة فقط")}</Text>}</Space>
           {withSchedule && issueNow && (
             <div style={{ marginTop: 10 }}>
               <ScheduleEditor total={Math.round((totals.sub + totals.vat) * 100) / 100} start={issueDate ?? dayjs()} rows={schedule} onChange={setSchedule} />
@@ -333,28 +334,28 @@ function BillingRunModal({ open, onClose, onDone }: { open: boolean; onClose: ()
         method: 'POST', body: { buildingId: v.buildingId ?? null, periodStart: m.startOf('month').format('YYYY-MM-DD'), periodEnd: m.endOf('month').format('YYYY-MM-DD'), issue: !!v.issue },
       });
       setResult(r);
-      message.success(`تمت الفوترة: ${r.created} فاتورة من ${r.contracts} عقد`);
+      message.success(tx("تمت الفوترة: {0} فاتورة من {1} عقد", [r.created, r.contracts]));
       onDone();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setBusy(false); }
   };
   return (
-    <Modal open={open} title="تشغيل الفوترة الشهرية" onCancel={onClose} width={720} destroyOnClose
-      footer={[<Button key="c" onClick={onClose}>إغلاق</Button>, <Button key="r" type="primary" icon={<ThunderboltOutlined />} loading={busy} onClick={run}>تشغيل</Button>]}>
-      <Alert type="info" showIcon style={{ marginBottom: 12 }} message="تُنشأ فواتير استهلاك الغاز لكل عقد توريد نشط من القراءات غير المفوترة والرسوم الشهرية للفترة المختارة. كل عقد يُعالج بشكل مستقل." />
+    <Modal open={open} title={tx("تشغيل الفوترة الشهرية")} onCancel={onClose} width={720} destroyOnClose
+      footer={[<Button key="c" onClick={onClose}>{tx("إغلاق")}</Button>, <Button key="r" type="primary" icon={<ThunderboltOutlined />} loading={busy} onClick={run}>{tx("تشغيل")}</Button>]}>
+      <Alert type="info" showIcon style={{ marginBottom: 12 }} message={tx("تُنشأ فواتير استهلاك الغاز لكل عقد توريد نشط من القراءات غير المفوترة والرسوم الشهرية للفترة المختارة. كل عقد يُعالج بشكل مستقل.")} />
       <Form form={form} layout="vertical">
         <Space wrap>
-          <Form.Item name="month" label="الشهر" rules={[{ required: true }]}><DatePicker picker="month" /></Form.Item>
-          <Form.Item name="buildingId" label="المبنى (فارغ = كل المباني)"><BuildingSelect style={{ width: 260 }} /></Form.Item>
-          <Form.Item name="issue" label="إصدار الفواتير" valuePropName="checked"><Switch disabled={!can('invoices.post')} /></Form.Item>
+          <Form.Item name="month" label={tx("الشهر")} rules={[{ required: true }]}><DatePicker picker="month" /></Form.Item>
+          <Form.Item name="buildingId" label={tx("المبنى (فارغ = كل المباني)")}><BuildingSelect style={{ width: 260 }} /></Form.Item>
+          <Form.Item name="issue" label={tx("إصدار الفواتير")} valuePropName="checked"><Switch disabled={!can('invoices.post')} /></Form.Item>
         </Space>
       </Form>
       {result && (
         <Table size="small" rowKey="contractId" pagination={{ pageSize: 8, hideOnSinglePage: true }} dataSource={result.results}
           columns={[
-            { title: 'العقد', dataIndex: 'contractNo' },
-            { title: 'النتيجة', key: 'r', render: (_, r: any) => r.created ? <Tag color="success">{r.invoiceNo}</Tag> : r.error ? <Tag color="error">خطأ</Tag> : <Tag>لا يوجد ما يفوتر</Tag> },
-            { title: 'المبلغ', dataIndex: 'amount', render: v => (v != null ? money(v) : '—') },
-            { title: 'ملاحظة', dataIndex: 'error', render: v => <Text type="danger" style={{ fontSize: 12 }}>{v}</Text> },
+            { title: tx("العقد"), dataIndex: 'contractNo' },
+            { title: tx("النتيجة"), key: 'r', render: (_, r: any) => r.created ? <Tag color="success">{r.invoiceNo}</Tag> : r.error ? <Tag color="error">{tx("خطأ")}</Tag> : <Tag>{tx("لا يوجد ما يفوتر")}</Tag> },
+            { title: tx("المبلغ"), dataIndex: 'amount', render: v => (v != null ? money(v) : '—') },
+            { title: tx("ملاحظة"), dataIndex: 'error', render: v => <Text type="danger" style={{ fontSize: 12 }}>{v}</Text> },
           ]} />
       )}
     </Modal>
@@ -403,10 +404,10 @@ const SalesInvoices: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
   }, [rows]);
 
   const tiles = [
-    { label: `صادرة هذا الشهر (${kpi.monthCount})`, value: money(kpi.month), color: PRIMARY, bg: '#e8f5e9', icon: <FileDoneOutlined /> },
-    { label: 'المحصّل', value: money(kpi.paid), color: '#389e0d', bg: '#f6ffed', icon: <CheckCircleOutlined /> },
-    { label: 'المستحق', value: money(kpi.balance), color: '#d46b08', bg: '#fff7e6', icon: <ClockCircleOutlined /> },
-    { label: `متأخر (${kpi.overdueCount})`, value: money(kpi.overdue), color: '#cf1322', bg: '#fff1f0', icon: <WarningOutlined />, onClick: () => setStatus('overdue') },
+    { label: tx("صادرة هذا الشهر ({0})", [kpi.monthCount]), value: money(kpi.month), color: PRIMARY, bg: '#e8f5e9', icon: <FileDoneOutlined /> },
+    { label: tx("المحصّل"), value: money(kpi.paid), color: '#389e0d', bg: '#f6ffed', icon: <CheckCircleOutlined /> },
+    { label: tx("المستحق"), value: money(kpi.balance), color: '#d46b08', bg: '#fff7e6', icon: <ClockCircleOutlined /> },
+    { label: tx("متأخر ({0})", [kpi.overdueCount]), value: money(kpi.overdue), color: '#cf1322', bg: '#fff1f0', icon: <WarningOutlined />, onClick: () => setStatus('overdue') },
   ];
 
   return (
@@ -416,13 +417,13 @@ const SalesInvoices: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
         {!embedded && (<>
         <span style={{ width: 46, height: 46, borderRadius: 12, background: 'rgba(201,168,76,.18)', color: GOLD, fontSize: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FileDoneOutlined /></span>
         <div>
-          <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>الفواتير</div>
-          <div style={{ color: 'rgba(255,255,255,.72)', fontSize: 12.5 }}>فواتير المستأجرين وعقود الصيانة — الإصدار والتحصيل والإلغاء</div>
+          <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>{tx("الفواتير")}</div>
+          <div style={{ color: 'rgba(255,255,255,.72)', fontSize: 12.5 }}>{tx("فواتير المستأجرين وعقود الصيانة — الإصدار والتحصيل والإلغاء")}</div>
         </div>
         </>)}
         <Space style={{ marginInlineStart: 'auto' }} wrap>
-          {can('invoices.manage') && <Button icon={<ThunderboltOutlined />} onClick={() => setRunOpen(true)}>الفوترة الشهرية</Button>}
-          {can('invoices.manage') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewOpen(true)} style={{ background: GOLD, borderColor: GOLD, color: DARK, fontWeight: 700 }}>فاتورة جديدة</Button>}
+          {can('invoices.manage') && <Button icon={<ThunderboltOutlined />} onClick={() => setRunOpen(true)}>{tx("الفوترة الشهرية")}</Button>}
+          {can('invoices.manage') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewOpen(true)} style={{ background: GOLD, borderColor: GOLD, color: DARK, fontWeight: 700 }}>{tx("فاتورة جديدة")}</Button>}
         </Space>
       </div>
 
@@ -441,7 +442,7 @@ const SalesInvoices: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
 
       <Card styles={{ body: { padding: 14 } }} style={{ borderRadius: 12 }}>
         <Segmented style={{ marginBottom: 12 }} value={view} onChange={v => setView(v as typeof view)}
-          options={[{ value: 'invoices', label: 'الفواتير' }, { value: 'credit_notes', label: 'الإشعارات الدائنة' }, { value: 'refunds', label: 'الاستردادات' }]} />
+          options={[{ value: 'invoices', label: tx("الفواتير") }, { value: 'credit_notes', label: tx("الإشعارات الدائنة") }, { value: 'refunds', label: tx("الاستردادات") }]} />
         {view === 'credit_notes' && <CreditNotesList />}
         {view === 'refunds' && <RefundsList />}
         {view === 'invoices' && (<>
@@ -449,48 +450,48 @@ const SalesInvoices: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
           <DatePicker.RangePicker value={range as any} onChange={v => setRange(v as any)} />
           <BuildingSelect value={buildingId} onChange={setBuildingId} style={{ width: 200 }} />
           <CustomerSelect allowClear value={tenantId} onChange={v => setTenantId(v)} style={{ width: 200 }} />
-          <Select allowClear placeholder="النوع" style={{ width: 150 }} value={type} onChange={setType} options={INVOICE_TYPES} />
-          <Select allowClear placeholder="الحالة" style={{ width: 140 }} value={status} onChange={setStatus}
+          <Select allowClear placeholder={tx("النوع")} style={{ width: 150 }} value={type} onChange={setType} options={INVOICE_TYPES} />
+          <Select allowClear placeholder={tx("الحالة")} style={{ width: 140 }} value={status} onChange={setStatus}
             options={Object.entries(INVOICE_STATUS).map(([k, v]) => ({ value: k, label: v.label }))} />
-          <Input.Search allowClear placeholder="رقم الفاتورة / العميل" prefix={<SearchOutlined />} style={{ width: 220 }} onSearch={setSearch} />
+          <Input.Search allowClear placeholder={tx("رقم الفاتورة / العميل")} prefix={<SearchOutlined />} style={{ width: 220 }} onSearch={setSearch} />
           <Button icon={<ReloadOutlined />} onClick={load} />
-          {kpi.drafts > 0 && <Tag color="default" style={{ cursor: 'pointer' }} onClick={() => setStatus('draft')}>{kpi.drafts} مسودة</Tag>}
+          {kpi.drafts > 0 && <Tag color="default" style={{ cursor: 'pointer' }} onClick={() => setStatus('draft')}>{kpi.drafts} {tx("مسودة")}</Tag>}
         </Space>
         <Table<InvoiceRow> size="small" rowKey="id" loading={loading} dataSource={rows} scroll={{ x: 1100 }}
-          pagination={{ pageSize: 20, showTotal: t => `${t} فاتورة`, showSizeChanger: false }}
-          locale={{ emptyText: <Empty description="لا توجد فواتير" /> }}
+          pagination={{ pageSize: 20, showTotal: t => tx("{0} فاتورة", [t]), showSizeChanger: false }}
+          locale={{ emptyText: <Empty description={tx("لا توجد فواتير")} /> }}
           onRow={r => ({ onClick: () => { setCancelMode(false); setOpenId(r.id); }, style: { cursor: 'pointer', background: r.status === 'overdue' ? '#fff1f0' : undefined } })}
           columns={[
-            { title: 'رقم الفاتورة', dataIndex: 'invoiceNo', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12, color: PRIMARY }}>{v}</Text> },
-            { title: 'العميل', dataIndex: 'customer', render: (v, r) => <div>{v}<div style={{ fontSize: 11, color: '#888' }}>{[r.buildingCode, r.unit ? `وحدة ${r.unit}` : null].filter(Boolean).join(' · ')}</div></div> },
-            { title: 'النوع', dataIndex: 'typeLabel', render: (v, r) => <Tag color={r.type === 'maintenance' ? 'purple' : 'blue'}>{r.type === 'maintenance' && !r.contractId ? 'صيانة AMC' : v}</Tag> },
-            { title: 'التاريخ', dataIndex: 'date', width: 100 },
-            { title: 'الاستحقاق', dataIndex: 'dueDate', width: 100, render: (v, r) => <span style={{ color: r.status === 'overdue' ? '#ff4d4f' : undefined }}>{v}</span> },
-            { title: 'القسط القادم', key: 'next', width: 130, render: (_, r) => !r.installmentCount ? <Text type="secondary">—</Text> : (
+            { title: tx("رقم الفاتورة"), dataIndex: 'invoiceNo', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12, color: PRIMARY }}>{v}</Text> },
+            { title: tx("العميل"), dataIndex: 'customer', render: (v, r) => <div>{v}<div style={{ fontSize: 11, color: '#888' }}>{[r.buildingCode, r.unit ? tx("وحدة {0}", [r.unit]) : null].filter(Boolean).join(' · ')}</div></div> },
+            { title: tx("النوع"), dataIndex: 'typeLabel', render: (v, r) => <Tag color={r.type === 'maintenance' ? 'purple' : 'blue'}>{r.type === 'maintenance' && !r.contractId ? tx("صيانة AMC") : v}</Tag> },
+            { title: tx("التاريخ"), dataIndex: 'date', width: 100 },
+            { title: tx("الاستحقاق"), dataIndex: 'dueDate', width: 100, render: (v, r) => <span style={{ color: r.status === 'overdue' ? '#ff4d4f' : undefined }}>{v}</span> },
+            { title: tx("القسط القادم"), key: 'next', width: 130, render: (_, r) => !r.installmentCount ? <Text type="secondary">—</Text> : (
               <div style={{ fontSize: 12 }}>
-                {r.nextInstallmentDue ? <><div>{r.nextInstallmentDue}</div><div style={{ color: '#888' }}>{money(r.nextInstallmentAmount)}</div></> : <Text type="secondary">مكتمل</Text>}
-                {Number(r.overdueInstallments) > 0 && <Tag color="error" style={{ fontSize: 10 }}>{r.overdueInstallments} متأخر</Tag>}
+                {r.nextInstallmentDue ? <><div>{r.nextInstallmentDue}</div><div style={{ color: '#888' }}>{money(r.nextInstallmentAmount)}</div></> : <Text type="secondary">{tx("مكتمل")}</Text>}
+                {Number(r.overdueInstallments) > 0 && <Tag color="error" style={{ fontSize: 10 }}>{r.overdueInstallments} {tx("متأخر")}</Tag>}
               </div>) },
-            { title: 'الإجمالي', dataIndex: 'amount', align: 'end' as const, render: money },
-            { title: 'المدفوع', dataIndex: 'paid', align: 'end' as const, render: v => <span style={{ color: '#389e0d' }}>{money(v)}</span> },
-            { title: 'الرصيد', dataIndex: 'balance', align: 'end' as const, render: v => <Text strong style={{ color: Number(v) > 0 ? '#d4380d' : '#999' }}>{money(v)}</Text> },
-            { title: 'الحالة', dataIndex: 'status', render: (s, r) => (
+            { title: tx("الإجمالي"), dataIndex: 'amount', align: 'end' as const, render: money },
+            { title: tx("المدفوع"), dataIndex: 'paid', align: 'end' as const, render: v => <span style={{ color: '#389e0d' }}>{money(v)}</span> },
+            { title: tx("الرصيد"), dataIndex: 'balance', align: 'end' as const, render: v => <Text strong style={{ color: Number(v) > 0 ? '#d4380d' : '#999' }}>{money(v)}</Text> },
+            { title: tx("الحالة"), dataIndex: 'status', render: (s, r) => (
               <div><Tag color={INVOICE_STATUS[s ?? '']?.color}>{INVOICE_STATUS[s ?? '']?.label ?? r.statusLabel}</Tag>
-                {s === 'overdue' && <div style={{ fontSize: 10, color: '#ff4d4f' }}>{dayjs().diff(dayjs(r.dueDate), 'day')} يوم</div>}</div>) },
+                {s === 'overdue' && <div style={{ fontSize: 10, color: '#ff4d4f' }}>{dayjs().diff(dayjs(r.dueDate), 'day')} {tx("يوم")}</div>}</div>) },
             { title: '', key: 'a', width: 110, render: (_, r) => (
               <Space size={0}>
-                <Tooltip title="طباعة الفاتورة"><Button size="small" type="text" icon={<PrinterOutlined />} onClick={e => { e.stopPropagation(); printInvoice(openPrintWindow(), r.id); }} /></Tooltip>
+                <Tooltip title={tx("طباعة الفاتورة")}><Button size="small" type="text" icon={<PrinterOutlined />} onClick={e => { e.stopPropagation(); printInvoice(openPrintWindow(), r.id); }} /></Tooltip>
                 {r.balance > 0 && r.status !== 'draft' && r.status !== 'cancelled' && can('payments.manage') && (
-                  <Tooltip title="تسجيل دفعة"><Button size="small" type="text" icon={<DollarOutlined />} onClick={e => { e.stopPropagation(); setPayFor(r); }} /></Tooltip>)}
+                  <Tooltip title={tx("تسجيل دفعة")}><Button size="small" type="text" icon={<DollarOutlined />} onClick={e => { e.stopPropagation(); setPayFor(r); }} /></Tooltip>)}
                 {r.status !== 'draft' && r.status !== 'cancelled' && can('invoices.cancel') && (
-                  <Tooltip title="إلغاء الفاتورة"><Button size="small" type="text" danger icon={<StopOutlined />} onClick={e => { e.stopPropagation(); setCancelMode(true); setOpenId(r.id); }} /></Tooltip>)}
+                  <Tooltip title={tx("إلغاء الفاتورة")}><Button size="small" type="text" danger icon={<StopOutlined />} onClick={e => { e.stopPropagation(); setCancelMode(true); setOpenId(r.id); }} /></Tooltip>)}
               </Space>) },
           ]}
           summary={data => {
             const s = (f: keyof InvoiceRow) => data.filter(r => r.status !== 'cancelled').reduce((a, r) => a + Number(r[f] ?? 0), 0);
             return data.length ? (
               <Table.Summary.Row>
-                <Table.Summary.Cell index={0} colSpan={6}><Text strong>مجموع الصفحة</Text></Table.Summary.Cell>
+                <Table.Summary.Cell index={0} colSpan={6}><Text strong>{tx("مجموع الصفحة")}</Text></Table.Summary.Cell>
                 <Table.Summary.Cell index={6} align="end"><Text strong>{money(s('amount'))}</Text></Table.Summary.Cell>
                 <Table.Summary.Cell index={7} align="end"><Text strong>{money(s('paid'))}</Text></Table.Summary.Cell>
                 <Table.Summary.Cell index={8} align="end"><Text strong>{money(s('balance'))}</Text></Table.Summary.Cell>

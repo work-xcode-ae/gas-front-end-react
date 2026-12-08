@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { unitsApi, type UnitDto } from '../../api/units';
 import UnitProfileDrawer from './UnitProfileDrawer';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -19,10 +20,10 @@ interface ContractRow {
 }
 
 const PAY: Record<string, { label: string; color: string }> = {
-  paid: { label: 'مسدد', color: 'success' }, partial: { label: 'مسدد جزئياً', color: 'processing' },
-  pending: { label: 'مستحق', color: 'warning' }, overdue: { label: 'متأخر', color: 'error' }, none: { label: 'لا فواتير', color: 'default' },
+  paid: { label: tx("مسدد"), color: 'success' }, partial: { label: tx("مسدد جزئياً"), color: 'processing' },
+  pending: { label: tx("مستحق"), color: 'warning' }, overdue: { label: tx("متأخر"), color: 'error' }, none: { label: tx("لا فواتير"), color: 'default' },
 };
-const money = (v?: number | null) => `${Number(v ?? 0).toLocaleString()} د.إ`;
+const money = (v?: number | null) => tx("{0} د.إ", [Number(v ?? 0).toLocaleString()]);
 const d = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—');
 
 /** Building profile → «المستأجرون»: tenants of this building from their gas supply contracts (live data). */
@@ -49,11 +50,11 @@ const BuildingTenantsTab: React.FC<{ buildingId: number; buildingName?: string; 
   const active = rows.filter(r => r.isActive);
   const in30 = dayjs().add(30, 'day');
   const kpis = useMemo(() => [
-    { label: 'مستأجرون حاليون', value: active.length, color: PRIMARY, bg: '#e8f5e9' },
-    { label: 'دفعات متأخرة', value: active.filter(r => Number(r.overdueAmount ?? 0) > 0).length, color: '#ff4d4f', bg: '#ffebee' },
-    { label: 'بدون وديعة', value: active.filter(r => !r.depositPaid && Number(r.depositAmount ?? 0) > 0).length, color: '#fa8c16', bg: '#fff7e6' },
-    { label: 'تنتهي خلال 30 يوماً', value: active.filter(r => r.endDate && dayjs(r.endDate).isBefore(in30)).length, color: '#1677ff', bg: '#e3f2fd' },
-    { label: 'إجمالي المستحق', value: money(active.reduce((t, r) => t + Number(r.balanceAmount ?? 0), 0)), color: '#8a6d1f', bg: '#fbf3dc' },
+    { label: tx("مستأجرون حاليون"), value: active.length, color: PRIMARY, bg: '#e8f5e9' },
+    { label: tx("دفعات متأخرة"), value: active.filter(r => Number(r.overdueAmount ?? 0) > 0).length, color: '#ff4d4f', bg: '#ffebee' },
+    { label: tx("بدون وديعة"), value: active.filter(r => !r.depositPaid && Number(r.depositAmount ?? 0) > 0).length, color: '#fa8c16', bg: '#fff7e6' },
+    { label: tx("تنتهي خلال 30 يوماً"), value: active.filter(r => r.endDate && dayjs(r.endDate).isBefore(in30)).length, color: '#1677ff', bg: '#e3f2fd' },
+    { label: tx("إجمالي المستحق"), value: money(active.reduce((t, r) => t + Number(r.balanceAmount ?? 0), 0)), color: '#8a6d1f', bg: '#fbf3dc' },
   ], [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = search.trim().toLowerCase();
@@ -76,34 +77,34 @@ const BuildingTenantsTab: React.FC<{ buildingId: number; buildingName?: string; 
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Input prefix={<SearchOutlined style={{ color: '#ccc' }} />} placeholder="بحث بالمستأجر، الوحدة، العقد، العداد..." value={search}
+        <Input prefix={<SearchOutlined style={{ color: '#ccc' }} />} placeholder={tx("بحث بالمستأجر، الوحدة، العقد، العداد...")} value={search}
           onChange={e => setSearch(e.target.value)} style={{ flex: 1, minWidth: 200 }} allowClear />
         <Segmented value={view} onChange={v => setView(v as typeof view)} options={[
-          { value: 'active', label: `الحاليون (${active.length})` },
-          { value: 'overdue', label: 'متأخرون' },
-          { value: 'all', label: `كل العقود (${rows.length})` },
+          { value: 'active', label: tx("الحاليون ({0})", [active.length]) },
+          { value: 'overdue', label: tx("متأخرون") },
+          { value: 'all', label: tx("كل العقود ({0})", [rows.length]) },
         ]} />
-        <Tooltip title="تحديث"><Button icon={<ReloadOutlined />} onClick={() => setKey(k => k + 1)} loading={loading} /></Tooltip>
+        <Tooltip title={tx("تحديث")}><Button icon={<ReloadOutlined />} onClick={() => setKey(k => k + 1)} loading={loading} /></Tooltip>
       </div>
 
       <Table<ContractRow> size="middle" rowKey="id" loading={loading} dataSource={shown} pagination={shown.length > 15 ? { pageSize: 15 } : false}
-        locale={{ emptyText: rows.length ? 'لا توجد نتائج' : 'لا يوجد مستأجرون في هذا المبنى — أضف المستأجر من مخطط الوحدات' }}
+        locale={{ emptyText: rows.length ? tx("لا توجد نتائج") : tx("لا يوجد مستأجرون في هذا المبنى — أضف المستأجر من مخطط الوحدات") }}
         onRow={r => ({ onClick: () => openUnit(r), style: { cursor: 'pointer', opacity: r.isActive ? 1 : 0.6 } })}
         columns={[
-          { title: 'المستأجر', dataIndex: 'tenant', render: (v: string, r) => (
+          { title: tx("المستأجر"), dataIndex: 'tenant', render: (v: string, r) => (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Avatar style={{ background: PRIMARY, color: GOLD }}>{(v ?? '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('')}</Avatar>
               <div><Text strong>{v ?? '—'}</Text><div style={{ fontSize: 11, color: '#999', fontFamily: 'monospace' }}>{r.contractNo}</div></div>
             </div>
           ) },
-          { title: 'الوحدة', dataIndex: 'unit', width: 110, render: (v: string, r) => <span><b>{v}</b>{r.floor != null && <span style={{ color: '#999', fontSize: 11 }}> · ط {r.floor}</span>}</span> },
-          { title: 'العداد', dataIndex: 'meter', width: 100, render: (v?: string) => <span style={{ fontFamily: 'monospace' }}>{v ?? '—'}</span> },
-          { title: 'مدة العقد', key: 'period', width: 190, render: (_, r) => <span style={{ fontSize: 12 }}>{d(r.startDate)} ← {r.terminatedAt ? d(r.terminatedAt) : d(r.endDate)}</span> },
-          { title: 'الرصيد', dataIndex: 'balanceAmount', width: 120, render: (v: number, r) => (
+          { title: tx("الوحدة"), dataIndex: 'unit', width: 110, render: (v: string, r) => <span><b>{v}</b>{r.floor != null && <span style={{ color: '#999', fontSize: 11 }}> {tx("· ط")} {r.floor}</span>}</span> },
+          { title: tx("العداد"), dataIndex: 'meter', width: 100, render: (v?: string) => <span style={{ fontFamily: 'monospace' }}>{v ?? '—'}</span> },
+          { title: tx("مدة العقد"), key: 'period', width: 190, render: (_, r) => <span style={{ fontSize: 12 }}>{d(r.startDate)} ← {r.terminatedAt ? d(r.terminatedAt) : d(r.endDate)}</span> },
+          { title: tx("الرصيد"), dataIndex: 'balanceAmount', width: 120, render: (v: number, r) => (
             <span style={{ color: Number(r.overdueAmount ?? 0) > 0 ? '#cf1322' : Number(v ?? 0) > 0 ? '#d46b08' : PRIMARY, fontWeight: 600 }}>{money(v)}</span>
           ) },
-          { title: 'الدفع', dataIndex: 'paymentStatus', width: 100, render: (v?: string) => { const p = PAY[v ?? 'none'] ?? PAY.none; return <Tag color={p.color}>{p.label}</Tag>; } },
-          { title: 'العقد', dataIndex: 'status', width: 100, render: (_: string, r) => <Tag color={r.isActive ? 'green' : 'default'}>{r.statusLabel ?? (r.isActive ? 'نشط' : 'منتهي')}</Tag> },
+          { title: tx("الدفع"), dataIndex: 'paymentStatus', width: 100, render: (v?: string) => { const p = PAY[v ?? 'none'] ?? PAY.none; return <Tag color={p.color}>{p.label}</Tag>; } },
+          { title: tx("العقد"), dataIndex: 'status', width: 100, render: (_: string, r) => <Tag color={r.isActive ? 'green' : 'default'}>{r.statusLabel ?? (r.isActive ? tx("نشط") : tx("منتهي"))}</Tag> },
         ]} />
 
       <UnitProfileDrawer unit={unit} buildingName={buildingName} canManage={canManage}

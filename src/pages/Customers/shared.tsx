@@ -1,27 +1,28 @@
 import type { ReactNode } from 'react';
 import { Card, Typography } from 'antd';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 export const PRIMARY = '#1a5c2a';
 export const DARK = '#0b2e18';
 export const GOLD = '#c9a84c';
-export const money = (n?: number | null) => `${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} د.إ`;
+export const money = (n?: number | null) => tx("{0} د.إ", [Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })]);
 export const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '—');
 
 export const PAY_STATUS: Record<string, { color: string; label: string }> = {
-  paid: { color: 'success', label: 'مسدد' }, pending: { color: 'gold', label: 'مستحق' }, overdue: { color: 'error', label: 'متأخر' },
+  paid: { color: 'success', label: tx("مسدد") }, pending: { color: 'gold', label: tx("مستحق") }, overdue: { color: 'error', label: tx("متأخر") },
 };
 export const INV_STATUS: Record<string, { color: string; label: string }> = {
-  draft: { color: 'default', label: 'مسودة' }, pending: { color: 'gold', label: 'صادرة' }, partial: { color: 'cyan', label: 'مسددة جزئياً' },
-  paid: { color: 'success', label: 'مسددة' }, overdue: { color: 'error', label: 'متأخرة' }, cancelled: { color: 'default', label: 'ملغاة' },
+  draft: { color: 'default', label: tx("مسودة") }, pending: { color: 'gold', label: tx("صادرة") }, partial: { color: 'cyan', label: tx("مسددة جزئياً") },
+  paid: { color: 'success', label: tx("مسددة") }, overdue: { color: 'error', label: tx("متأخرة") }, cancelled: { color: 'default', label: tx("ملغاة") },
 };
 export const CONTRACT_STATUS: Record<string, { color: string; label: string }> = {
-  draft: { color: 'default', label: 'مسودة' }, active: { color: 'success', label: 'نشط' }, pending: { color: 'gold', label: 'معلق' },
-  expired: { color: 'error', label: 'منتهي' }, terminated: { color: 'volcano', label: 'ملغي' },
+  draft: { color: 'default', label: tx("مسودة") }, active: { color: 'success', label: tx("نشط") }, pending: { color: 'gold', label: tx("معلق") },
+  expired: { color: 'error', label: tx("منتهي") }, terminated: { color: 'volcano', label: tx("ملغي") },
 };
 export const METHODS = [
-  { value: 'cash', label: 'نقداً' }, { value: 'bank_transfer', label: 'تحويل بنكي' }, { value: 'cheque', label: 'شيك' },
-  { value: 'card', label: 'بطاقة' }, { value: 'online', label: 'إلكتروني' },
+  { value: 'cash', label: tx("نقداً") }, { value: 'bank_transfer', label: tx("تحويل بنكي") }, { value: 'cheque', label: tx("شيك") },
+  { value: 'card', label: tx("بطاقة") }, { value: 'online', label: tx("إلكتروني") },
 ];
 
 /** Page banner used by the list pages (same look as Settings). */

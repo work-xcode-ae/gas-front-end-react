@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Input, Tooltip } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { TERM_FIELDS, termField, termParts, type TermContractKind } from '../utils/termFields';
+import { tx } from '../utils/tx';
 
 const FIELD_CSS = `
   .tf-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; align-items: center; }
@@ -35,9 +36,9 @@ export const TermTextArea: React.FC<{
       <Input.TextArea ref={ref} value={value} onChange={e => onChange?.(e.target.value)} autoSize={{ minRows, maxRows }} maxLength={maxLength}
         showCount={showCount} placeholder={placeholder} autoFocus={autoFocus} style={{ direction: dir }} onPressEnter={onPressEnter} />
       <div className="tf-bar">
-        <span className="tf-hint">{lang === 'en' ? 'Insert field:' : 'إدراج حقل:'}</span>
+        <span className="tf-hint">{lang === 'en' ? 'Insert field:' : tx("إدراج حقل:")}</span>
         {TERM_FIELDS[contractType].map(f => (
-          <Tooltip key={f.key} title={`{${f.key}} — ${lang === 'en' ? 'filled from the contract when printed' : 'يُستبدل بقيمة العقد عند الطباعة'}`}>
+          <Tooltip key={f.key} title={`{${f.key}} — ${lang === 'en' ? 'filled from the contract when printed' : tx("يُستبدل بقيمة العقد عند الطباعة")}`}>
             <span className="tf-chip" onMouseDown={e => e.preventDefault()} onClick={() => insert(f.key)}>{lang === 'en' ? f.en : f.ar}</span>
           </Tooltip>
         ))}
@@ -55,7 +56,7 @@ export const TermText: React.FC<{ text: string; lang?: 'ar' | 'en'; values?: Rec
       const f = termField(p.field);
       const v = values?.[p.field];
       return (
-        <Tooltip key={i} title={f ? `{${p.field}} — ${lang === 'en' ? 'filled from the contract' : 'يُملأ من بيانات العقد'}` : 'حقل غير معروف'}>
+        <Tooltip key={i} title={f ? `{${p.field}} — ${lang === 'en' ? 'filled from the contract' : tx("يُملأ من بيانات العقد")}` : tx("حقل غير معروف")}>
           <span className={`tf-field${f ? '' : ' unknown'}`}>{v ?? (f ? (lang === 'en' ? f.en : f.ar) : p.text)}</span>
         </Tooltip>
       );

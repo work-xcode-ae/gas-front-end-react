@@ -6,6 +6,7 @@ import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { toTermInputs, type ContractTermItem } from '../../api/terms';
 import { api, errorMessage } from '../../api/client';
 import { PRIMARY } from './forms';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 
@@ -17,32 +18,32 @@ const { Text } = Typography;
 
 // same choices as AddAmcContractModal (copied so the building component stays untouched)
 export const AMC_SERVICES = [
-  { id: 'pipe_inspect', label: 'فحص مواسير الغاز وكشف التسريبات', recommended: true },
-  { id: 'tank_inspect', label: 'فحص سلامة الخزانات والصمامات', recommended: true },
-  { id: 'meter_connect', label: 'فحص نقاط الاتصال بالعدادات', recommended: true },
-  { id: 'safety_report', label: 'إصدار تقرير سلامة سنوي', recommended: true },
-  { id: 'meter_calib', label: 'معايرة العدادات الذكية', recommended: false },
-  { id: 'pressure_test', label: 'اختبارات ضغط المواسير', recommended: false },
-  { id: 'regulator', label: 'صيانة منظمات الضغط', recommended: false },
-  { id: 'emergency_kit', label: 'توفير معدات طوارئ في الموقع', recommended: false },
-  { id: 'training', label: 'تدريب الموظفين على السلامة', recommended: false },
-  { id: 'cctv_gas', label: 'مراقبة أنظمة الاستشعار الذكية', recommended: false },
+  { id: 'pipe_inspect', label: tx("فحص مواسير الغاز وكشف التسريبات"), recommended: true },
+  { id: 'tank_inspect', label: tx("فحص سلامة الخزانات والصمامات"), recommended: true },
+  { id: 'meter_connect', label: tx("فحص نقاط الاتصال بالعدادات"), recommended: true },
+  { id: 'safety_report', label: tx("إصدار تقرير سلامة سنوي"), recommended: true },
+  { id: 'meter_calib', label: tx("معايرة العدادات الذكية"), recommended: false },
+  { id: 'pressure_test', label: tx("اختبارات ضغط المواسير"), recommended: false },
+  { id: 'regulator', label: tx("صيانة منظمات الضغط"), recommended: false },
+  { id: 'emergency_kit', label: tx("توفير معدات طوارئ في الموقع"), recommended: false },
+  { id: 'training', label: tx("تدريب الموظفين على السلامة"), recommended: false },
+  { id: 'cctv_gas', label: tx("مراقبة أنظمة الاستشعار الذكية"), recommended: false },
 ];
-const AMC_EXCLUDED = ['الإصلاحات الهيكلية للمبنى', 'استبدال الخزانات بالكامل', 'أعمال الكهرباء غير المتعلقة بالغاز'];
+const AMC_EXCLUDED = [tx("الإصلاحات الهيكلية للمبنى"), tx("استبدال الخزانات بالكامل"), tx("أعمال الكهرباء غير المتعلقة بالغاز")];
 export const VISIT_FREQ = [
-  { value: 'monthly', label: 'شهري', count: 12 },
-  { value: 'bimonthly', label: 'كل شهرين', count: 6 },
-  { value: 'quarterly', label: 'ربع سنوي', count: 4 },
-  { value: 'semi_annual', label: 'نصف سنوي', count: 2 },
-  { value: 'annual', label: 'سنوي', count: 1 },
+  { value: 'monthly', label: tx("شهري"), count: 12 },
+  { value: 'bimonthly', label: tx("كل شهرين"), count: 6 },
+  { value: 'quarterly', label: tx("ربع سنوي"), count: 4 },
+  { value: 'semi_annual', label: tx("نصف سنوي"), count: 2 },
+  { value: 'annual', label: tx("سنوي"), count: 1 },
 ];
 const PAYMENT_FREQ = [
-  { value: 'annual', label: 'دفعة واحدة سنوياً', n: 1 },
-  { value: 'semi', label: 'نصف سنوي — دفعتان', n: 2 },
-  { value: 'quarterly', label: 'ربع سنوي — 4 دفعات', n: 4 },
-  { value: 'monthly', label: 'شهري — 12 دفعة', n: 12 },
+  { value: 'annual', label: tx("دفعة واحدة سنوياً"), n: 1 },
+  { value: 'semi', label: tx("نصف سنوي — دفعتان"), n: 2 },
+  { value: 'quarterly', label: tx("ربع سنوي — 4 دفعات"), n: 4 },
+  { value: 'monthly', label: tx("شهري — 12 دفعة"), n: 12 },
 ];
-const RESPONSE = [{ value: 2, label: '2 ساعة' }, { value: 4, label: '4 ساعات' }, { value: 8, label: '8 ساعات' }, { value: 24, label: '24 ساعة' }];
+const RESPONSE = [{ value: 2, label: tx("2 ساعة") }, { value: 4, label: tx("4 ساعات") }, { value: 8, label: tx("8 ساعات") }, { value: 24, label: tx("24 ساعة") }];
 
 export const amcDefaults = () => ({
   startDate: dayjs(), endDate: dayjs().add(1, 'year').subtract(1, 'day'), paymentFreq: 'annual', visitFrequency: 'quarterly',
@@ -53,7 +54,7 @@ export function amcSchedule(start: Dayjs, annual: number, freq: string) {
   const n = (PAYMENT_FREQ.find(o => o.value === freq) ?? PAYMENT_FREQ[0]).n;
   const amt = Math.round(annual / n);
   return Array.from({ length: n }, (_, i) => ({
-    label: n === 1 ? 'الدفعة الكاملة' : `دفعة ${i + 1}`,
+    label: n === 1 ? tx("الدفعة الكاملة") : tx("دفعة {0}", [i + 1]),
     dueDate: start.add(i * Math.floor(12 / n), 'month').format('YYYY-MM-DD'),
     amount: i === n - 1 ? annual - amt * (n - 1) : amt,
   }));
@@ -87,33 +88,33 @@ export function AmcFields({ prefix, terms, onTermsChange }: { prefix: string[]; 
   return (
     <>
       <Row gutter={12}>
-        <Col xs={12} md={6}><Form.Item name={p('startDate')} label="بداية العقد" rules={[{ required: true, message: 'التاريخ' }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-        <Col xs={12} md={6}><Form.Item name={p('endDate')} label="نهاية العقد" dependencies={[p('startDate')]}
-          rules={[{ required: true, message: 'التاريخ' }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue(p('startDate')) || v.isAfter(getFieldValue(p('startDate')), 'day') ? Promise.resolve() : Promise.reject(new Error('بعد تاريخ البداية'))) })]}>
+        <Col xs={12} md={6}><Form.Item name={p('startDate')} label={tx("بداية العقد")} rules={[{ required: true, message: tx("التاريخ") }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+        <Col xs={12} md={6}><Form.Item name={p('endDate')} label={tx("نهاية العقد")} dependencies={[p('startDate')]}
+          rules={[{ required: true, message: tx("التاريخ") }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue(p('startDate')) || v.isAfter(getFieldValue(p('startDate')), 'day') ? Promise.resolve() : Promise.reject(new Error(tx("بعد تاريخ البداية")))) })]}>
           <DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-        <Col xs={12} md={6}><Form.Item name={p('annualValue')} label="القيمة السنوية (قبل الضريبة)" rules={[{ required: true, message: 'القيمة مطلوبة' }]}>
-          <InputNumber min={1} style={{ width: '100%' }} addonAfter="د.إ" /></Form.Item></Col>
-        <Col xs={12} md={6}><Form.Item name={p('paymentFreq')} label="خطة الدفع"><Select options={PAYMENT_FREQ.map(o => ({ value: o.value, label: o.label }))} /></Form.Item></Col>
+        <Col xs={12} md={6}><Form.Item name={p('annualValue')} label={tx("القيمة السنوية (قبل الضريبة)")} rules={[{ required: true, message: tx("القيمة مطلوبة") }]}>
+          <InputNumber min={1} style={{ width: '100%' }} addonAfter={tx("د.إ")} /></Form.Item></Col>
+        <Col xs={12} md={6}><Form.Item name={p('paymentFreq')} label={tx("خطة الدفع")}><Select options={PAYMENT_FREQ.map(o => ({ value: o.value, label: o.label }))} /></Form.Item></Col>
       </Row>
-      <Form.Item name={p('visitFrequency')} label="تكرار زيارات الصيانة" rules={[{ required: true }]}>
+      <Form.Item name={p('visitFrequency')} label={tx("تكرار زيارات الصيانة")} rules={[{ required: true }]}>
         <Radio.Group optionType="button" buttonStyle="solid" options={VISIT_FREQ.map(o => ({ value: o.value, label: `${o.label} (${o.count})` }))} />
       </Form.Item>
       <Row gutter={12}>
-        <Col xs={12} md={6}><Form.Item name={p('responseTimeHours')} label="زمن الاستجابة"><Select options={RESPONSE} /></Form.Item></Col>
-        <Col xs={12} md={6}><Form.Item name={p('emergencyIncluded')} label="يشمل الطوارئ" valuePropName="checked"><Switch /></Form.Item></Col>
-        <Col xs={24} md={12}><Form.Item name={p('notes')} label="ملاحظات العقد"><Input /></Form.Item></Col>
+        <Col xs={12} md={6}><Form.Item name={p('responseTimeHours')} label={tx("زمن الاستجابة")}><Select options={RESPONSE} /></Form.Item></Col>
+        <Col xs={12} md={6}><Form.Item name={p('emergencyIncluded')} label={tx("يشمل الطوارئ")} valuePropName="checked"><Switch /></Form.Item></Col>
+        <Col xs={24} md={12}><Form.Item name={p('notes')} label={tx("ملاحظات العقد")}><Input /></Form.Item></Col>
       </Row>
-      <Form.Item name={p('services')} label="نطاق الخدمات" rules={[{ required: true, type: 'array', min: 1, message: 'اختر خدمة واحدة على الأقل' }]}>
+      <Form.Item name={p('services')} label={tx("نطاق الخدمات")} rules={[{ required: true, type: 'array', min: 1, message: tx("اختر خدمة واحدة على الأقل") }]}>
         <Checkbox.Group style={{ width: '100%' }}>
-          <Row gutter={[8, 6]}>{AMC_SERVICES.map(s => <Col xs={24} md={12} key={s.id}><Checkbox value={s.id}>{s.label}{s.recommended && <Tag color="green" style={{ marginInlineStart: 6, fontSize: 10 }}>موصى</Tag>}</Checkbox></Col>)}</Row>
+          <Row gutter={[8, 6]}>{AMC_SERVICES.map(s => <Col xs={24} md={12} key={s.id}><Checkbox value={s.id}>{s.label}{s.recommended && <Tag color="green" style={{ marginInlineStart: 6, fontSize: 10 }}>{tx("موصى")}</Tag>}</Checkbox></Col>)}</Row>
         </Checkbox.Group>
       </Form.Item>
       {schedule.length > 0 && (
         <Table size="small" rowKey="label" pagination={false} style={{ marginBottom: 12 }} dataSource={schedule}
-          columns={[{ title: 'الدفعة', dataIndex: 'label' }, { title: 'تاريخ الاستحقاق', dataIndex: 'dueDate' },
-            { title: 'المبلغ', dataIndex: 'amount', render: (x: number) => <Text strong style={{ color: PRIMARY }}>{x.toLocaleString()} د.إ</Text> }]} />
+          columns={[{ title: tx("الدفعة"), dataIndex: 'label' }, { title: tx("تاريخ الاستحقاق"), dataIndex: 'dueDate' },
+            { title: tx("المبلغ"), dataIndex: 'amount', render: (x: number) => <Text strong style={{ color: PRIMARY }}>{x.toLocaleString()} {tx("د.إ")}</Text> }]} />
       )}
-      <Text strong style={{ display: 'block', marginBottom: 8 }}>الشروط والأحكام</Text>
+      <Text strong style={{ display: 'block', marginBottom: 8 }}>{tx("الشروط والأحكام")}</Text>
       <ContractTermsPicker contractType="amc" value={terms} onChange={onTermsChange} />
     </>
   );
@@ -130,7 +131,7 @@ export function PremisesAmcModal({ site, open, onClose, onSaved }: { site: any; 
     setSaving(true);
     try {
       const r = await api<{ id: number; contractNo: string; invoiceWarning?: string }>('/amc-contracts', { body: { ...amcBody(v.amc, terms), buildingId: site.building?.id, premisesId: site.id } });
-      message.success(`تم إنشاء عقد الصيانة ${r.contractNo}`);
+      message.success(tx("تم إنشاء عقد الصيانة {0}", [r.contractNo]));
       if (r.invoiceWarning) message.warning(r.invoiceWarning, 8);
       onSaved();
     } catch (e) { message.error(errorMessage(e), 7); }
@@ -138,9 +139,9 @@ export function PremisesAmcModal({ site, open, onClose, onSaved }: { site: any; 
   };
   return (
     <Modal open={open} onCancel={onClose} onOk={submit} confirmLoading={saving} width={Math.min(window.innerWidth - 24, 900)} destroyOnHidden centered
-      title={<span><ToolOutlined style={{ color: PRIMARY }} /> عقد صيانة جديد — {site?.code}</span>} okText="حفظ العقد" cancelText="إلغاء" okButtonProps={{ style: { background: PRIMARY } }}>
+      title={<span><ToolOutlined style={{ color: PRIMARY }} /> {tx("عقد صيانة جديد —")} {site?.code}</span>} okText={tx("حفظ العقد")} cancelText={tx("إلغاء")} okButtonProps={{ style: { background: PRIMARY } }}>
       <Alert type="info" showIcon style={{ margin: '8px 0 12px', borderRadius: 8 }}
-        message={site?.type === 'restaurant' ? 'عقد الصيانة خاص بهذا المطعم فقط — لا يُحسب كعقد للمبنى الذي يقع فيه.' : 'عقد الصيانة للفيلا (المالك هو الطرف الأول).'} />
+        message={site?.type === 'restaurant' ? tx("عقد الصيانة خاص بهذا المطعم فقط — لا يُحسب كعقد للمبنى الذي يقع فيه.") : tx("عقد الصيانة للفيلا (المالك هو الطرف الأول).")} />
       <Form form={form} layout="vertical">
         <AmcFields prefix={['amc']} terms={terms} onTermsChange={setTerms} />
       </Form>

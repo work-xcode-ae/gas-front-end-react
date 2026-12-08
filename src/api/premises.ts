@@ -1,12 +1,13 @@
 import { api, type Paged } from './client';
 import type { NewPartyInput, TankInput } from './buildings';
+import { tx } from '../utils/tx';
 
 /** Restaurants & Villas — client for /api/premises (additive module). */
 export type PremisesType = 'villa' | 'restaurant';
 
 export const PREMISES_LABEL: Record<PremisesType, { one: string; many: string; color: string }> = {
-  villa: { one: 'فيلا', many: 'الفلل', color: 'purple' },
-  restaurant: { one: 'مطعم', many: 'المطاعم', color: 'volcano' },
+  villa: { one: tx("فيلا"), many: tx("الفلل"), color: 'purple' },
+  restaurant: { one: tx("مطعم"), many: tx("المطاعم"), color: 'volcano' },
 };
 
 /** Row of GET /premises */

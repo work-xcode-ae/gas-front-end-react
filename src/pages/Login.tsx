@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../api/client';
 import { useBranding, appName, brandingFileUrl } from '../api/branding';
+import { tx } from '../utils/tx';
 
 const { Title, Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -49,23 +50,23 @@ const LoginPage: React.FC = () => {
                 <FireOutlined />
               </div>}
           <Title level={4} style={{ margin: 0, color: PRIMARY }}>{appName(branding, i18n.language)}</Title>
-          <Text type="secondary">{isAr ? 'تسجيل الدخول إلى البوابة' : 'Sign in to the portal'}</Text>
+          <Text type="secondary">{isAr ? tx("تسجيل الدخول إلى البوابة") : 'Sign in to the portal'}</Text>
         </div>
 
         {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16, borderRadius: 8 }} />}
 
         <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
-          <Form.Item name="email" label={isAr ? 'البريد الإلكتروني' : 'Email'}
-            rules={[{ required: true, message: isAr ? 'أدخل البريد الإلكتروني' : 'Enter your email' }, { type: 'email', message: isAr ? 'بريد غير صالح' : 'Invalid email' }]}>
+          <Form.Item name="email" label={isAr ? tx("البريد الإلكتروني") : 'Email'}
+            rules={[{ required: true, message: isAr ? tx("أدخل البريد الإلكتروني") : 'Enter your email' }, { type: 'email', message: isAr ? tx("بريد غير صالح") : 'Invalid email' }]}>
             <Input prefix={<MailOutlined style={{ color: '#bbb' }} />} size="large" autoComplete="username" style={{ direction: 'ltr' }} />
           </Form.Item>
-          <Form.Item name="password" label={isAr ? 'كلمة المرور' : 'Password'}
-            rules={[{ required: true, message: isAr ? 'أدخل كلمة المرور' : 'Enter your password' }]}>
+          <Form.Item name="password" label={isAr ? tx("كلمة المرور") : 'Password'}
+            rules={[{ required: true, message: isAr ? tx("أدخل كلمة المرور") : 'Enter your password' }]}>
             <Input.Password prefix={<LockOutlined style={{ color: '#bbb' }} />} size="large" autoComplete="current-password" style={{ direction: 'ltr' }} />
           </Form.Item>
           <Button type="primary" htmlType="submit" block size="large" loading={loading}
             style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 10, fontWeight: 600, marginTop: 4 }}>
-            {isAr ? 'دخول' : 'Sign in'}
+            {isAr ? tx("دخول") : 'Sign in'}
           </Button>
         </Form>
       </Card>

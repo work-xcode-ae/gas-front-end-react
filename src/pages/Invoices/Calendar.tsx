@@ -15,6 +15,7 @@ import { useGlobalFilters } from '../../context/GlobalFilters';
 import { PRIMARY, GOLD, money, BuildingSelect } from './shared';
 import { InvoiceDrawer } from './SalesInvoices';
 import { VoucherDrawer } from './Vouchers';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const IN = '#389e0d';
@@ -32,25 +33,25 @@ interface ScheduleResp {
 }
 
 const SOURCES = [
-  { value: 'invoice', label: 'فواتير العملاء' }, { value: 'installment', label: 'أقساط الفواتير' }, { value: 'amc', label: 'أقساط عقود الصيانة' },
-  { value: 'contract_fee', label: 'رسوم عقود التوريد (تقديري)' }, { value: 'cheque', label: 'شيكات قيد التحصيل' }, { value: 'vendor_bill', label: 'فواتير الموردين' },
-  { value: 'refill_po', label: 'أوامر شراء الغاز' }, { value: 'manual', label: 'بنود متوقعة يدوية' },
+  { value: 'invoice', label: tx("فواتير العملاء") }, { value: 'installment', label: tx("أقساط الفواتير") }, { value: 'amc', label: tx("أقساط عقود الصيانة") },
+  { value: 'contract_fee', label: tx("رسوم عقود التوريد (تقديري)") }, { value: 'cheque', label: tx("شيكات قيد التحصيل") }, { value: 'vendor_bill', label: tx("فواتير الموردين") },
+  { value: 'refill_po', label: tx("أوامر شراء الغاز") }, { value: 'manual', label: tx("بنود متوقعة يدوية") },
 ];
 const STATUS: Record<string, { color: string; label: string }> = {
-  due: { color: 'blue', label: 'مستحق' }, partial: { color: 'cyan', label: 'مسدد جزئياً' }, paid: { color: 'success', label: 'مسدد' },
-  overdue: { color: 'error', label: 'متأخر' }, on_hold: { color: 'default', label: 'معلّق' },
+  due: { color: 'blue', label: tx("مستحق") }, partial: { color: 'cyan', label: tx("مسدد جزئياً") }, paid: { color: 'success', label: tx("مسدد") },
+  overdue: { color: 'error', label: tx("متأخر") }, on_hold: { color: 'default', label: tx("معلّق") },
 };
 const CONF: Record<string, { color: string; label: string }> = {
-  confirmed: { color: 'green', label: 'مؤكد' }, committed: { color: 'gold', label: 'ملتزم به' }, estimate: { color: 'default', label: 'تقديري' },
+  confirmed: { color: 'green', label: tx("مؤكد") }, committed: { color: 'gold', label: tx("ملتزم به") }, estimate: { color: 'default', label: tx("تقديري") },
 };
 const CATEGORIES = [
-  { value: 'rent', label: 'إيجار' }, { value: 'salaries', label: 'رواتب' }, { value: 'owner_payment', label: 'دفعات ملاك المباني' }, { value: 'utilities', label: 'خدمات ومرافق' },
-  { value: 'government', label: 'رسوم حكومية' }, { value: 'loan', label: 'قروض / تمويل' }, { value: 'other_income', label: 'إيرادات أخرى' }, { value: 'other', label: 'أخرى' },
+  { value: 'rent', label: tx("إيجار") }, { value: 'salaries', label: tx("رواتب") }, { value: 'owner_payment', label: tx("دفعات ملاك المباني") }, { value: 'utilities', label: tx("خدمات ومرافق") },
+  { value: 'government', label: tx("رسوم حكومية") }, { value: 'loan', label: tx("قروض / تمويل") }, { value: 'other_income', label: tx("إيرادات أخرى") }, { value: 'other', label: tx("أخرى") },
 ];
-const RECURRENCE: Record<string, string> = { none: 'مرة واحدة', monthly: 'شهري', quarterly: 'ربع سنوي', yearly: 'سنوي' };
+const RECURRENCE: Record<string, string> = { none: tx("مرة واحدة"), monthly: tx("شهري"), quarterly: tx("ربع سنوي"), yearly: tx("سنوي") };
 const LINK_HINT: Record<string, string> = {
-  amc: 'المباني ← عقود الغاز ← عقد الصيانة، أو صفحة عقود الصيانة', supply_contract: 'صفحة عقود الغاز',
-  vendor_bill: 'الفواتير والسندات ← فواتير المشتريات', refill: 'المباني ← طلبات التعبئة', manual: 'التقويم ← بنود متوقعة',
+  amc: tx("المباني ← عقود الغاز ← عقد الصيانة، أو صفحة عقود الصيانة"), supply_contract: tx("صفحة عقود الغاز"),
+  vendor_bill: tx("الفواتير والسندات ← فواتير المشتريات"), refill: tx("المباني ← طلبات التعبئة"), manual: tx("التقويم ← بنود متوقعة"),
 };
 const catLabel = (c?: string) => CATEGORIES.find(x => x.value === c)?.label ?? c ?? '—';
 const short = (n: number) => (Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : Math.round(n).toLocaleString());
@@ -62,23 +63,23 @@ function ItemsTable({ items, onOpen, compact }: { items: CfItem[]; onOpen: (i: C
   return (
     <Table<CfItem> size="small" rowKey={(i) => `${i.source}-${i.linkId}-${i.reference}-${i.date}`} dataSource={items}
       pagination={compact ? false : { pageSize: 15, hideOnSinglePage: true }} scroll={{ x: 900 }}
-      locale={{ emptyText: <Empty description="لا توجد بنود" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+      locale={{ emptyText: <Empty description={tx("لا توجد بنود")} image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
       onRow={i => ({ onClick: () => onOpen(i), style: { cursor: 'pointer', background: i.status === 'overdue' ? '#fff1f0' : undefined, opacity: i.confidence === 'estimate' ? 0.8 : 1 } })}
       columns={[
-        { title: 'التاريخ', dataIndex: 'date', width: 100, render: (v, i) => <div>{v}{i.daysLate > 0 && <div style={{ fontSize: 10, color: OUT }}>متأخر {i.daysLate} يوم</div>}</div> },
-        { title: '', dataIndex: 'direction', width: 70, render: d => (d === 'in' ? <Tag color="green" icon={<ArrowDownOutlined />}>قبض</Tag> : <Tag color="red" icon={<ArrowUpOutlined />}>صرف</Tag>) },
-        { title: 'المصدر', dataIndex: 'sourceLabel', width: 150 },
-        { title: 'المرجع', dataIndex: 'reference', render: (v, i) => <div><Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text>{i.note && <div style={{ fontSize: 11, color: '#999' }}>{i.note}</div>}</div> },
-        { title: 'الطرف', dataIndex: 'counterparty', render: (v, i) => <div>{v ?? '—'}{i.building && <div style={{ fontSize: 11, color: '#888' }}>{i.building}</div>}</div> },
-        { title: 'المبلغ', dataIndex: 'amount', align: 'end' as const, render: v => money(v) },
-        { title: 'المدفوع', dataIndex: 'paid', align: 'end' as const, render: v => (Number(v) ? money(v) : '—') },
-        { title: 'المتبقي', dataIndex: 'remaining', align: 'end' as const, render: (v, i) => <Text strong style={{ color: i.direction === 'in' ? IN : OUT }}>{money(v)}</Text> },
-        { title: 'الحالة', dataIndex: 'status', width: 100, render: s => <Tag color={STATUS[s]?.color}>{STATUS[s]?.label ?? s}</Tag> },
-        { title: 'الدقة', dataIndex: 'confidence', width: 90, render: c => <Tag color={CONF[c]?.color}>{CONF[c]?.label ?? c}</Tag> },
+        { title: tx("التاريخ"), dataIndex: 'date', width: 100, render: (v, i) => <div>{v}{i.daysLate > 0 && <div style={{ fontSize: 10, color: OUT }}>{tx("متأخر")} {i.daysLate} {tx("يوم")}</div>}</div> },
+        { title: '', dataIndex: 'direction', width: 70, render: d => (d === 'in' ? <Tag color="green" icon={<ArrowDownOutlined />}>{tx("قبض")}</Tag> : <Tag color="red" icon={<ArrowUpOutlined />}>{tx("صرف")}</Tag>) },
+        { title: tx("المصدر"), dataIndex: 'sourceLabel', width: 150 },
+        { title: tx("المرجع"), dataIndex: 'reference', render: (v, i) => <div><Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text>{i.note && <div style={{ fontSize: 11, color: '#999' }}>{i.note}</div>}</div> },
+        { title: tx("الطرف"), dataIndex: 'counterparty', render: (v, i) => <div>{v ?? '—'}{i.building && <div style={{ fontSize: 11, color: '#888' }}>{i.building}</div>}</div> },
+        { title: tx("المبلغ"), dataIndex: 'amount', align: 'end' as const, render: v => money(v) },
+        { title: tx("المدفوع"), dataIndex: 'paid', align: 'end' as const, render: v => (Number(v) ? money(v) : '—') },
+        { title: tx("المتبقي"), dataIndex: 'remaining', align: 'end' as const, render: (v, i) => <Text strong style={{ color: i.direction === 'in' ? IN : OUT }}>{money(v)}</Text> },
+        { title: tx("الحالة"), dataIndex: 'status', width: 100, render: s => <Tag color={STATUS[s]?.color}>{STATUS[s]?.label ?? s}</Tag> },
+        { title: tx("الدقة"), dataIndex: 'confidence', width: 90, render: c => <Tag color={CONF[c]?.color}>{CONF[c]?.label ?? c}</Tag> },
       ]}
       summary={rows => (rows.length ? (
         <Table.Summary.Row>
-          <Table.Summary.Cell index={0} colSpan={7}><b>الصافي</b> — قبض {money(sumRem([...rows], 'in'))} · صرف {money(sumRem([...rows], 'out'))}</Table.Summary.Cell>
+          <Table.Summary.Cell index={0} colSpan={7}><b>{tx("الصافي")}</b> {tx("— قبض")} {money(sumRem([...rows], 'in'))} {tx("· صرف")} {money(sumRem([...rows], 'out'))}</Table.Summary.Cell>
           <Table.Summary.Cell index={7} align="end"><b>{money(sumRem([...rows], 'in') - sumRem([...rows], 'out'))}</b></Table.Summary.Cell>
           <Table.Summary.Cell index={8} colSpan={2} />
         </Table.Summary.Row>) : null)} />
@@ -104,37 +105,37 @@ function Forecast({ branchId }: { branchId?: number }) {
     <div>
       <Space wrap style={{ marginBottom: 12 }}>
         <DatePicker.RangePicker value={range} onChange={r => r && r[0] && r[1] && setRange([r[0], r[1]])} allowClear={false} />
-        <Segmented value={granularity} onChange={v => setGranularity(v as 'day' | 'week' | 'month')} options={[{ value: 'day', label: 'يومي' }, { value: 'week', label: 'أسبوعي' }, { value: 'month', label: 'شهري' }]} />
-        <Segmented value={scenario} onChange={v => setScenario(v as 'confirmed' | 'all')} options={[{ value: 'confirmed', label: 'المؤكد فقط' }, { value: 'all', label: 'مع التقديرات' }]} />
-        <Space size={4}><Switch size="small" checked={includeOverdue} onChange={setIncludeOverdue} /><Text style={{ fontSize: 12 }}>إدراج المتأخرات في الفترة الأولى</Text></Space>
+        <Segmented value={granularity} onChange={v => setGranularity(v as 'day' | 'week' | 'month')} options={[{ value: 'day', label: tx("يومي") }, { value: 'week', label: tx("أسبوعي") }, { value: 'month', label: tx("شهري") }]} />
+        <Segmented value={scenario} onChange={v => setScenario(v as 'confirmed' | 'all')} options={[{ value: 'confirmed', label: tx("المؤكد فقط") }, { value: 'all', label: tx("مع التقديرات") }]} />
+        <Space size={4}><Switch size="small" checked={includeOverdue} onChange={setIncludeOverdue} /><Text style={{ fontSize: 12 }}>{tx("إدراج المتأخرات في الفترة الأولى")}</Text></Space>
         <Button icon={<ReloadOutlined />} onClick={load} loading={loading} />
       </Space>
       {data && (
         <>
           <Row gutter={[10, 10]} style={{ marginBottom: 12 }}>
             {[
-              { l: `النقد الفعلي (${dayjs(data.actualCashDate).format('YYYY-MM-DD')})`, v: data.actualCash, c: PRIMARY },
-              { l: 'الرصيد الافتتاحي للتوقع', v: data.opening, c: '#555' },
-              { l: 'مقبوضات متوقعة', v: data.totals.expectedIn, c: IN },
-              { l: 'مدفوعات متوقعة', v: data.totals.expectedOut, c: OUT },
-              { l: 'الرصيد المتوقع في النهاية', v: data.closing, c: data.closing < 0 ? OUT : PRIMARY },
-              { l: 'أدنى رصيد متوقع', v: data.lowestClosing, c: data.lowestClosing < 0 ? OUT : '#d48806' },
+              { l: tx("النقد الفعلي ({0})", [dayjs(data.actualCashDate).format('YYYY-MM-DD')]), v: data.actualCash, c: PRIMARY },
+              { l: tx("الرصيد الافتتاحي للتوقع"), v: data.opening, c: '#555' },
+              { l: tx("مقبوضات متوقعة"), v: data.totals.expectedIn, c: IN },
+              { l: tx("مدفوعات متوقعة"), v: data.totals.expectedOut, c: OUT },
+              { l: tx("الرصيد المتوقع في النهاية"), v: data.closing, c: data.closing < 0 ? OUT : PRIMARY },
+              { l: tx("أدنى رصيد متوقع"), v: data.lowestClosing, c: data.lowestClosing < 0 ? OUT : '#d48806' },
             ].map(k => (
               <Col key={k.l} xs={12} md={8} xl={4}><Card size="small" style={{ borderRadius: 12 }}><div style={{ fontSize: 16, fontWeight: 800, color: k.c }}>{money(k.v)}</div><div style={{ fontSize: 11, color: '#777' }}>{k.l}</div></Card></Col>
             ))}
           </Row>
-          {data.lowestClosing < 0 && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={`تحذير: يُتوقع أن ينخفض الرصيد إلى ${money(data.lowestClosing)} خلال الفترة — راجع مواعيد الدفع أو التحصيل.`} />}
+          {data.lowestClosing < 0 && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={tx("تحذير: يُتوقع أن ينخفض الرصيد إلى {0} خلال الفترة — راجع مواعيد الدفع أو التحصيل.", [money(data.lowestClosing)])} />}
           {(data.overdue.receivables > 0 || data.overdue.payables > 0) && (
             <Alert type="warning" showIcon style={{ marginBottom: 12 }}
-              message={`متأخرات ${includeOverdue ? 'مدرجة في الفترة الأولى' : 'غير مدرجة'}: مستحقات من العملاء ${money(data.overdue.receivables)} (${data.overdue.receivablesCount}) · مستحقات للموردين ${money(data.overdue.payables)} (${data.overdue.payablesCount})`} />
+              message={tx("متأخرات {0}: مستحقات من العملاء {1} ({2}) · مستحقات للموردين {3} ({4})", [includeOverdue ? tx("مدرجة في الفترة الأولى") : tx("غير مدرجة"), money(data.overdue.receivables), data.overdue.receivablesCount, money(data.overdue.payables), data.overdue.payablesCount])} />
           )}
-          {data.cashAccounts.length === 0 && <Alert type="info" showIcon style={{ marginBottom: 12 }} message="لم تُربط حسابات النقد والبنوك بطرق الدفع (المحاسبة ← ربط الحسابات)، لذلك الرصيد الفعلي صفر." />}
+          {data.cashAccounts.length === 0 && <Alert type="info" showIcon style={{ marginBottom: 12 }} message={tx("لم تُربط حسابات النقد والبنوك بطرق الدفع (المحاسبة ← ربط الحسابات)، لذلك الرصيد الفعلي صفر.")} />}
           <Card size="small" style={{ borderRadius: 12, marginBottom: 12 }}>
             <ReactApexChart type="line" height={320}
               series={[
-                { name: 'مقبوضات', type: 'column', data: periods.map(p => Math.round(p.expectedIn)) },
-                { name: 'مدفوعات', type: 'column', data: periods.map(p => -Math.round(p.expectedOut)) },
-                { name: 'الرصيد المتوقع', type: 'line', data: periods.map(p => Math.round(p.closing)) },
+                { name: tx("مقبوضات"), type: 'column', data: periods.map(p => Math.round(p.expectedIn)) },
+                { name: tx("مدفوعات"), type: 'column', data: periods.map(p => -Math.round(p.expectedOut)) },
+                { name: tx("الرصيد المتوقع"), type: 'line', data: periods.map(p => Math.round(p.closing)) },
               ]}
               options={{
                 chart: { stacked: false, toolbar: { show: false }, fontFamily: 'inherit' }, colors: [IN, OUT, GOLD], stroke: { width: [0, 0, 3], curve: 'smooth' },
@@ -146,16 +147,16 @@ function Forecast({ branchId }: { branchId?: number }) {
           </Card>
           <Table size="small" rowKey="label" pagination={false} dataSource={periods} scroll={{ x: 900 }}
             columns={[
-              { title: 'الفترة', key: 'p', render: (_, p) => <div><b>{p.label}</b><div style={{ fontSize: 11, color: '#888' }}>{p.from} → {p.to}</div></div> },
-              { title: 'الرصيد الافتتاحي', dataIndex: 'opening', align: 'end' as const, render: v => money(v) },
-              { title: 'مقبوضات', dataIndex: 'expectedIn', align: 'end' as const, render: (v, p) => <div style={{ color: IN }}>{money(v)}{p.estimateIn > 0 && <div style={{ fontSize: 10, color: '#999' }}>منها تقديري {money(p.estimateIn)}</div>}</div> },
-              { title: 'مدفوعات', dataIndex: 'expectedOut', align: 'end' as const, render: (v, p) => <div style={{ color: OUT }}>{money(v)}{p.estimateOut > 0 && <div style={{ fontSize: 10, color: '#999' }}>منها تقديري {money(p.estimateOut)}</div>}</div> },
-              { title: 'الصافي', dataIndex: 'net', align: 'end' as const, render: v => <span style={{ color: v < 0 ? OUT : IN }}>{money(v)}</span> },
-              { title: 'الرصيد الختامي', dataIndex: 'closing', align: 'end' as const, render: v => <b style={{ color: v < 0 ? OUT : undefined }}>{money(v)}</b> },
-              { title: 'بنود', dataIndex: 'count', width: 60 },
+              { title: tx("الفترة"), key: 'p', render: (_, p) => <div><b>{p.label}</b><div style={{ fontSize: 11, color: '#888' }}>{p.from} → {p.to}</div></div> },
+              { title: tx("الرصيد الافتتاحي"), dataIndex: 'opening', align: 'end' as const, render: v => money(v) },
+              { title: tx("مقبوضات"), dataIndex: 'expectedIn', align: 'end' as const, render: (v, p) => <div style={{ color: IN }}>{money(v)}{p.estimateIn > 0 && <div style={{ fontSize: 10, color: '#999' }}>{tx("منها تقديري")} {money(p.estimateIn)}</div>}</div> },
+              { title: tx("مدفوعات"), dataIndex: 'expectedOut', align: 'end' as const, render: (v, p) => <div style={{ color: OUT }}>{money(v)}{p.estimateOut > 0 && <div style={{ fontSize: 10, color: '#999' }}>{tx("منها تقديري")} {money(p.estimateOut)}</div>}</div> },
+              { title: tx("الصافي"), dataIndex: 'net', align: 'end' as const, render: v => <span style={{ color: v < 0 ? OUT : IN }}>{money(v)}</span> },
+              { title: tx("الرصيد الختامي"), dataIndex: 'closing', align: 'end' as const, render: v => <b style={{ color: v < 0 ? OUT : undefined }}>{money(v)}</b> },
+              { title: tx("بنود"), dataIndex: 'count', width: 60 },
             ]} />
           <div style={{ fontSize: 11, color: '#999', marginTop: 8 }}>
-            الرصيد الفعلي = أرصدة حسابات النقد والبنوك المرحّلة في الأستاذ العام. التوقع لا يغيّر أي قيد. «المؤكد» يشمل الفواتير والأقساط والشيكات وأوامر الشراء؛ «التقديرات» تشمل الرسوم الشهرية غير المفوترة والبنود اليدوية التقديرية.
+            {tx("الرصيد الفعلي = أرصدة حسابات النقد والبنوك المرحّلة في الأستاذ العام. التوقع لا يغيّر أي قيد. «المؤكد» يشمل الفواتير والأقساط والشيكات وأوامر الشراء؛ «التقديرات» تشمل الرسوم الشهرية غير المفوترة والبنود اليدوية التقديرية.")}
           </div>
         </>
       )}
@@ -192,53 +193,53 @@ function ManualItems({ onChanged }: { onChanged: () => void }) {
       const body = { ...v, startDate: v.startDate.format('YYYY-MM-DD'), endDate: v.endDate?.format('YYYY-MM-DD') ?? null, buildingId: v.buildingId ?? null };
       if (editing === 'new') await api('/cashflow/items', { method: 'POST', body });
       else await api(`/cashflow/items/${editing.id}`, { method: 'PUT', body });
-      message.success('تم الحفظ');
+      message.success(tx("تم الحفظ"));
       setEditing(null); load(); onChanged();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
   const remove = async (r: any) => {
-    try { await api(`/cashflow/items/${r.id}`, { method: 'DELETE' }); message.success('تم الحذف'); load(); onChanged(); } catch (e) { message.error(errorMessage(e)); }
+    try { await api(`/cashflow/items/${r.id}`, { method: 'DELETE' }); message.success(tx("تم الحذف")); load(); onChanged(); } catch (e) { message.error(errorMessage(e)); }
   };
   const canManage = can('payments.manage');
   return (
     <div>
       <Alert type="info" showIcon style={{ marginBottom: 12 }}
-        message="بنود متوقعة ليس لها مستند بعد — مثل الإيجار والرواتب ودفعات ملاك المباني والرسوم الحكومية. تظهر في التقويم والتوقعات فقط ولا تؤثر على الحسابات." />
+        message={tx("بنود متوقعة ليس لها مستند بعد — مثل الإيجار والرواتب ودفعات ملاك المباني والرسوم الحكومية. تظهر في التقويم والتوقعات فقط ولا تؤثر على الحسابات.")} />
       <Space style={{ marginBottom: 12, width: '100%', justifyContent: 'space-between' }}>
-        <Space size={4}><Switch size="small" checked={showInactive} onChange={setShowInactive} /><Text style={{ fontSize: 12 }}>إظهار الموقوفة</Text></Space>
-        {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>بند متوقع</Button>}
+        <Space size={4}><Switch size="small" checked={showInactive} onChange={setShowInactive} /><Text style={{ fontSize: 12 }}>{tx("إظهار الموقوفة")}</Text></Space>
+        {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{tx("بند متوقع")}</Button>}
       </Space>
-      <Table size="small" rowKey="id" loading={loading} dataSource={rows} pagination={false} scroll={{ x: 900 }} locale={{ emptyText: <Empty description="لا توجد بنود متوقعة" /> }}
+      <Table size="small" rowKey="id" loading={loading} dataSource={rows} pagination={false} scroll={{ x: 900 }} locale={{ emptyText: <Empty description={tx("لا توجد بنود متوقعة")} /> }}
         columns={[
-          { title: '', dataIndex: 'direction', width: 70, render: d => (d === 'in' ? <Tag color="green">قبض</Tag> : <Tag color="red">صرف</Tag>) },
-          { title: 'التصنيف', dataIndex: 'category', render: v => catLabel(v) },
-          { title: 'الطرف', dataIndex: 'counterparty', render: (v, r) => <div>{v ?? '—'}{r.building && <div style={{ fontSize: 11, color: '#888' }}>{r.building}</div>}</div> },
-          { title: 'المبلغ', dataIndex: 'amount', align: 'end' as const, render: v => money(v) },
-          { title: 'التكرار', dataIndex: 'recurrence', render: v => RECURRENCE[v] ?? v },
-          { title: 'من / إلى', key: 'd', render: (_, r) => `${r.startDate}${r.endDate ? ` → ${r.endDate}` : r.recurrence !== 'none' ? ' → مفتوح' : ''}` },
-          { title: 'الموعد القادم', dataIndex: 'nextDate', render: v => v ?? '—' },
-          { title: 'الدقة', dataIndex: 'confidence', render: c => <Tag color={CONF[c]?.color}>{CONF[c]?.label}</Tag> },
-          { title: 'الحالة', dataIndex: 'isActive', render: v => (v ? <Tag color="success">نشط</Tag> : <Tag>موقوف</Tag>) },
+          { title: '', dataIndex: 'direction', width: 70, render: d => (d === 'in' ? <Tag color="green">{tx("قبض")}</Tag> : <Tag color="red">{tx("صرف")}</Tag>) },
+          { title: tx("التصنيف"), dataIndex: 'category', render: v => catLabel(v) },
+          { title: tx("الطرف"), dataIndex: 'counterparty', render: (v, r) => <div>{v ?? '—'}{r.building && <div style={{ fontSize: 11, color: '#888' }}>{r.building}</div>}</div> },
+          { title: tx("المبلغ"), dataIndex: 'amount', align: 'end' as const, render: v => money(v) },
+          { title: tx("التكرار"), dataIndex: 'recurrence', render: v => RECURRENCE[v] ?? v },
+          { title: tx("من / إلى"), key: 'd', render: (_, r) => `${r.startDate}${r.endDate ? ` → ${r.endDate}` : r.recurrence !== 'none' ? tx(" → مفتوح") : ''}` },
+          { title: tx("الموعد القادم"), dataIndex: 'nextDate', render: v => v ?? '—' },
+          { title: tx("الدقة"), dataIndex: 'confidence', render: c => <Tag color={CONF[c]?.color}>{CONF[c]?.label}</Tag> },
+          { title: tx("الحالة"), dataIndex: 'isActive', render: v => (v ? <Tag color="success">{tx("نشط")}</Tag> : <Tag>{tx("موقوف")}</Tag>) },
           ...(canManage ? [{ title: '', key: 'a', width: 80, render: (_: any, r: any) => (
             <Space size={0}>
               <Button size="small" type="text" icon={<EditOutlined />} onClick={() => open(r)} />
-              <Popconfirm title="حذف البند؟" okText="حذف" cancelText="إلغاء" onConfirm={() => remove(r)}><Button size="small" type="text" danger icon={<DeleteOutlined />} /></Popconfirm>
+              <Popconfirm title={tx("حذف البند؟")} okText={tx("حذف")} cancelText={tx("إلغاء")} onConfirm={() => remove(r)}><Button size="small" type="text" danger icon={<DeleteOutlined />} /></Popconfirm>
             </Space>) }] : []),
         ]} />
-      <Modal open={editing != null} title={editing === 'new' ? 'بند متوقع جديد' : 'تعديل البند'} okText="حفظ" cancelText="إلغاء" onOk={save} confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnHidden width={640}>
+      <Modal open={editing != null} title={editing === 'new' ? tx("بند متوقع جديد") : tx("تعديل البند")} okText={tx("حفظ")} cancelText={tx("إلغاء")} onOk={save} confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnHidden width={640}>
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col span={8}><Form.Item name="direction" label="النوع" rules={[{ required: true }]}><Segmented block options={[{ value: 'in', label: 'قبض' }, { value: 'out', label: 'صرف' }]} /></Form.Item></Col>
-            <Col span={8}><Form.Item name="category" label="التصنيف"><Select options={CATEGORIES} /></Form.Item></Col>
-            <Col span={8}><Form.Item name="amount" label="المبلغ (د.إ)" rules={[{ required: true, message: 'مطلوب' }]}><InputNumber min={0.01} style={{ width: '100%' }} /></Form.Item></Col>
-            <Col span={12}><Form.Item name="counterparty" label="الطرف"><Input placeholder="مثال: مالك مبنى الرحاب" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="buildingId" label="المبنى (اختياري)"><BuildingSelect style={{ width: '100%' }} /></Form.Item></Col>
-            <Col span={8}><Form.Item name="recurrence" label="التكرار"><Select options={Object.entries(RECURRENCE).map(([value, label]) => ({ value, label }))} /></Form.Item></Col>
-            <Col span={8}><Form.Item name="startDate" label={recurrence === 'none' ? 'التاريخ' : 'أول موعد'} rules={[{ required: true }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-            {recurrence !== 'none' && <Col span={8}><Form.Item name="endDate" label="آخر موعد (اختياري)"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>}
-            <Col span={12}><Form.Item name="confidence" label="الدقة"><Segmented block options={[{ value: 'confirmed', label: 'مؤكد' }, { value: 'estimate', label: 'تقديري' }]} /></Form.Item></Col>
-            <Col span={12}><Form.Item name="isActive" label="نشط" valuePropName="checked"><Switch /></Form.Item></Col>
-            <Col span={24}><Form.Item name="description" label="البيان"><Input.TextArea rows={2} /></Form.Item></Col>
+            <Col span={8}><Form.Item name="direction" label={tx("النوع")} rules={[{ required: true }]}><Segmented block options={[{ value: 'in', label: tx("قبض") }, { value: 'out', label: tx("صرف") }]} /></Form.Item></Col>
+            <Col span={8}><Form.Item name="category" label={tx("التصنيف")}><Select options={CATEGORIES} /></Form.Item></Col>
+            <Col span={8}><Form.Item name="amount" label={tx("المبلغ (د.إ)")} rules={[{ required: true, message: tx("مطلوب") }]}><InputNumber min={0.01} style={{ width: '100%' }} /></Form.Item></Col>
+            <Col span={12}><Form.Item name="counterparty" label={tx("الطرف")}><Input placeholder={tx("مثال: مالك مبنى الرحاب")} /></Form.Item></Col>
+            <Col span={12}><Form.Item name="buildingId" label={tx("المبنى (اختياري)")}><BuildingSelect style={{ width: '100%' }} /></Form.Item></Col>
+            <Col span={8}><Form.Item name="recurrence" label={tx("التكرار")}><Select options={Object.entries(RECURRENCE).map(([value, label]) => ({ value, label }))} /></Form.Item></Col>
+            <Col span={8}><Form.Item name="startDate" label={recurrence === 'none' ? tx("التاريخ") : tx("أول موعد")} rules={[{ required: true }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+            {recurrence !== 'none' && <Col span={8}><Form.Item name="endDate" label={tx("آخر موعد (اختياري)")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>}
+            <Col span={12}><Form.Item name="confidence" label={tx("الدقة")}><Segmented block options={[{ value: 'confirmed', label: tx("مؤكد") }, { value: 'estimate', label: tx("تقديري") }]} /></Form.Item></Col>
+            <Col span={12}><Form.Item name="isActive" label={tx("نشط")} valuePropName="checked"><Switch /></Form.Item></Col>
+            <Col span={24}><Form.Item name="description" label={tx("البيان")}><Input.TextArea rows={2} /></Form.Item></Col>
           </Row>
         </Form>
       </Modal>
@@ -253,10 +254,10 @@ function SideList({ items, onOpen, late }: { items: CfItem[]; onOpen: (i: CfItem
       {items.map((i, n) => (
         <div key={n} onClick={() => onOpen(i)} style={{ cursor: 'pointer', padding: '6px 0', borderBottom: '1px dashed #eee', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12 }}><Tag color={i.direction === 'in' ? 'green' : 'red'} style={{ marginInlineEnd: 4 }}>{i.direction === 'in' ? 'قبض' : 'صرف'}</Tag>{i.counterparty ?? i.reference}</div>
-            <div style={{ fontSize: 11, color: '#888' }}>{late ? `${i.reference} · متأخر ${i.daysLate} يوم` : `${i.date} · ${i.sourceLabel}`}</div>
+            <div style={{ fontSize: 12 }}><Tag color={i.direction === 'in' ? 'green' : 'red'} style={{ marginInlineEnd: 4 }}>{i.direction === 'in' ? tx("قبض") : tx("صرف")}</Tag>{i.counterparty ?? i.reference}</div>
+            <div style={{ fontSize: 11, color: '#888' }}>{late ? tx("{0} · متأخر {1} يوم", [i.reference, i.daysLate]) : `${i.date} · ${i.sourceLabel}`}</div>
           </div>
-          <Tooltip title={i.direction === 'in' ? 'مستحق لنا' : 'مستحق علينا'}><b style={{ color: i.direction === 'in' ? (late ? '#d48806' : IN) : OUT, whiteSpace: 'nowrap', fontSize: 12 }}>{money(i.remaining)}</b></Tooltip>
+          <Tooltip title={i.direction === 'in' ? tx("مستحق لنا") : tx("مستحق علينا")}><b style={{ color: i.direction === 'in' ? (late ? '#d48806' : IN) : OUT, whiteSpace: 'nowrap', fontSize: 12 }}>{money(i.remaining)}</b></Tooltip>
         </div>
       ))}
     </>
@@ -337,16 +338,16 @@ export default function CashflowCalendar() {
     <div>
       <Space wrap style={{ marginBottom: 12, width: '100%', justifyContent: 'space-between' }}>
         <Segmented value={view} onChange={v => setView(v as View)} options={[
-          { value: 'month', label: <span><CalendarOutlined /> شهر</span> }, { value: 'week', label: <span><UnorderedListOutlined /> أسبوع</span> },
-          { value: 'day', label: <span><FieldTimeOutlined /> يوم</span> }, { value: 'forecast', label: <span><LineChartOutlined /> التدفق النقدي المتوقع</span> },
-          { value: 'items', label: <span><ProfileOutlined /> بنود متوقعة</span> },
+          { value: 'month', label: <span><CalendarOutlined /> {tx("شهر")}</span> }, { value: 'week', label: <span><UnorderedListOutlined /> {tx("أسبوع")}</span> },
+          { value: 'day', label: <span><FieldTimeOutlined /> {tx("يوم")}</span> }, { value: 'forecast', label: <span><LineChartOutlined /> {tx("التدفق النقدي المتوقع")}</span> },
+          { value: 'items', label: <span><ProfileOutlined /> {tx("بنود متوقعة")}</span> },
         ]} />
         {view !== 'forecast' && view !== 'items' && (
           <Space wrap>
-            <Button onClick={() => step(-1)}>السابق</Button>
+            <Button onClick={() => step(-1)}>{tx("السابق")}</Button>
             <DatePicker picker={view === 'month' ? 'month' : 'date'} value={date} onChange={d => d && setDate(d)} allowClear={false} />
-            <Button onClick={() => step(1)}>التالي</Button>
-            <Button onClick={() => setDate(dayjs())}>اليوم</Button>
+            <Button onClick={() => step(1)}>{tx("التالي")}</Button>
+            <Button onClick={() => setDate(dayjs())}>{tx("اليوم")}</Button>
           </Space>
         )}
       </Space>
@@ -354,9 +355,9 @@ export default function CashflowCalendar() {
       {view === 'forecast' ? <Forecast branchId={branchId} /> : view === 'items' ? <ManualItems onChanged={() => setReloadKey(k => k + 1)} /> : (
         <>
           <Space wrap style={{ marginBottom: 12 }}>
-            <Segmented value={direction} onChange={v => setDirection(v as 'all' | 'in' | 'out')} options={[{ value: 'all', label: 'الكل' }, { value: 'in', label: 'مقبوضات' }, { value: 'out', label: 'مدفوعات' }]} />
-            <Select mode="multiple" allowClear placeholder="المصدر" style={{ minWidth: 220 }} value={sources} onChange={setSources} options={SOURCES} maxTagCount="responsive" />
-            <Select mode="multiple" allowClear placeholder="الدقة" style={{ minWidth: 160 }} value={confidence} onChange={setConfidence}
+            <Segmented value={direction} onChange={v => setDirection(v as 'all' | 'in' | 'out')} options={[{ value: 'all', label: tx("الكل") }, { value: 'in', label: tx("مقبوضات") }, { value: 'out', label: tx("مدفوعات") }]} />
+            <Select mode="multiple" allowClear placeholder={tx("المصدر")} style={{ minWidth: 220 }} value={sources} onChange={setSources} options={SOURCES} maxTagCount="responsive" />
+            <Select mode="multiple" allowClear placeholder={tx("الدقة")} style={{ minWidth: 160 }} value={confidence} onChange={setConfidence}
               options={Object.entries(CONF).map(([k, v]) => ({ value: k, label: v.label }))} />
             <BuildingSelect value={buildingId} onChange={setBuildingId} style={{ width: 200 }} />
             <Button icon={<ReloadOutlined />} onClick={() => setReloadKey(k => k + 1)} loading={loading} />
@@ -364,11 +365,11 @@ export default function CashflowCalendar() {
 
           <Row gutter={[10, 10]} style={{ marginBottom: 12 }}>
             {[
-              { l: 'مقبوضات متوقعة في الفترة', v: sumIn, c: IN },
-              { l: 'مدفوعات متوقعة في الفترة', v: sumOut, c: OUT },
-              { l: 'الصافي', v: sumIn - sumOut, c: sumIn - sumOut < 0 ? OUT : PRIMARY },
-              { l: `متأخرات من العملاء (${data?.totals.overdueInCount ?? 0})`, v: data?.totals.overdueIn ?? 0, c: '#d48806' },
-              { l: `متأخرات للموردين (${data?.totals.overdueOutCount ?? 0})`, v: data?.totals.overdueOut ?? 0, c: OUT },
+              { l: tx("مقبوضات متوقعة في الفترة"), v: sumIn, c: IN },
+              { l: tx("مدفوعات متوقعة في الفترة"), v: sumOut, c: OUT },
+              { l: tx("الصافي"), v: sumIn - sumOut, c: sumIn - sumOut < 0 ? OUT : PRIMARY },
+              { l: tx("متأخرات من العملاء ({0})", [data?.totals.overdueInCount ?? 0]), v: data?.totals.overdueIn ?? 0, c: '#d48806' },
+              { l: tx("متأخرات للموردين ({0})", [data?.totals.overdueOutCount ?? 0]), v: data?.totals.overdueOut ?? 0, c: OUT },
             ].map(k => (
               <Col key={k.l} xs={12} md={8} style={{ flex: '1 1 160px' }}>
                 <Card size="small" style={{ borderRadius: 12 }}><div style={{ fontSize: 16, fontWeight: 800, color: k.c }}>{money(k.v)}</div><div style={{ fontSize: 11, color: '#777' }}>{k.l}</div></Card>
@@ -391,18 +392,18 @@ export default function CashflowCalendar() {
                           <div style={{ fontSize: 11, lineHeight: 1.5 }}>
                             {v.in > 0 && <div style={{ color: IN }}>▼ {short(v.in)}</div>}
                             {v.out > 0 && <div style={{ color: OUT }}>▲ {short(v.out)}</div>}
-                            {v.late && <Badge status="error" text={<span style={{ fontSize: 10 }}>متأخر</span>} />}
+                            {v.late && <Badge status="error" text={<span style={{ fontSize: 10 }}>{tx("متأخر")}</span>} />}
                           </div>
                         );
                       }} />
                   </Card>
-                  <Card size="small" style={{ borderRadius: 12, marginBottom: 12 }} title={`بنود ${date.format('YYYY-MM')} (${inRange.length})`}>
+                  <Card size="small" style={{ borderRadius: 12, marginBottom: 12 }} title={tx("بنود {0} ({1})", [date.format('YYYY-MM'), inRange.length])}>
                     <ItemsTable items={inRange} onOpen={openItem} />
                   </Card>
                 </>
               )}
               {view === 'week' && (
-                <Card size="small" style={{ borderRadius: 12, marginBottom: 12 }} title={`الأسبوع ${from.format('YYYY-MM-DD')} → ${to.format('YYYY-MM-DD')}`}>
+                <Card size="small" style={{ borderRadius: 12, marginBottom: 12 }} title={tx("الأسبوع {0} → {1}", [from.format('YYYY-MM-DD'), to.format('YYYY-MM-DD')])}>
                   {Array.from({ length: 7 }, (_, n) => from.add(n, 'day')).map(d => {
                     const list = inRange.filter(i => dayjs(i.date).isSame(d, 'day'));
                     const v = byDay.get(d.format('YYYY-MM-DD'));
@@ -412,7 +413,7 @@ export default function CashflowCalendar() {
                           <a onClick={() => { setDate(d); setView('day'); }}>{d.format('dddd YYYY-MM-DD')}</a>
                           {v && <span style={{ fontSize: 12, marginInlineStart: 8 }}><span style={{ color: IN }}>▼ {money(v.in)}</span> · <span style={{ color: OUT }}>▲ {money(v.out)}</span></span>}
                         </Divider>
-                        {list.length > 0 ? <ItemsTable items={list} onOpen={openItem} compact /> : <Text type="secondary" style={{ fontSize: 12 }}>لا شيء</Text>}
+                        {list.length > 0 ? <ItemsTable items={list} onOpen={openItem} compact /> : <Text type="secondary" style={{ fontSize: 12 }}>{tx("لا شيء")}</Text>}
                       </div>
                     );
                   })}
@@ -426,15 +427,15 @@ export default function CashflowCalendar() {
             </Col>
             <Col xs={24} xl={7}>
               <Card size="small" style={{ borderRadius: 12, marginBottom: 12 }}
-                title={<span><BellOutlined style={{ color: GOLD }} /> التذكيرات</span>}
-                extra={<Segmented size="small" value={remDays} onChange={v => setRemDays(v as 7 | 30)} options={[{ value: 7, label: '7 أيام' }, { value: 30, label: '30 يوم' }]} />}>
-                {reminders.length === 0 ? <Empty description="لا توجد مواعيد قريبة" image={Empty.PRESENTED_IMAGE_SIMPLE} /> : <SideList items={reminders.slice(0, 40)} onOpen={openItem} />}
+                title={<span><BellOutlined style={{ color: GOLD }} /> {tx("التذكيرات")}</span>}
+                extra={<Segmented size="small" value={remDays} onChange={v => setRemDays(v as 7 | 30)} options={[{ value: 7, label: tx("7 أيام") }, { value: 30, label: tx("30 يوم") }]} />}>
+                {reminders.length === 0 ? <Empty description={tx("لا توجد مواعيد قريبة")} image={Empty.PRESENTED_IMAGE_SIMPLE} /> : <SideList items={reminders.slice(0, 40)} onOpen={openItem} />}
               </Card>
               <Card size="small" style={{ borderRadius: 12, marginBottom: 12, borderColor: overdue.length ? '#ffccc7' : undefined }}
-                title={<span><WarningOutlined style={{ color: OUT }} /> المتأخرات ({overdue.length})</span>}>
-                {overdue.length === 0 ? <Text type="secondary" style={{ fontSize: 12 }}>لا توجد متأخرات</Text> : <SideList items={overdue.slice(0, 40)} onOpen={openItem} late />}
+                title={<span><WarningOutlined style={{ color: OUT }} /> {tx("المتأخرات (")}{overdue.length})</span>}>
+                {overdue.length === 0 ? <Text type="secondary" style={{ fontSize: 12 }}>{tx("لا توجد متأخرات")}</Text> : <SideList items={overdue.slice(0, 40)} onOpen={openItem} late />}
               </Card>
-              <Card size="small" style={{ borderRadius: 12 }} title="حسب المصدر">
+              <Card size="small" style={{ borderRadius: 12 }} title={tx("حسب المصدر")}>
                 {(data?.bySource ?? []).length === 0 ? <Text type="secondary" style={{ fontSize: 12 }}>—</Text> : (data?.bySource ?? []).map(s => (
                   <div key={`${s.source}-${s.direction}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0' }}>
                     <span>{s.direction === 'in' ? '▼' : '▲'} {s.label} ({s.count})</span><b style={{ color: s.direction === 'in' ? IN : OUT }}>{money(s.amount)}</b>
@@ -451,17 +452,17 @@ export default function CashflowCalendar() {
       <Modal open={!!detail} title={detail ? `${detail.sourceLabel} — ${detail.reference}` : ''} footer={null} onCancel={() => setDetail(null)}>
         {detail && (
           <Descriptions column={1} bordered size="small">
-            <Descriptions.Item label="النوع">{detail.direction === 'in' ? 'قبض متوقع' : 'صرف متوقع'}</Descriptions.Item>
-            <Descriptions.Item label="التاريخ">{detail.date}</Descriptions.Item>
-            <Descriptions.Item label="الطرف">{detail.counterparty ?? '—'}</Descriptions.Item>
-            {detail.building && <Descriptions.Item label="المبنى">{detail.building}</Descriptions.Item>}
-            <Descriptions.Item label="المبلغ">{money(detail.amount)}</Descriptions.Item>
-            <Descriptions.Item label="المدفوع">{money(detail.paid)}</Descriptions.Item>
-            <Descriptions.Item label="المتبقي"><b>{money(detail.remaining)}</b></Descriptions.Item>
-            <Descriptions.Item label="الحالة"><Tag color={STATUS[detail.status]?.color}>{STATUS[detail.status]?.label ?? detail.status}</Tag></Descriptions.Item>
-            <Descriptions.Item label="الدقة"><Tag color={CONF[detail.confidence]?.color}>{CONF[detail.confidence]?.label}</Tag></Descriptions.Item>
-            {detail.note && <Descriptions.Item label="ملاحظة">{detail.note}</Descriptions.Item>}
-            <Descriptions.Item label="أين تجده">{LINK_HINT[detail.linkType] ?? '—'}</Descriptions.Item>
+            <Descriptions.Item label={tx("النوع")}>{detail.direction === 'in' ? tx("قبض متوقع") : tx("صرف متوقع")}</Descriptions.Item>
+            <Descriptions.Item label={tx("التاريخ")}>{detail.date}</Descriptions.Item>
+            <Descriptions.Item label={tx("الطرف")}>{detail.counterparty ?? '—'}</Descriptions.Item>
+            {detail.building && <Descriptions.Item label={tx("المبنى")}>{detail.building}</Descriptions.Item>}
+            <Descriptions.Item label={tx("المبلغ")}>{money(detail.amount)}</Descriptions.Item>
+            <Descriptions.Item label={tx("المدفوع")}>{money(detail.paid)}</Descriptions.Item>
+            <Descriptions.Item label={tx("المتبقي")}><b>{money(detail.remaining)}</b></Descriptions.Item>
+            <Descriptions.Item label={tx("الحالة")}><Tag color={STATUS[detail.status]?.color}>{STATUS[detail.status]?.label ?? detail.status}</Tag></Descriptions.Item>
+            <Descriptions.Item label={tx("الدقة")}><Tag color={CONF[detail.confidence]?.color}>{CONF[detail.confidence]?.label}</Tag></Descriptions.Item>
+            {detail.note && <Descriptions.Item label={tx("ملاحظة")}>{detail.note}</Descriptions.Item>}
+            <Descriptions.Item label={tx("أين تجده")}>{LINK_HINT[detail.linkType] ?? '—'}</Descriptions.Item>
           </Descriptions>
         )}
       </Modal>

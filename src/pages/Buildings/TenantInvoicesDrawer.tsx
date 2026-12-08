@@ -12,6 +12,7 @@ import {
 } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -58,10 +59,10 @@ export interface TenantInvoicesDrawerProps {
 
 /* ─── Static maps ────────────────────────────────────── */
 const STATUS_MAP: Record<string, { color: string; label: string; icon: React.ReactNode }> = {
-  paid:      { color: 'success', label: 'مدفوعة',  icon: <CheckCircleOutlined /> },
-  pending:   { color: 'warning', label: 'معلقة',   icon: <ClockCircleOutlined /> },
-  overdue:   { color: 'error',   label: 'متأخرة',  icon: <ExclamationCircleOutlined /> },
-  cancelled: { color: 'default', label: 'ملغاة',   icon: <ExclamationCircleOutlined /> },
+  paid:      { color: 'success', label: tx("مدفوعة"),  icon: <CheckCircleOutlined /> },
+  pending:   { color: 'warning', label: tx("معلقة"),   icon: <ClockCircleOutlined /> },
+  overdue:   { color: 'error',   label: tx("متأخرة"),  icon: <ExclamationCircleOutlined /> },
+  cancelled: { color: 'default', label: tx("ملغاة"),   icon: <ExclamationCircleOutlined /> },
 };
 
 const TYPE_MAP: Record<string, { color: string }> = {
@@ -73,31 +74,31 @@ const TYPE_MAP: Record<string, { color: string }> = {
 };
 
 const METHOD_MAP: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  cash:          { label: 'نقداً',         color: 'green',   icon: <MoneyCollectOutlined /> },
-  bank_transfer: { label: 'تحويل بنكي',   color: 'blue',    icon: <BankOutlined /> },
-  cheque:        { label: 'شيك',           color: 'purple',  icon: <FileTextOutlined /> },
-  online:        { label: 'دفع إلكتروني', color: 'cyan',    icon: <MobileOutlined /> },
-  card:          { label: 'بطاقة',         color: 'geekblue',icon: <CreditCardOutlined /> },
+  cash:          { label: tx("نقداً"),         color: 'green',   icon: <MoneyCollectOutlined /> },
+  bank_transfer: { label: tx("تحويل بنكي"),   color: 'blue',    icon: <BankOutlined /> },
+  cheque:        { label: tx("شيك"),           color: 'purple',  icon: <FileTextOutlined /> },
+  online:        { label: tx("دفع إلكتروني"), color: 'cyan',    icon: <MobileOutlined /> },
+  card:          { label: tx("بطاقة"),         color: 'geekblue',icon: <CreditCardOutlined /> },
 };
 
 /* ─── Demo data generators ───────────────────────────── */
 const generateDemoInvoices = (contractNo: string): TenantInvoice[] => [
-  { id: `${contractNo}-INV-004`, date: '2024-12-01', dueDate: '2024-12-15', amount: 3850, status: 'pending',  type: 'gas_consumption', typeLabel: 'استهلاك الغاز', period: 'ديسمبر 2024' },
-  { id: `${contractNo}-INV-003`, date: '2024-11-01', dueDate: '2024-11-15', amount: 3650, status: 'paid',     type: 'gas_consumption', typeLabel: 'استهلاك الغاز', period: 'نوفمبر 2024', paidDate: '2024-11-10' },
-  { id: `${contractNo}-INV-002`, date: '2024-10-01', dueDate: '2024-10-15', amount: 4100, status: 'paid',     type: 'gas_consumption', typeLabel: 'استهلاك الغاز', period: 'أكتوبر 2024', paidDate: '2024-10-08' },
-  { id: `${contractNo}-INV-001`, date: '2024-09-01', dueDate: '2024-09-15', amount: 3200, status: 'paid',     type: 'gas_consumption', typeLabel: 'استهلاك الغاز', period: 'سبتمبر 2024', paidDate: '2024-09-12' },
-  { id: `${contractNo}-MNT-001`, date: '2024-07-01', dueDate: '2024-07-10', amount: 800,  status: 'paid',     type: 'maintenance',      typeLabel: 'رسوم صيانة',     paidDate: '2024-07-09' },
-  { id: `${contractNo}-DEP-001`, date: '2024-01-01', dueDate: '2024-01-07', amount: 5000, status: 'paid',     type: 'deposit',          typeLabel: 'وديعة ضمان',      paidDate: '2024-01-05' },
-  { id: `${contractNo}-CON-001`, date: '2024-01-01', dueDate: '2024-01-07', amount: 500,  status: 'paid',     type: 'connection',       typeLabel: 'رسوم توصيل',      paidDate: '2024-01-05' },
+  { id: `${contractNo}-INV-004`, date: '2024-12-01', dueDate: '2024-12-15', amount: 3850, status: 'pending',  type: 'gas_consumption', typeLabel: tx("استهلاك الغاز"), period: tx("ديسمبر 2024") },
+  { id: `${contractNo}-INV-003`, date: '2024-11-01', dueDate: '2024-11-15', amount: 3650, status: 'paid',     type: 'gas_consumption', typeLabel: tx("استهلاك الغاز"), period: tx("نوفمبر 2024"), paidDate: '2024-11-10' },
+  { id: `${contractNo}-INV-002`, date: '2024-10-01', dueDate: '2024-10-15', amount: 4100, status: 'paid',     type: 'gas_consumption', typeLabel: tx("استهلاك الغاز"), period: tx("أكتوبر 2024"), paidDate: '2024-10-08' },
+  { id: `${contractNo}-INV-001`, date: '2024-09-01', dueDate: '2024-09-15', amount: 3200, status: 'paid',     type: 'gas_consumption', typeLabel: tx("استهلاك الغاز"), period: tx("سبتمبر 2024"), paidDate: '2024-09-12' },
+  { id: `${contractNo}-MNT-001`, date: '2024-07-01', dueDate: '2024-07-10', amount: 800,  status: 'paid',     type: 'maintenance',      typeLabel: tx("رسوم صيانة"),     paidDate: '2024-07-09' },
+  { id: `${contractNo}-DEP-001`, date: '2024-01-01', dueDate: '2024-01-07', amount: 5000, status: 'paid',     type: 'deposit',          typeLabel: tx("وديعة ضمان"),      paidDate: '2024-01-05' },
+  { id: `${contractNo}-CON-001`, date: '2024-01-01', dueDate: '2024-01-07', amount: 500,  status: 'paid',     type: 'connection',       typeLabel: tx("رسوم توصيل"),      paidDate: '2024-01-05' },
 ];
 
 const generateDemoPayments = (contractNo: string): PaymentRecord[] => [
-  { id: `PAY-006`, date: '2024-11-10', amount: 3650, method: 'bank_transfer', methodLabel: 'تحويل بنكي',   invoiceId: `${contractNo}-INV-003`, invoiceLabel: 'استهلاك الغاز - نوفمبر 2024', reference: 'TRF-20241110-884', receivedBy: 'النظام' },
-  { id: `PAY-005`, date: '2024-10-08', amount: 4100, method: 'online',        methodLabel: 'دفع إلكتروني', invoiceId: `${contractNo}-INV-002`, invoiceLabel: 'استهلاك الغاز - أكتوبر 2024', reference: 'ONL-20241008-221', receivedBy: 'النظام' },
-  { id: `PAY-004`, date: '2024-09-12', amount: 3200, method: 'cash',          methodLabel: 'نقداً',         invoiceId: `${contractNo}-INV-001`, invoiceLabel: 'استهلاك الغاز - سبتمبر 2024', receivedBy: 'أحمد المدير' },
-  { id: `PAY-003`, date: '2024-07-09', amount: 800,  method: 'card',          methodLabel: 'بطاقة',         invoiceId: `${contractNo}-MNT-001`, invoiceLabel: 'رسوم صيانة', reference: 'CARD-202407-112', receivedBy: 'سارة المحاسبة' },
-  { id: `PAY-002`, date: '2024-01-05', amount: 5000, method: 'cheque',        methodLabel: 'شيك',           invoiceId: `${contractNo}-DEP-001`, invoiceLabel: 'وديعة ضمان', reference: 'CHQ-000445', receivedBy: 'إدارة المبنى', notes: 'شيك مصرف أبوظبي الأول' },
-  { id: `PAY-001`, date: '2024-01-05', amount: 500,  method: 'cheque',        methodLabel: 'شيك',           invoiceId: `${contractNo}-CON-001`, invoiceLabel: 'رسوم توصيل', reference: 'CHQ-000446', receivedBy: 'إدارة المبنى' },
+  { id: `PAY-006`, date: '2024-11-10', amount: 3650, method: 'bank_transfer', methodLabel: tx("تحويل بنكي"),   invoiceId: `${contractNo}-INV-003`, invoiceLabel: tx("استهلاك الغاز - نوفمبر 2024"), reference: 'TRF-20241110-884', receivedBy: tx("النظام") },
+  { id: `PAY-005`, date: '2024-10-08', amount: 4100, method: 'online',        methodLabel: tx("دفع إلكتروني"), invoiceId: `${contractNo}-INV-002`, invoiceLabel: tx("استهلاك الغاز - أكتوبر 2024"), reference: 'ONL-20241008-221', receivedBy: tx("النظام") },
+  { id: `PAY-004`, date: '2024-09-12', amount: 3200, method: 'cash',          methodLabel: tx("نقداً"),         invoiceId: `${contractNo}-INV-001`, invoiceLabel: tx("استهلاك الغاز - سبتمبر 2024"), receivedBy: tx("أحمد المدير") },
+  { id: `PAY-003`, date: '2024-07-09', amount: 800,  method: 'card',          methodLabel: tx("بطاقة"),         invoiceId: `${contractNo}-MNT-001`, invoiceLabel: tx("رسوم صيانة"), reference: 'CARD-202407-112', receivedBy: tx("سارة المحاسبة") },
+  { id: `PAY-002`, date: '2024-01-05', amount: 5000, method: 'cheque',        methodLabel: tx("شيك"),           invoiceId: `${contractNo}-DEP-001`, invoiceLabel: tx("وديعة ضمان"), reference: 'CHQ-000445', receivedBy: tx("إدارة المبنى"), notes: tx("شيك مصرف أبوظبي الأول") },
+  { id: `PAY-001`, date: '2024-01-05', amount: 500,  method: 'cheque',        methodLabel: tx("شيك"),           invoiceId: `${contractNo}-CON-001`, invoiceLabel: tx("رسوم توصيل"), reference: 'CHQ-000446', receivedBy: tx("إدارة المبنى") },
 ];
 
 /* ─── Record Payment Modal ───────────────────────────── */
@@ -131,7 +132,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ open, tenantNam
         receivedBy: v.receivedBy,
         notes: v.notes,
       });
-      message.success('تم تسجيل الدفعة بنجاح');
+      message.success(tx("تم تسجيل الدفعة بنجاح"));
       form.resetFields();
       onClose();
     } catch { /* validation */ }
@@ -147,17 +148,17 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ open, tenantNam
             <DollarOutlined style={{ color: '#fff' }} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>تسجيل دفعة</div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>{tx("تسجيل دفعة")}</div>
             <div style={{ fontSize: 11, color: '#888' }}>{tenantName}</div>
           </div>
         </div>
       }
       footer={
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Button onClick={onClose}>إلغاء</Button>
+          <Button onClick={onClose}>{tx("إلغاء")}</Button>
           <Button type="primary" loading={loading} onClick={handleSave}
             icon={<CheckCircleOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }}>
-            تسجيل الدفعة
+            {tx("تسجيل الدفعة")}
           </Button>
         </div>
       }
@@ -167,13 +168,13 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ open, tenantNam
         initialValues={{ date: dayjs(), method: 'bank_transfer' }}>
         <Row gutter={16}>
           <Col span={24}>
-            <Form.Item name="invoiceId" label="الفاتورة" rules={[{ required: true, message: 'اختر الفاتورة' }]}>
-              <Select placeholder="اختر الفاتورة">
+            <Form.Item name="invoiceId" label={tx("الفاتورة")} rules={[{ required: true, message: tx("اختر الفاتورة") }]}>
+              <Select placeholder={tx("اختر الفاتورة")}>
                 {unpaid.map(inv => (
                   <Option key={inv.id} value={inv.id}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>{inv.typeLabel}{inv.period ? ` · ${inv.period}` : ''}</span>
-                      <Text strong style={{ color: PRIMARY }}>{inv.amount.toLocaleString()} د.إ</Text>
+                      <Text strong style={{ color: PRIMARY }}>{inv.amount.toLocaleString()} {tx("د.إ")}</Text>
                     </div>
                   </Option>
                 ))}
@@ -181,17 +182,17 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ open, tenantNam
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="amount" label="المبلغ المدفوع (د.إ)" rules={[{ required: true }]}>
-              <InputNumber min={0} style={{ width: '100%' }} placeholder="0.00" addonAfter="د.إ" />
+            <Form.Item name="amount" label={tx("المبلغ المدفوع (د.إ)")} rules={[{ required: true }]}>
+              <InputNumber min={0} style={{ width: '100%' }} placeholder="0.00" addonAfter={tx("د.إ")} />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="date" label="تاريخ الدفع" rules={[{ required: true }]}>
+            <Form.Item name="date" label={tx("تاريخ الدفع")} rules={[{ required: true }]}>
               <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="method" label="طريقة الدفع" rules={[{ required: true }]}>
+            <Form.Item name="method" label={tx("طريقة الدفع")} rules={[{ required: true }]}>
               <Select>
                 {Object.entries(METHOD_MAP).map(([k, v]) => (
                   <Option key={k} value={k}>{v.icon} {v.label}</Option>
@@ -200,18 +201,18 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ open, tenantNam
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="reference" label="رقم المرجع / الشيك">
+            <Form.Item name="reference" label={tx("رقم المرجع / الشيك")}>
               <Input placeholder="TRF-xxx / CHQ-xxx" />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="receivedBy" label="استلم بواسطة">
-              <Input placeholder="اسم المستلم" />
+            <Form.Item name="receivedBy" label={tx("استلم بواسطة")}>
+              <Input placeholder={tx("اسم المستلم")} />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="notes" label="ملاحظات">
-              <Input placeholder="ملاحظات اختيارية" />
+            <Form.Item name="notes" label={tx("ملاحظات")}>
+              <Input placeholder={tx("ملاحظات اختيارية")} />
             </Form.Item>
           </Col>
         </Row>
@@ -229,11 +230,11 @@ const NewInvoiceModal: React.FC<NewInvoiceModalProps> = ({ open, tenantName, con
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const typeOptions = [
-    { value: 'gas_consumption', label: 'استهلاك الغاز' },
-    { value: 'maintenance',     label: 'رسوم صيانة' },
-    { value: 'deposit',         label: 'وديعة ضمان' },
-    { value: 'connection',      label: 'رسوم توصيل' },
-    { value: 'other',           label: 'أخرى' },
+    { value: 'gas_consumption', label: tx("استهلاك الغاز") },
+    { value: 'maintenance',     label: tx("رسوم صيانة") },
+    { value: 'deposit',         label: tx("وديعة ضمان") },
+    { value: 'connection',      label: tx("رسوم توصيل") },
+    { value: 'other',           label: tx("أخرى") },
   ];
   const handleSave = async () => {
     try {
@@ -248,7 +249,7 @@ const NewInvoiceModal: React.FC<NewInvoiceModalProps> = ({ open, tenantName, con
         typeLabel: typeOptions.find(t => t.value === v.type)?.label ?? v.type,
         period: v.period, notes: v.notes,
       });
-      message.success('تم إصدار الفاتورة بنجاح');
+      message.success(tx("تم إصدار الفاتورة بنجاح"));
       form.resetFields(); onClose();
     } catch { /* validation */ }
     finally { setLoading(false); }
@@ -261,17 +262,17 @@ const NewInvoiceModal: React.FC<NewInvoiceModalProps> = ({ open, tenantName, con
             <FileTextOutlined style={{ color: '#fff' }} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>إصدار فاتورة جديدة</div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>{tx("إصدار فاتورة جديدة")}</div>
             <div style={{ fontSize: 11, color: '#888' }}>{tenantName}</div>
           </div>
         </div>
       }
       footer={
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Button onClick={onClose}>إلغاء</Button>
+          <Button onClick={onClose}>{tx("إلغاء")}</Button>
           <Button type="primary" loading={loading} onClick={handleSave}
             icon={<CheckCircleOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }}>
-            إصدار الفاتورة
+            {tx("إصدار الفاتورة")}
           </Button>
         </div>
       }
@@ -279,30 +280,30 @@ const NewInvoiceModal: React.FC<NewInvoiceModalProps> = ({ open, tenantName, con
       <Form form={form} layout="vertical" style={{ direction: 'rtl', marginTop: 16 }}>
         <Row gutter={16}>
           <Col span={12}>
-            <Form.Item name="type" label="نوع الفاتورة" rules={[{ required: true }]}>
-              <Select placeholder="اختر النوع">
+            <Form.Item name="type" label={tx("نوع الفاتورة")} rules={[{ required: true }]}>
+              <Select placeholder={tx("اختر النوع")}>
                 {typeOptions.map(t => <Option key={t.value} value={t.value}>{t.label}</Option>)}
               </Select>
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="amount" label="المبلغ (د.إ)" rules={[{ required: true }]}>
-              <InputNumber min={0} style={{ width: '100%' }} placeholder="0.00" addonAfter="د.إ" />
+            <Form.Item name="amount" label={tx("المبلغ (د.إ)")} rules={[{ required: true }]}>
+              <InputNumber min={0} style={{ width: '100%' }} placeholder="0.00" addonAfter={tx("د.إ")} />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="dueDate" label="تاريخ الاستحقاق" rules={[{ required: true }]}>
-              <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="اختر التاريخ" />
+            <Form.Item name="dueDate" label={tx("تاريخ الاستحقاق")} rules={[{ required: true }]}>
+              <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder={tx("اختر التاريخ")} />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="period" label="الفترة / الشهر">
-              <Input placeholder="مثال: يناير 2025" />
+            <Form.Item name="period" label={tx("الفترة / الشهر")}>
+              <Input placeholder={tx("مثال: يناير 2025")} />
             </Form.Item>
           </Col>
           <Col span={24}>
-            <Form.Item name="notes" label="ملاحظات">
-              <Input.TextArea rows={2} placeholder="ملاحظات اختيارية..." maxLength={200} showCount />
+            <Form.Item name="notes" label={tx("ملاحظات")}>
+              <Input.TextArea rows={2} placeholder={tx("ملاحظات اختيارية...")} maxLength={200} showCount />
             </Form.Item>
           </Col>
         </Row>
@@ -337,50 +338,21 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
   const handlePrint = (inv: TenantInvoice) => {
     const w = window.open('', '_blank');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${inv.id}</title>
-      <style>body{font-family:Arial,sans-serif;direction:rtl;padding:40px;color:#222;font-size:14px}
-      .header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1a5c2a;padding-bottom:16px;margin-bottom:24px}
-      .logo{font-size:22px;font-weight:700;color:#1a5c2a}
-      .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0}
-      .label{color:#888;font-size:13px}.value{font-weight:600}
-      .total{background:#f6ffed;border:1px solid #b7eb8f;border-radius:8px;padding:16px;margin:20px 0;text-align:center}
-      .footer{margin-top:40px;text-align:center;color:#aaa;font-size:11px}
-      .status-paid{color:#52c41a}.status-pending{color:#fa8c16}.status-overdue{color:#ff4d4f}
-      </style></head><body>
-      <div class="header"><div class="logo">🔥 ${buildingName ?? ''}</div>
-        <div><div style="font-size:12px;color:#888">رقم الفاتورة</div><div style="font-weight:700;font-size:16px">${inv.id}</div></div>
-      </div>
-      <h3 style="color:#1a5c2a;margin-bottom:16px">فاتورة ${inv.typeLabel}</h3>
-      <div class="row"><span class="label">المستأجر</span><span class="value">${tenant.name}</span></div>
-      <div class="row"><span class="label">الوحدة</span><span class="value">وحدة ${tenant.unit} · طابق ${tenant.floor}</span></div>
-      <div class="row"><span class="label">رقم العداد</span><span class="value">${tenant.meterNo ?? '—'}</span></div>
-      <div class="row"><span class="label">العقد</span><span class="value">${tenant.contractNo}</span></div>
-      ${inv.period ? `<div class="row"><span class="label">الفترة</span><span class="value">${inv.period}</span></div>` : ''}
-      <div class="row"><span class="label">تاريخ الإصدار</span><span class="value">${inv.date}</span></div>
-      <div class="row"><span class="label">تاريخ الاستحقاق</span><span class="value">${inv.dueDate}</span></div>
-      ${inv.paidDate ? `<div class="row"><span class="label">تاريخ الدفع</span><span class="value status-paid">${inv.paidDate}</span></div>` : ''}
-      <div class="total">
-        <div style="font-size:13px;color:#888;margin-bottom:4px">إجمالي المبلغ</div>
-        <div style="font-size:28px;font-weight:700;color:#1a5c2a">${inv.amount.toLocaleString()} د.إ</div>
-      </div>
-      <div class="row"><span class="label">الحالة</span><span class="value status-${inv.status}">${STATUS_MAP[inv.status]?.label}</span></div>
-      ${inv.notes ? `<div style="margin-top:12px;padding:12px;background:#fffbe6;border-radius:6px"><span style="color:#888;font-size:12px">ملاحظات: </span>${inv.notes}</div>` : ''}
-      <div class="footer">طُبع بتاريخ ${new Date().toLocaleDateString('ar-AE')} · ${buildingName ?? ''}</div>
-      </body></html>`);
+    w.document.write(tx("<!DOCTYPE html><html dir=\"rtl\"><head><meta charset=\"utf-8\"><title>فاتورة {0}</title>\n      <style>body{font-family:Arial,sans-serif;direction:rtl;padding:40px;color:#222;font-size:14px}\n      .header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1a5c2a;padding-bottom:16px;margin-bottom:24px}\n      .logo{font-size:22px;font-weight:700;color:#1a5c2a}\n      .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0}\n      .label{color:#888;font-size:13px}.value{font-weight:600}\n      .total{background:#f6ffed;border:1px solid #b7eb8f;border-radius:8px;padding:16px;margin:20px 0;text-align:center}\n      .footer{margin-top:40px;text-align:center;color:#aaa;font-size:11px}\n      .status-paid{color:#52c41a}.status-pending{color:#fa8c16}.status-overdue{color:#ff4d4f}\n      </style></head><body>\n      <div class=\"header\"><div class=\"logo\">🔥 {1}</div>\n        <div><div style=\"font-size:12px;color:#888\">رقم الفاتورة</div><div style=\"font-weight:700;font-size:16px\">{2}</div></div>\n      </div>\n      <h3 style=\"color:#1a5c2a;margin-bottom:16px\">فاتورة {3}</h3>\n      <div class=\"row\"><span class=\"label\">المستأجر</span><span class=\"value\">{4}</span></div>\n      <div class=\"row\"><span class=\"label\">الوحدة</span><span class=\"value\">وحدة {5} · طابق {6}</span></div>\n      <div class=\"row\"><span class=\"label\">رقم العداد</span><span class=\"value\">{7}</span></div>\n      <div class=\"row\"><span class=\"label\">العقد</span><span class=\"value\">{8}</span></div>\n      {9}\n      <div class=\"row\"><span class=\"label\">تاريخ الإصدار</span><span class=\"value\">{10}</span></div>\n      <div class=\"row\"><span class=\"label\">تاريخ الاستحقاق</span><span class=\"value\">{11}</span></div>\n      {12}\n      <div class=\"total\">\n        <div style=\"font-size:13px;color:#888;margin-bottom:4px\">إجمالي المبلغ</div>\n        <div style=\"font-size:28px;font-weight:700;color:#1a5c2a\">{13} د.إ</div>\n      </div>\n      <div class=\"row\"><span class=\"label\">الحالة</span><span class=\"value status-{14}\">{15}</span></div>\n      {16}\n      <div class=\"footer\">طُبع بتاريخ {17} · {18}</div>\n      </body></html>", [inv.id, buildingName ?? '', inv.id, inv.typeLabel, tenant.name, tenant.unit, tenant.floor, tenant.meterNo ?? '—', tenant.contractNo, inv.period ? tx("<div class=\"row\"><span class=\"label\">الفترة</span><span class=\"value\">{0}</span></div>", [inv.period]) : '', inv.date, inv.dueDate, inv.paidDate ? tx("<div class=\"row\"><span class=\"label\">تاريخ الدفع</span><span class=\"value status-paid\">{0}</span></div>", [inv.paidDate]) : '', inv.amount.toLocaleString(), inv.status, STATUS_MAP[inv.status]?.label, inv.notes ? tx("<div style=\"margin-top:12px;padding:12px;background:#fffbe6;border-radius:6px\"><span style=\"color:#888;font-size:12px\">ملاحظات: </span>{0}</div>", [inv.notes]) : '', new Date().toLocaleDateString('ar-AE'), buildingName ?? '']));
     w.document.close();
     setTimeout(() => w.print(), 400);
   };
 
   /* ── Invoices tab ── */
   const invoiceColumns = [
-    { title: 'رقم الفاتورة', dataIndex: 'id', render: (v: string) => <Text style={{ fontFamily: 'monospace', fontSize: 11, color: PRIMARY }}>{v}</Text> },
-    { title: 'النوع', dataIndex: 'type', render: (v: string, r: TenantInvoice) => <Tag color={TYPE_MAP[v]?.color} style={{ fontSize: 11 }}>{r.typeLabel}</Tag> },
-    { title: 'الفترة', dataIndex: 'period', render: (v?: string) => <Text style={{ fontSize: 12 }}>{v ?? '—'}</Text> },
-    { title: 'المبلغ', dataIndex: 'amount', render: (v: number) => <Text strong style={{ color: PRIMARY }}>{v.toLocaleString()} <small>د.إ</small></Text> },
-    { title: 'الاستحقاق', dataIndex: 'dueDate', render: (v: string) => <Text style={{ fontSize: 12 }}>{v}</Text> },
-    { title: 'الحالة', dataIndex: 'status', render: (v: string) => <Tag color={STATUS_MAP[v]?.color} icon={STATUS_MAP[v]?.icon} style={{ fontSize: 11 }}>{STATUS_MAP[v]?.label}</Tag> },
+    { title: tx("رقم الفاتورة"), dataIndex: 'id', render: (v: string) => <Text style={{ fontFamily: 'monospace', fontSize: 11, color: PRIMARY }}>{v}</Text> },
+    { title: tx("النوع"), dataIndex: 'type', render: (v: string, r: TenantInvoice) => <Tag color={TYPE_MAP[v]?.color} style={{ fontSize: 11 }}>{r.typeLabel}</Tag> },
+    { title: tx("الفترة"), dataIndex: 'period', render: (v?: string) => <Text style={{ fontSize: 12 }}>{v ?? '—'}</Text> },
+    { title: tx("المبلغ"), dataIndex: 'amount', render: (v: number) => <Text strong style={{ color: PRIMARY }}>{v.toLocaleString()} <small>{tx("د.إ")}</small></Text> },
+    { title: tx("الاستحقاق"), dataIndex: 'dueDate', render: (v: string) => <Text style={{ fontSize: 12 }}>{v}</Text> },
+    { title: tx("الحالة"), dataIndex: 'status', render: (v: string) => <Tag color={STATUS_MAP[v]?.color} icon={STATUS_MAP[v]?.icon} style={{ fontSize: 11 }}>{STATUS_MAP[v]?.label}</Tag> },
     { title: '', key: 'actions', width: 50, render: (_: unknown, r: TenantInvoice) => (
-      <Tooltip title="طباعة"><Button size="small" type="text" icon={<PrinterOutlined />} onClick={() => handlePrint(r)} /></Tooltip>
+      <Tooltip title={tx("طباعة")}><Button size="small" type="text" icon={<PrinterOutlined />} onClick={() => handlePrint(r)} /></Tooltip>
     )},
   ];
 
@@ -396,15 +368,15 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
       {/* Summary by method */}
       <div style={{ marginBottom: 20 }}>
         <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 10 }}>
-          <WalletOutlined style={{ marginInlineEnd: 6 }} />ملخص طرق الدفع
+          <WalletOutlined style={{ marginInlineEnd: 6 }} />{tx("ملخص طرق الدفع")}
         </Text>
         <Row gutter={10}>
           {paymentMethodTotals.map(m => (
             <Col span={Math.floor(24 / Math.min(paymentMethodTotals.length, 4))} key={m.method}>
               <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 8, padding: '10px 12px', textAlign: 'center' }}>
                 <div style={{ fontSize: 18, color: '#595959', marginBottom: 4 }}>{m.icon}</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY }}>{m.total.toLocaleString()} <small style={{ fontWeight: 400 }}>د.إ</small></div>
-                <div style={{ fontSize: 11, color: '#888' }}>{m.label} · {m.count} دفعة</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY }}>{m.total.toLocaleString()} <small style={{ fontWeight: 400 }}>{tx("د.إ")}</small></div>
+                <div style={{ fontSize: 11, color: '#888' }}>{m.label} · {m.count} {tx("دفعة")}</div>
               </div>
             </Col>
           ))}
@@ -415,7 +387,7 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
 
       {/* Timeline */}
       <Text strong style={{ fontSize: 12, color: '#888', display: 'block', marginBottom: 14 }}>
-        <HistoryOutlined style={{ marginInlineEnd: 6 }} />سجل المدفوعات
+        <HistoryOutlined style={{ marginInlineEnd: 6 }} />{tx("سجل المدفوعات")}
       </Text>
       <Timeline
         style={{ direction: 'rtl' }}
@@ -426,7 +398,7 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
             <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 10, padding: '12px 14px', marginBottom: 4 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <Text strong style={{ fontSize: 13 }}>{p.amount.toLocaleString()} <small style={{ fontWeight: 400, color: '#888' }}>د.إ</small></Text>
+                  <Text strong style={{ fontSize: 13 }}>{p.amount.toLocaleString()} <small style={{ fontWeight: 400, color: '#888' }}>{tx("د.إ")}</small></Text>
                   <Tag color={METHOD_MAP[p.method]?.color} style={{ marginInlineStart: 8, fontSize: 11 }}>{p.methodLabel}</Tag>
                 </div>
                 <Text style={{ fontSize: 11, color: '#aaa' }}>{p.date}</Text>
@@ -437,12 +409,12 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
               </div>
               {p.reference && (
                 <div style={{ marginTop: 4, fontSize: 11, color: '#888' }}>
-                  مرجع: <Text style={{ fontFamily: 'monospace', fontSize: 11 }}>{p.reference}</Text>
+                  {tx("مرجع:")} <Text style={{ fontFamily: 'monospace', fontSize: 11 }}>{p.reference}</Text>
                 </div>
               )}
               {p.receivedBy && (
                 <div style={{ marginTop: 2, fontSize: 11, color: '#888' }}>
-                  <UserOutlined style={{ marginInlineEnd: 4 }} />استلم: {p.receivedBy}
+                  <UserOutlined style={{ marginInlineEnd: 4 }} />{tx("استلم:")} {p.receivedBy}
                 </div>
               )}
               {p.notes && <div style={{ marginTop: 4, fontSize: 11, color: '#fa8c16' }}>{p.notes}</div>}
@@ -470,18 +442,18 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{tenant.name}</div>
                 <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2 }}>
                   <UserOutlined style={{ marginInlineEnd: 4 }} />
-                  وحدة {tenant.unit} · طابق {tenant.floor} · {tenant.contractNo}
+                  {tx("وحدة")} {tenant.unit} {tx("· طابق")} {tenant.floor} · {tenant.contractNo}
                 </div>
               </div>
             </div>
             <Space>
               <Button icon={<DollarOutlined />} onClick={() => setRecordPaymentOpen(true)}
                 style={{ background: 'rgba(255,255,255,0.15)', borderColor: 'rgba(255,255,255,0.3)', color: '#fff' }}>
-                تسجيل دفعة
+                {tx("تسجيل دفعة")}
               </Button>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewInvoiceOpen(true)}
                 style={{ background: GOLD, borderColor: GOLD, color: '#fff', fontWeight: 600 }}>
-                فاتورة جديدة
+                {tx("فاتورة جديدة")}
               </Button>
             </Space>
           </div>
@@ -489,10 +461,10 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
           {/* KPIs */}
           <Row gutter={12} style={{ marginTop: 16 }}>
             {[
-              { label: 'إجمالي المدفوع', value: `${totalPaid.toLocaleString()} د.إ`, color: '#95f985' },
-              { label: 'المستحق', value: `${totalPending.toLocaleString()} د.إ`, color: overdueCount > 0 ? '#ffccc7' : '#ffe58f' },
-              { label: 'إجمالي الدفعات', value: `${totalPayments.toLocaleString()} د.إ`, color: '#91caff' },
-              { label: 'رصيد الغاز', value: `${tenant.gasBalance ?? 0} م³`, color: '#d3f261' },
+              { label: tx("إجمالي المدفوع"), value: tx("{0} د.إ", [totalPaid.toLocaleString()]), color: '#95f985' },
+              { label: tx("المستحق"), value: tx("{0} د.إ", [totalPending.toLocaleString()]), color: overdueCount > 0 ? '#ffccc7' : '#ffe58f' },
+              { label: tx("إجمالي الدفعات"), value: tx("{0} د.إ", [totalPayments.toLocaleString()]), color: '#91caff' },
+              { label: tx("رصيد الغاز"), value: tx("{0} م³", [tenant.gasBalance ?? 0]), color: '#d3f261' },
             ].map(k => (
               <Col span={6} key={k.label}>
                 <div style={{ background: 'rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 12px', textAlign: 'center' }}>
@@ -510,7 +482,7 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
             <div style={{ background: '#fff1f0', border: '1px solid #ffccc7', borderRadius: 8, padding: '10px 14px', margin: '16px 0 0', display: 'flex', alignItems: 'center', gap: 8 }}>
               <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />
               <Text style={{ color: '#ff4d4f', fontSize: 13 }}>
-                يوجد <Text strong style={{ color: '#ff4d4f' }}>{overdueCount}</Text> فاتورة متأخرة السداد
+                {tx("يوجد")} <Text strong style={{ color: '#ff4d4f' }}>{overdueCount}</Text> {tx("فاتورة متأخرة السداد")}
               </Text>
             </div>
           )}
@@ -522,7 +494,7 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
             items={[
               {
                 key: 'invoices',
-                label: <span><CreditCardOutlined /> الفواتير <Tag style={{ marginInlineStart: 4 }}>{invoices.length}</Tag></span>,
+                label: <span><CreditCardOutlined /> {tx("الفواتير")} <Tag style={{ marginInlineStart: 4 }}>{invoices.length}</Tag></span>,
                 children: (
                   <Table dataSource={invoices} columns={invoiceColumns} rowKey="id"
                     size="small" pagination={false} style={{ direction: 'rtl' }}
@@ -531,7 +503,7 @@ const TenantInvoicesDrawer: React.FC<TenantInvoicesDrawerProps> = ({ open, onClo
               },
               {
                 key: 'payments',
-                label: <span><HistoryOutlined /> سجل المدفوعات <Tag style={{ marginInlineStart: 4 }}>{payments.length}</Tag></span>,
+                label: <span><HistoryOutlined /> {tx("سجل المدفوعات")} <Tag style={{ marginInlineStart: 4 }}>{payments.length}</Tag></span>,
                 children: paymentsContent,
               },
             ]}

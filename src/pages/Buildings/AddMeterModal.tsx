@@ -13,6 +13,7 @@ import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import arEG from 'antd/locale/ar_EG';
 import { ConfigProvider } from 'antd';
+import { tx } from '../../utils/tx';
 
 const arLocaleShortDays = {
   ...arEG,
@@ -20,7 +21,7 @@ const arLocaleShortDays = {
     ...(arEG.DatePicker as object),
     lang: {
       ...((arEG.DatePicker as any)?.lang ?? {}),
-      shortWeekDays: ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'],
+      shortWeekDays: [tx("أحد"), tx("إثن"), tx("ثلا"), tx("أرب"), tx("خمي"), tx("جمع"), tx("سبت")],
     },
   },
 } as typeof arEG;
@@ -66,9 +67,9 @@ interface AddMeterModalProps {
 
 /* ─── Static data ────────────────────────────────────────────── */
 const meterTypes = [
-  { value: 'smart',    label: 'ذكي (Smart)',    color: 'blue' },
-  { value: 'standard', label: 'عادي',           color: 'default' },
-  { value: 'prepaid',  label: 'مسبق الدفع',    color: 'gold' },
+  { value: 'smart',    label: tx("ذكي (Smart)"),    color: 'blue' },
+  { value: 'standard', label: tx("عادي"),           color: 'default' },
+  { value: 'prepaid',  label: tx("مسبق الدفع"),    color: 'gold' },
 ];
 
 const brands = [
@@ -78,10 +79,10 @@ const brands = [
 
 /* ─── Step labels ────────────────────────────────────────────── */
 const STEPS = [
-  { title: 'الوحدة',     description: 'اختر الوحدة المستهدفة' },
-  { title: 'العداد',     description: 'بيانات العداد الجديد' },
-  { title: 'التركيب',   description: 'موقع التركيب والمعايرة' },
-  { title: 'مراجعة',    description: 'تأكيد وحفظ' },
+  { title: tx("الوحدة"),     description: tx("اختر الوحدة المستهدفة") },
+  { title: tx("العداد"),     description: tx("بيانات العداد الجديد") },
+  { title: tx("التركيب"),   description: tx("موقع التركيب والمعايرة") },
+  { title: tx("مراجعة"),    description: tx("تأكيد وحفظ") },
 ];
 
 /* ─── Component ──────────────────────────────────────────────── */
@@ -144,10 +145,10 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
         calibrationDate: (values.calibrationDate as Dayjs).format('YYYY-MM-DD'),
         linkTenant,
       });
-      message.success('تم إضافة العداد وربطه بالوحدة بنجاح');
+      message.success(tx("تم إضافة العداد وربطه بالوحدة بنجاح"));
       handleClose();
     } catch {
-      message.error('يرجى مراجعة البيانات المطلوبة');
+      message.error(tx("يرجى مراجعة البيانات المطلوبة"));
     } finally {
       setLoading(false);
     }
@@ -176,22 +177,22 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
           message={
             <span>
               {unitsWithMeter > 0 && (
-                <><Text strong>{unitsWithMeter}</Text> وحدة لديها عداد غاز نشط بالفعل وتم استبعادها · </>
+                <><Text strong>{unitsWithMeter}</Text> {tx("وحدة لديها عداد غاز نشط بالفعل وتم استبعادها ·")} </>
               )}
-              <Text strong style={{ color: PRIMARY }}>{unitsWithoutMeter}</Text> وحدة متاحة للتعيين
+              <Text strong style={{ color: PRIMARY }}>{unitsWithoutMeter}</Text> {tx("وحدة متاحة للتعيين")}
             </span>
           }
         />
       )}
       <Form.Item
         name="unit"
-        label="الوحدة"
-        rules={[{ required: true, message: 'يرجى اختيار الوحدة' }]}
+        label={tx("الوحدة")}
+        rules={[{ required: true, message: tx("يرجى اختيار الوحدة") }]}
       >
         <Select
           showSearch
           size="large"
-          placeholder="ابحث أو اختر الوحدة..."
+          placeholder={tx("ابحث أو اختر الوحدة...")}
           onChange={handleUnitChange}
           optionFilterProp="children"
           style={{ width: '100%' }}
@@ -200,13 +201,13 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
             <Option key={u.no} value={u.no}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>
-                  <Text strong style={{ color: PRIMARY }}>وحدة {u.no}</Text>
+                  <Text strong style={{ color: PRIMARY }}>{tx("وحدة")} {u.no}</Text>
                   <Text type="secondary" style={{ marginInlineStart: 8, fontSize: 12 }}>
-                    طابق {u.floor} · {u.typeLabel}
+                    {tx("طابق")} {u.floor} · {u.typeLabel}
                   </Text>
                 </span>
                 <Tag color="success" style={{ margin: 0 }}>
-                  {u.tenant ? u.tenant : 'شاغرة'}
+                  {u.tenant ? u.tenant : tx("شاغرة")}
                 </Tag>
               </div>
             </Option>
@@ -223,9 +224,9 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
             <Col span={12}>
               <div style={{ marginBottom: 8 }}>
                 <HomeOutlined style={{ color: PRIMARY, marginInlineEnd: 6 }} />
-                <Text strong>وحدة {selectedUnit.no}</Text>
+                <Text strong>{tx("وحدة")} {selectedUnit.no}</Text>
                 <Text type="secondary" style={{ marginInlineStart: 8 }}>
-                  طابق {selectedUnit.floor} · {selectedUnit.typeLabel}
+                  {tx("طابق")} {selectedUnit.floor} · {selectedUnit.typeLabel}
                 </Text>
               </div>
             </Col>
@@ -234,12 +235,12 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
                 <div>
                   <UserOutlined style={{ color: GOLD, marginInlineEnd: 6 }} />
                   <Text>{selectedUnit.tenant}</Text>
-                  <Tag color="success" style={{ marginInlineStart: 8 }}>مستأجر نشط</Tag>
+                  <Tag color="success" style={{ marginInlineStart: 8 }}>{tx("مستأجر نشط")}</Tag>
                 </div>
               ) : (
                 <div>
                   <UserOutlined style={{ color: '#ccc', marginInlineEnd: 6 }} />
-                  <Text type="secondary">لا يوجد مستأجر حالياً</Text>
+                  <Text type="secondary">{tx("لا يوجد مستأجر حالياً")}</Text>
                 </div>
               )}
             </Col>
@@ -253,7 +254,7 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
                 style={{ background: linkTenant ? PRIMARY : undefined }}
               />
               <Text style={{ fontSize: 13 }}>
-                ربط العداد بالمستأجر الحالي <Text strong>({selectedUnit.tenant})</Text> تلقائياً
+                {tx("ربط العداد بالمستأجر الحالي")} <Text strong>({selectedUnit.tenant})</Text> {tx("تلقائياً")}
               </Text>
             </div>
           )}
@@ -266,7 +267,7 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
   const stepMeter = (
     <Row gutter={[16, 0]}>
       <Col span={12}>
-        <Form.Item name="id" label="رقم العداد (ID)" rules={[{ required: true }]}>
+        <Form.Item name="id" label={tx("رقم العداد (ID)")} rules={[{ required: true }]}>
           <Input
             size="large"
             prefix={<DashboardOutlined style={{ color: PRIMARY }} />}
@@ -276,7 +277,7 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
         </Form.Item>
       </Col>
       <Col span={12}>
-        <Form.Item name="serial" label="الرقم التسلسلي" rules={[{ required: true, message: 'مطلوب' }]}>
+        <Form.Item name="serial" label={tx("الرقم التسلسلي")} rules={[{ required: true, message: tx("مطلوب") }]}>
           <Input
             size="large"
             prefix={<BarcodeOutlined style={{ color: '#aaa' }} />}
@@ -286,7 +287,7 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
       </Col>
 
       <Col span={12}>
-        <Form.Item name="type" label="نوع العداد" rules={[{ required: true }]}>
+        <Form.Item name="type" label={tx("نوع العداد")} rules={[{ required: true }]}>
           <Select size="large" onChange={v => setMeterType(v)}>
             {meterTypes.map(t => (
               <Option key={t.value} value={t.value}>
@@ -297,7 +298,7 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
         </Form.Item>
       </Col>
       <Col span={12}>
-        <Form.Item name="brand" label="الماركة / المصنع" rules={[{ required: true, message: 'مطلوب' }]}>
+        <Form.Item name="brand" label={tx("الماركة / المصنع")} rules={[{ required: true, message: tx("مطلوب") }]}>
           <Select size="large" showSearch>
             {brands.map(b => <Option key={b} value={b}>{b}</Option>)}
           </Select>
@@ -308,8 +309,8 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
         <Col span={24}>
           <Form.Item name="simCard" label={
             <span>
-              رقم SIM / IMEI
-              <Tooltip title="مطلوب للعدادات الذكية التي ترسل بيانات عن بُعد">
+              {tx("رقم SIM / IMEI")}
+              <Tooltip title={tx("مطلوب للعدادات الذكية التي ترسل بيانات عن بُعد")}>
                 <InfoCircleOutlined style={{ marginInlineStart: 6, color: '#aaa' }} />
               </Tooltip>
             </span>
@@ -328,36 +329,36 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
   const stepInstall = (
     <Row gutter={[16, 0]}>
       <Col span={12}>
-        <Form.Item name="installDate" label="تاريخ التركيب" rules={[{ required: true, message: 'مطلوب' }]}>
+        <Form.Item name="installDate" label={tx("تاريخ التركيب")} rules={[{ required: true, message: tx("مطلوب") }]}>
           <DatePicker
             size="large"
             style={{ width: '100%' }}
             format="DD/MM/YYYY"
             prefix={<CalendarOutlined />}
-            placeholder="اختر التاريخ"
+            placeholder={tx("اختر التاريخ")}
           />
         </Form.Item>
       </Col>
       <Col span={12}>
-        <Form.Item name="calibrationDate" label="تاريخ المعايرة القادمة" rules={[{ required: true, message: 'مطلوب' }]}>
+        <Form.Item name="calibrationDate" label={tx("تاريخ المعايرة القادمة")} rules={[{ required: true, message: tx("مطلوب") }]}>
           <DatePicker
             size="large"
             style={{ width: '100%' }}
             format="DD/MM/YYYY"
-            placeholder="اختر التاريخ"
+            placeholder={tx("اختر التاريخ")}
             disabledDate={d => d && d.isBefore(dayjs())}
           />
         </Form.Item>
       </Col>
 
       <Col span={12}>
-        <Form.Item name="initialReading" label="القراءة الأولية (م³)" rules={[{ required: true }]}>
+        <Form.Item name="initialReading" label={tx("القراءة الأولية (م³)")} rules={[{ required: true }]}>
           <InputNumber
             size="large"
             min={0}
             style={{ width: '100%' }}
             placeholder="0"
-            addonAfter="م³"
+            addonAfter={tx("م³")}
           />
         </Form.Item>
       </Col>
@@ -366,8 +367,8 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
           name="meterPhoto"
           label={
             <span>
-              صورة العداد الجديد
-              <Tooltip title="التقط صورة واضحة للعداد تظهر الرقم التسلسلي والشاشة">
+              {tx("صورة العداد الجديد")}
+              <Tooltip title={tx("التقط صورة واضحة للعداد تظهر الرقم التسلسلي والشاشة")}>
                 <InfoCircleOutlined style={{ marginInlineStart: 6, color: '#aaa' }} />
               </Tooltip>
             </span>
@@ -381,17 +382,17 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
           >
             <div style={{ padding: '4px 0' }}>
               <CameraOutlined style={{ fontSize: 22, color: PRIMARY }} />
-              <div style={{ marginTop: 6, fontSize: 12, color: '#666' }}>التقط أو ارفع صورة</div>
+              <div style={{ marginTop: 6, fontSize: 12, color: '#666' }}>{tx("التقط أو ارفع صورة")}</div>
             </div>
           </Upload>
         </Form.Item>
       </Col>
 
       <Col span={24}>
-        <Form.Item name="notes" label="ملاحظات التركيب">
+        <Form.Item name="notes" label={tx("ملاحظات التركيب")}>
           <Input.TextArea
             rows={2}
-            placeholder="ملاحظات عن حالة التركيب، المواد المستخدمة..."
+            placeholder={tx("ملاحظات عن حالة التركيب، المواد المستخدمة...")}
             maxLength={300}
             showCount
           />
@@ -414,41 +415,41 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
       <Alert
         type="info"
         showIcon
-        message="راجع البيانات قبل الحفظ"
-        description="بمجرد الحفظ سيتم ربط العداد بالوحدة المحددة وإضافته لقائمة عدادات المبنى."
+        message={tx("راجع البيانات قبل الحفظ")}
+        description={tx("بمجرد الحفظ سيتم ربط العداد بالوحدة المحددة وإضافته لقائمة عدادات المبنى.")}
         style={{ marginBottom: 16, borderRadius: 8 }}
       />
       <Row gutter={[16, 0]}>
         <Col span={12}>
           <Text strong style={{ fontSize: 12, color: PRIMARY, display: 'block', marginBottom: 6 }}>
-            <HomeOutlined style={{ marginInlineEnd: 4 }} />الوحدة المستهدفة
+            <HomeOutlined style={{ marginInlineEnd: 4 }} />{tx("الوحدة المستهدفة")}
           </Text>
-          <ReviewRow label="رقم الوحدة"   value={<Text style={{ color: PRIMARY }}>{vals.unit}</Text>} />
-          <ReviewRow label="الطابق"       value={selectedUnit?.floor} />
-          <ReviewRow label="النوع"        value={selectedUnit?.typeLabel} />
-          <ReviewRow label="المستأجر"     value={
+          <ReviewRow label={tx("رقم الوحدة")}   value={<Text style={{ color: PRIMARY }}>{vals.unit}</Text>} />
+          <ReviewRow label={tx("الطابق")}       value={selectedUnit?.floor} />
+          <ReviewRow label={tx("النوع")}        value={selectedUnit?.typeLabel} />
+          <ReviewRow label={tx("المستأجر")}     value={
             selectedUnit?.tenant
-              ? <><Text>{selectedUnit.tenant}</Text>{linkTenant && <Tag color="success" style={{ marginInlineStart: 4 }}>سيُربط</Tag>}</>
+              ? <><Text>{selectedUnit.tenant}</Text>{linkTenant && <Tag color="success" style={{ marginInlineStart: 4 }}>{tx("سيُربط")}</Tag>}</>
               : <Text type="secondary">—</Text>
           } />
         </Col>
         <Col span={12}>
           <Text strong style={{ fontSize: 12, color: PRIMARY, display: 'block', marginBottom: 6 }}>
-            <DashboardOutlined style={{ marginInlineEnd: 4 }} />بيانات العداد
+            <DashboardOutlined style={{ marginInlineEnd: 4 }} />{tx("بيانات العداد")}
           </Text>
-          <ReviewRow label="رقم العداد"     value={<Text style={{ fontFamily: 'monospace', color: PRIMARY }}>{vals.id}</Text>} />
-          <ReviewRow label="الرقم التسلسلي" value={<Text style={{ fontFamily: 'monospace', fontSize: 11 }}>{vals.serial}</Text>} />
-          <ReviewRow label="النوع"          value={<Tag color={meterTypes.find(t => t.value === vals.type)?.color}>{meterTypes.find(t => t.value === vals.type)?.label}</Tag>} />
-          <ReviewRow label="الماركة"        value={vals.brand} />
+          <ReviewRow label={tx("رقم العداد")}     value={<Text style={{ fontFamily: 'monospace', color: PRIMARY }}>{vals.id}</Text>} />
+          <ReviewRow label={tx("الرقم التسلسلي")} value={<Text style={{ fontFamily: 'monospace', fontSize: 11 }}>{vals.serial}</Text>} />
+          <ReviewRow label={tx("النوع")}          value={<Tag color={meterTypes.find(t => t.value === vals.type)?.color}>{meterTypes.find(t => t.value === vals.type)?.label}</Tag>} />
+          <ReviewRow label={tx("الماركة")}        value={vals.brand} />
         </Col>
         <Col span={24} style={{ marginTop: 12 }}>
           <Text strong style={{ fontSize: 12, color: PRIMARY, display: 'block', marginBottom: 6 }}>
-            <SafetyOutlined style={{ marginInlineEnd: 4 }} />التركيب والمعايرة
+            <SafetyOutlined style={{ marginInlineEnd: 4 }} />{tx("التركيب والمعايرة")}
           </Text>
           <Row gutter={16}>
-            <Col span={8}><ReviewRow label="تاريخ التركيب"  value={(vals.installDate as Dayjs)?.format('DD/MM/YYYY')} /></Col>
-            <Col span={8}><ReviewRow label="القراءة الأولية" value={`${vals.initialReading ?? 0} م³`} /></Col>
-            <Col span={8}><ReviewRow label="صورة العداد" value={(vals.meterPhoto?.fileList ?? []).length > 0 ? <Tag color="success">تم الرفع ✓</Tag> : <Text type="secondary">لم تُرفع</Text>} /></Col>
+            <Col span={8}><ReviewRow label={tx("تاريخ التركيب")}  value={(vals.installDate as Dayjs)?.format('DD/MM/YYYY')} /></Col>
+            <Col span={8}><ReviewRow label={tx("القراءة الأولية")} value={tx("{0} م³", [vals.initialReading ?? 0])} /></Col>
+            <Col span={8}><ReviewRow label={tx("صورة العداد")} value={(vals.meterPhoto?.fileList ?? []).length > 0 ? <Tag color="success">{tx("تم الرفع ✓")}</Tag> : <Text type="secondary">{tx("لم تُرفع")}</Text>} /></Col>
           </Row>
         </Col>
       </Row>
@@ -460,21 +461,21 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
   /* ─── Footer buttons ─────────────────────────────────────────── */
   const footer = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Button onClick={handleClose}>إلغاء</Button>
+      <Button onClick={handleClose}>{tx("إلغاء")}</Button>
       <Space>
         {step > 0 && (
-          <Button onClick={() => setStep(s => s - 1)}>السابق</Button>
+          <Button onClick={() => setStep(s => s - 1)}>{tx("السابق")}</Button>
         )}
         {step < STEPS.length - 1 ? (
           <Button type="primary" onClick={validateAndNext}
             style={{ background: PRIMARY, borderColor: PRIMARY }}>
-            التالي
+            {tx("التالي")}
           </Button>
         ) : (
           <Button type="primary" loading={loading} icon={<CheckCircleOutlined />}
             onClick={handleSave}
             style={{ background: PRIMARY, borderColor: PRIMARY }}>
-            حفظ العداد
+            {tx("حفظ العداد")}
           </Button>
         )}
       </Space>
@@ -495,9 +496,9 @@ const AddMeterModal: React.FC<AddMeterModalProps> = ({
             <DashboardOutlined style={{ color: '#fff', fontSize: 16 }} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>إضافة عداد غاز جديد</div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{tx("إضافة عداد غاز جديد")}</div>
             <div style={{ fontWeight: 400, fontSize: 11, color: '#888', marginTop: 1 }}>
-              ربط العداد بالوحدة والمستأجر
+              {tx("ربط العداد بالوحدة والمستأجر")}
             </div>
           </div>
         </div>

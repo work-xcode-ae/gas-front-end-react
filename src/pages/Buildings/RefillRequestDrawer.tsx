@@ -10,6 +10,8 @@ import {
   FileProtectOutlined, CalendarOutlined, FireOutlined, SafetyCertificateOutlined,
   LockOutlined, CheckOutlined, ExclamationCircleOutlined,
 } from '@ant-design/icons';
+import { phoneRule } from '../../utils/validators';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
@@ -20,8 +22,8 @@ const PRIMARY = '#1a5c2a';
 const FLEET_VEHICLES: { id: string; plate: string; driver: string; driverPhone: string; type: string; capacity: number; unit: string; status: string }[] = [];
 
 const METHOD_OPTIONS = [
-  { code: 'bank_transfer', label: 'تحويل بنكي' }, { code: 'cheque', label: 'شيك' },
-  { code: 'cash', label: 'نقداً' }, { code: 'card', label: 'بطاقة ائتمان' },
+  { code: 'bank_transfer', label: tx("تحويل بنكي") }, { code: 'cheque', label: tx("شيك") },
+  { code: 'cash', label: tx("نقداً") }, { code: 'card', label: tx("بطاقة ائتمان") },
 ];
 const METHOD_LABEL: Record<string, string> = Object.fromEntries(METHOD_OPTIONS.map(m => [m.code, m.label]));
 const d10 = (v: any) => (v ? String(v).slice(0, 10) : '');
@@ -38,7 +40,7 @@ export function mapLiveRefill(x: any): RefillRequestItem {
   return {
     id: String(x.id), requestNo: x.requestNo, stage, status: x.status === 'cancelled' ? 'cancelled' : STATUS_BY_UI[stage] ?? x.status, priority: x.priority ?? 'medium',
     requestDate: d10(x.requestDate), requestedBy: x.requestedBy ?? '—', tank: String(x.tankId), tankLabel: x.tankLabel ?? x.tank ?? '—',
-    requestedQty: n(x.requestedQty), quantityUnit: 'لتر', currentLevel: n(x.currentLevel), capacity: n(x.capacity), levelPct: n(x.levelPct), notes: x.notes ?? undefined,
+    requestedQty: n(x.requestedQty), quantityUnit: tx("لتر"), currentLevel: n(x.currentLevel), capacity: n(x.capacity), levelPct: n(x.levelPct), notes: x.notes ?? undefined,
     completedDate: x.completedDate ? d10(x.completedDate) : undefined, deliveredQty: x.deliveredQty ?? undefined,
     newTankLevel: x.newTankLevel ?? undefined, newLevelPct: x.newLevelPct ?? undefined,
     stageData: {
@@ -73,15 +75,15 @@ export interface RefillRequestItem {
 }
 
 const STAGES = [
-  { title: 'طلب التعبئة',    icon: <FileTextOutlined />,         desc: 'الكمية المطلوبة والخزان المستهدف',         color: PRIMARY },
-  { title: 'أمر الشراء',     icon: <ShoppingOutlined />,          desc: 'اختيار المورد وإصدار أمر الشراء',         color: '#1677ff' },
-  { title: 'الدفع للمورد',   icon: <DollarOutlined />,            desc: 'تسجيل عملية الدفع للمورد',                color: '#52c41a' },
-  { title: 'استلام الغاز',   icon: <CarOutlined />,               desc: 'الصهريج يستلم الغاز من المورد + قراءات العداد', color: '#fa8c16' },
-  { title: 'فاتورة الشراء',  icon: <FileProtectOutlined />,       desc: 'إصدار وتسجيل فاتورة الشراء',              color: '#722ed1' },
-  { title: 'جدولة التوصيل',  icon: <CalendarOutlined />,          desc: 'تحديد موعد التعبئة + تأكيد الدفاع المدني', color: '#13c2c2' },
-  { title: 'تعبئة الخزان',   icon: <FireOutlined />,              desc: 'قراءة خزان المبنى قبل وبعد التعبئة',      color: '#eb2f96' },
-  { title: 'موافقة الإدارة', icon: <SafetyCertificateOutlined />, desc: 'الاعتماد النهائي من الإدارة',             color: '#fa541c' },
-  { title: 'مكتمل',           icon: <CheckOutlined />,             desc: 'تم تحديث مستوى الخزان',                   color: '#52c41a' },
+  { title: tx("طلب التعبئة"),    icon: <FileTextOutlined />,         desc: tx("الكمية المطلوبة والخزان المستهدف"),         color: PRIMARY },
+  { title: tx("أمر الشراء"),     icon: <ShoppingOutlined />,          desc: tx("اختيار المورد وإصدار أمر الشراء"),         color: '#1677ff' },
+  { title: tx("الدفع للمورد"),   icon: <DollarOutlined />,            desc: tx("تسجيل عملية الدفع للمورد"),                color: '#52c41a' },
+  { title: tx("استلام الغاز"),   icon: <CarOutlined />,               desc: tx("الصهريج يستلم الغاز من المورد + قراءات العداد"), color: '#fa8c16' },
+  { title: tx("فاتورة الشراء"),  icon: <FileProtectOutlined />,       desc: tx("إصدار وتسجيل فاتورة الشراء"),              color: '#722ed1' },
+  { title: tx("جدولة التوصيل"),  icon: <CalendarOutlined />,          desc: tx("تحديد موعد التعبئة + تأكيد الدفاع المدني"), color: '#13c2c2' },
+  { title: tx("تعبئة الخزان"),   icon: <FireOutlined />,              desc: tx("قراءة خزان المبنى قبل وبعد التعبئة"),      color: '#eb2f96' },
+  { title: tx("موافقة الإدارة"), icon: <SafetyCertificateOutlined />, desc: tx("الاعتماد النهائي من الإدارة"),             color: '#fa541c' },
+  { title: tx("مكتمل"),           icon: <CheckOutlined />,             desc: tx("تم تحديث مستوى الخزان"),                   color: '#52c41a' },
 ];
 
 const STATUS_MAP: Record<number, string> = {
@@ -123,7 +125,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
     try {
       const types = await api<{ id: number; code: string }[]>('/lookups/VENDOR_TYPE');
       const created = await api<any>('/vendors', { method: 'POST', body: { nameAr: v.nameAr, nameEn: v.nameEn || null, phone: v.phone || null, email: v.email || null, trn: v.trn || null, isActive: true, vendorTypeId: types.find(t => t.code === 'gas_supplier')?.id ?? types[0]?.id } });
-      message.success('تمت إضافة المورد');
+      message.success(tx("تمت إضافة المورد"));
       setNewVendorOpen(false);
       setVendorKey(k => k + 1);
       if (created?.id) form.setFieldsValue({ vendorId: created.id, supplierContact: v.phone });
@@ -162,8 +164,8 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
         onUpdate(fresh);
         form.resetFields();
         setCompleting(false);
-        if (fresh.stage >= 8) { message.success('تم اكتمال طلب التعبئة بنجاح'); onClose(); }
-        else message.success('تم حفظ المرحلة');
+        if (fresh.stage >= 8) { message.success(tx("تم اكتمال طلب التعبئة بنجاح")); onClose(); }
+        else message.success(tx("تم حفظ المرحلة"));
         return;
       }
       await new Promise(r => setTimeout(r, 350));
@@ -203,7 +205,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
       });
       form.resetFields();
       setCompleting(false);
-      if (done) { message.success('تم اكتمال طلب التعبئة بنجاح'); onClose(); }
+      if (done) { message.success(tx("تم اكتمال طلب التعبئة بنجاح")); onClose(); }
     } catch (e: any) {
       setCompleting(false);
       if (e && !e.errorFields) message.error(errorMessage(e), 6);
@@ -213,29 +215,29 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
   const summary = (idx: number) => {
     if (idx === 0) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="الخزان">{request.tankLabel}</Descriptions.Item>
-        <Descriptions.Item label="الكمية المطلوبة">{request.requestedQty.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
-        <Descriptions.Item label="تاريخ الطلب">{request.requestDate}</Descriptions.Item>
-        <Descriptions.Item label="طلب بواسطة">{request.requestedBy}</Descriptions.Item>
-        {request.notes && <Descriptions.Item label="ملاحظات" span={2}>{request.notes}</Descriptions.Item>}
+        <Descriptions.Item label={tx("الخزان")}>{request.tankLabel}</Descriptions.Item>
+        <Descriptions.Item label={tx("الكمية المطلوبة")}>{request.requestedQty.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
+        <Descriptions.Item label={tx("تاريخ الطلب")}>{request.requestDate}</Descriptions.Item>
+        <Descriptions.Item label={tx("طلب بواسطة")}>{request.requestedBy}</Descriptions.Item>
+        {request.notes && <Descriptions.Item label={tx("ملاحظات")} span={2}>{request.notes}</Descriptions.Item>}
       </Descriptions>
     );
     if (idx === 1 && sd.po) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="المورد">{sd.po.supplier}</Descriptions.Item>
-        <Descriptions.Item label="رقم أمر الشراء">{sd.po.poNumber}</Descriptions.Item>
-        <Descriptions.Item label="تاريخ الطلب">{sd.po.poDate}</Descriptions.Item>
-        <Descriptions.Item label="الكمية">{sd.po.poQty.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
-        <Descriptions.Item label="سعر الوحدة">{sd.po.unitPrice} درهم</Descriptions.Item>
-        <Descriptions.Item label="الإجمالي"><Text style={{ color: PRIMARY, fontWeight: 700 }}>{sd.po.totalAmount.toLocaleString()} درهم</Text></Descriptions.Item>
+        <Descriptions.Item label={tx("المورد")}>{sd.po.supplier}</Descriptions.Item>
+        <Descriptions.Item label={tx("رقم أمر الشراء")}>{sd.po.poNumber}</Descriptions.Item>
+        <Descriptions.Item label={tx("تاريخ الطلب")}>{sd.po.poDate}</Descriptions.Item>
+        <Descriptions.Item label={tx("الكمية")}>{sd.po.poQty.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
+        <Descriptions.Item label={tx("سعر الوحدة")}>{sd.po.unitPrice} {tx("درهم")}</Descriptions.Item>
+        <Descriptions.Item label={tx("الإجمالي")}><Text style={{ color: PRIMARY, fontWeight: 700 }}>{sd.po.totalAmount.toLocaleString()} {tx("درهم")}</Text></Descriptions.Item>
       </Descriptions>
     );
     if (idx === 2 && sd.payment) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="المبلغ المدفوع"><Text style={{ color: '#52c41a', fontWeight: 700 }}>{sd.payment.amount.toLocaleString()} درهم</Text></Descriptions.Item>
-        <Descriptions.Item label="تاريخ الدفع">{sd.payment.date}</Descriptions.Item>
-        <Descriptions.Item label="طريقة الدفع">{METHOD_LABEL[sd.payment.method] ?? sd.payment.method}</Descriptions.Item>
-        <Descriptions.Item label="رقم المرجع">{sd.payment.reference}</Descriptions.Item>
+        <Descriptions.Item label={tx("المبلغ المدفوع")}><Text style={{ color: '#52c41a', fontWeight: 700 }}>{sd.payment.amount.toLocaleString()} {tx("درهم")}</Text></Descriptions.Item>
+        <Descriptions.Item label={tx("تاريخ الدفع")}>{sd.payment.date}</Descriptions.Item>
+        <Descriptions.Item label={tx("طريقة الدفع")}>{METHOD_LABEL[sd.payment.method] ?? sd.payment.method}</Descriptions.Item>
+        <Descriptions.Item label={tx("رقم المرجع")}>{sd.payment.reference}</Descriptions.Item>
       </Descriptions>
     );
     if (idx === 3 && sd.collection) {
@@ -249,67 +251,67 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
                 <Text strong style={{ color: PRIMARY }}>{fleet.plate}</Text>
                 <Text style={{ marginRight: 8, fontSize: 12 }}>{fleet.type} — {fleet.capacity.toLocaleString()} {fleet.unit}</Text>
               </div>
-              <Tag color="green" style={{ marginRight: 'auto' }}>من الأسطول</Tag>
+              <Tag color="green" style={{ marginRight: 'auto' }}>{tx("من الأسطول")}</Tag>
             </div>
           )}
           <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-            <Descriptions.Item label="لوحة الصهريج">{sd.collection.tankerPlate}</Descriptions.Item>
-            <Descriptions.Item label="السائق">{sd.collection.driverName}</Descriptions.Item>
-            {sd.collection.driverPhone && <Descriptions.Item label="هاتف السائق">{sd.collection.driverPhone}</Descriptions.Item>}
-            <Descriptions.Item label="تاريخ الاستلام">{sd.collection.collectionDate}</Descriptions.Item>
-            <Descriptions.Item label="الكمية المستلمة"><Text style={{ color: '#fa8c16', fontWeight: 700 }}>{(sd.collection.meterAfter - sd.collection.meterBefore).toLocaleString()} {request.quantityUnit}</Text></Descriptions.Item>
-            <Descriptions.Item label="عداد الصهريج قبل">{sd.collection.meterBefore.toLocaleString()}</Descriptions.Item>
-            <Descriptions.Item label="عداد الصهريج بعد">{sd.collection.meterAfter.toLocaleString()}</Descriptions.Item>
+            <Descriptions.Item label={tx("لوحة الصهريج")}>{sd.collection.tankerPlate}</Descriptions.Item>
+            <Descriptions.Item label={tx("السائق")}>{sd.collection.driverName}</Descriptions.Item>
+            {sd.collection.driverPhone && <Descriptions.Item label={tx("هاتف السائق")}>{sd.collection.driverPhone}</Descriptions.Item>}
+            <Descriptions.Item label={tx("تاريخ الاستلام")}>{sd.collection.collectionDate}</Descriptions.Item>
+            <Descriptions.Item label={tx("الكمية المستلمة")}><Text style={{ color: '#fa8c16', fontWeight: 700 }}>{(sd.collection.meterAfter - sd.collection.meterBefore).toLocaleString()} {request.quantityUnit}</Text></Descriptions.Item>
+            <Descriptions.Item label={tx("عداد الصهريج قبل")}>{sd.collection.meterBefore.toLocaleString()}</Descriptions.Item>
+            <Descriptions.Item label={tx("عداد الصهريج بعد")}>{sd.collection.meterAfter.toLocaleString()}</Descriptions.Item>
           </Descriptions>
         </div>
       );
     }
     if (idx === 4 && sd.invoice) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="رقم الفاتورة">{sd.invoice.invoiceNumber}</Descriptions.Item>
-        <Descriptions.Item label="تاريخ الفاتورة">{sd.invoice.invoiceDate}</Descriptions.Item>
-        <Descriptions.Item label="مبلغ الفاتورة"><Text style={{ color: '#722ed1', fontWeight: 700 }}>{sd.invoice.amount.toLocaleString()} درهم</Text></Descriptions.Item>
+        <Descriptions.Item label={tx("رقم الفاتورة")}>{sd.invoice.invoiceNumber}</Descriptions.Item>
+        <Descriptions.Item label={tx("تاريخ الفاتورة")}>{sd.invoice.invoiceDate}</Descriptions.Item>
+        <Descriptions.Item label={tx("مبلغ الفاتورة")}><Text style={{ color: '#722ed1', fontWeight: 700 }}>{sd.invoice.amount.toLocaleString()} {tx("درهم")}</Text></Descriptions.Item>
       </Descriptions>
     );
     if (idx === 5 && sd.schedule) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="تاريخ التوصيل">{sd.schedule.deliveryDate}</Descriptions.Item>
-        <Descriptions.Item label="وقت التوصيل">{sd.schedule.deliveryTime}</Descriptions.Item>
-        <Descriptions.Item label="الدفاع المدني">
+        <Descriptions.Item label={tx("تاريخ التوصيل")}>{sd.schedule.deliveryDate}</Descriptions.Item>
+        <Descriptions.Item label={tx("وقت التوصيل")}>{sd.schedule.deliveryTime}</Descriptions.Item>
+        <Descriptions.Item label={tx("الدفاع المدني")}>
           <Tag color={sd.schedule.civilDefenseConfirmed ? 'green' : 'orange'}>
-            {sd.schedule.civilDefenseConfirmed ? '✓ مؤكد' : 'قيد الانتظار'}
+            {sd.schedule.civilDefenseConfirmed ? tx("✓ مؤكد") : tx("قيد الانتظار")}
           </Tag>
         </Descriptions.Item>
-        {sd.schedule.civilDefenseRef && <Descriptions.Item label="رقم التأكيد">{sd.schedule.civilDefenseRef}</Descriptions.Item>}
+        {sd.schedule.civilDefenseRef && <Descriptions.Item label={tx("رقم التأكيد")}>{sd.schedule.civilDefenseRef}</Descriptions.Item>}
       </Descriptions>
     );
     if (idx === 6 && sd.refill) {
       const qty = sd.refill.tankMeterAfter - sd.refill.tankMeterBefore;
       return (
         <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-          <Descriptions.Item label="تاريخ التعبئة">{sd.refill.refillDate}</Descriptions.Item>
-          <Descriptions.Item label="الوقت">{sd.refill.refillTime}</Descriptions.Item>
-          <Descriptions.Item label="لوحة الصهريج">{sd.refill.tankerPlate}</Descriptions.Item>
-          <Descriptions.Item label="السائق">{sd.refill.driverName}</Descriptions.Item>
-          <Descriptions.Item label="قراءة الخزان قبل">{sd.refill.tankMeterBefore.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
-          <Descriptions.Item label="قراءة الخزان بعد">{sd.refill.tankMeterAfter.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
-          <Descriptions.Item label="الكمية المضافة" span={2}><Text style={{ color: '#eb2f96', fontWeight: 700 }}>{qty.toLocaleString()} {request.quantityUnit}</Text></Descriptions.Item>
+          <Descriptions.Item label={tx("تاريخ التعبئة")}>{sd.refill.refillDate}</Descriptions.Item>
+          <Descriptions.Item label={tx("الوقت")}>{sd.refill.refillTime}</Descriptions.Item>
+          <Descriptions.Item label={tx("لوحة الصهريج")}>{sd.refill.tankerPlate}</Descriptions.Item>
+          <Descriptions.Item label={tx("السائق")}>{sd.refill.driverName}</Descriptions.Item>
+          <Descriptions.Item label={tx("قراءة الخزان قبل")}>{sd.refill.tankMeterBefore.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
+          <Descriptions.Item label={tx("قراءة الخزان بعد")}>{sd.refill.tankMeterAfter.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
+          <Descriptions.Item label={tx("الكمية المضافة")} span={2}><Text style={{ color: '#eb2f96', fontWeight: 700 }}>{qty.toLocaleString()} {request.quantityUnit}</Text></Descriptions.Item>
         </Descriptions>
       );
     }
     if (idx === 7 && sd.approval) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="اعتمد بواسطة">{sd.approval.approvedBy}</Descriptions.Item>
-        <Descriptions.Item label="تاريخ الاعتماد">{sd.approval.approvalDate}</Descriptions.Item>
-        {sd.approval.notes && <Descriptions.Item label="ملاحظات" span={2}>{sd.approval.notes}</Descriptions.Item>}
+        <Descriptions.Item label={tx("اعتمد بواسطة")}>{sd.approval.approvedBy}</Descriptions.Item>
+        <Descriptions.Item label={tx("تاريخ الاعتماد")}>{sd.approval.approvalDate}</Descriptions.Item>
+        {sd.approval.notes && <Descriptions.Item label={tx("ملاحظات")} span={2}>{sd.approval.notes}</Descriptions.Item>}
       </Descriptions>
     );
     if (idx === 8) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label="تاريخ الاكتمال">{request.completedDate}</Descriptions.Item>
-        <Descriptions.Item label="الكمية المسلمة"><Text style={{ color: '#52c41a', fontWeight: 700 }}>{request.deliveredQty?.toLocaleString()} {request.quantityUnit}</Text></Descriptions.Item>
-        <Descriptions.Item label="مستوى الخزان الجديد">{request.newTankLevel?.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
-        <Descriptions.Item label="نسبة الامتلاء">{request.newLevelPct}%</Descriptions.Item>
+        <Descriptions.Item label={tx("تاريخ الاكتمال")}>{request.completedDate}</Descriptions.Item>
+        <Descriptions.Item label={tx("الكمية المسلمة")}><Text style={{ color: '#52c41a', fontWeight: 700 }}>{request.deliveredQty?.toLocaleString()} {request.quantityUnit}</Text></Descriptions.Item>
+        <Descriptions.Item label={tx("مستوى الخزان الجديد")}>{request.newTankLevel?.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
+        <Descriptions.Item label={tx("نسبة الامتلاء")}>{request.newLevelPct}%</Descriptions.Item>
       </Descriptions>
     );
     return null;
@@ -321,7 +323,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
         {summary(0)}
         <div style={{ marginTop: 14 }}>
           <Button type="primary" onClick={handleComplete} loading={completing} style={{ background: PRIMARY }}>
-            الانتقال إلى مرحلة أمر الشراء ←
+            {tx("الانتقال إلى مرحلة أمر الشراء ←")}
           </Button>
         </div>
       </>
@@ -330,32 +332,32 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
       <Form form={form} layout="vertical" size="small">
         <Row gutter={12}>
           <Col span={12}>{live ? (
-            <Form.Item name="vendorId" label="المورد" rules={[{ required: true, message: 'اختر المورد' }]}>
-              <Select showSearch optionFilterProp="label" placeholder="اختر المورد (طرف ثالث)..." notFoundContent="لا يوجد موردون — أضف مورداً"
+            <Form.Item name="vendorId" label={tx("المورد")} rules={[{ required: true, message: tx("اختر المورد") }]}>
+              <Select showSearch optionFilterProp="label" placeholder={tx("اختر المورد (طرف ثالث)...")} notFoundContent={tx("لا يوجد موردون — أضف مورداً")}
                 options={vendors.map(v => ({ value: v.id, label: v.name }))}
                 onChange={(id: number) => form.setFieldsValue({ supplierContact: vendors.find(v => v.id === id)?.phone })}
                 dropdownRender={menu => (<>{menu}<div style={{ borderTop: '1px solid #f0f0f0', padding: 6 }}>
-                  <Button type="link" size="small" onClick={() => { vendorForm.resetFields(); setNewVendorOpen(true); }}>+ إضافة مورد جديد</Button></div></>)} />
+                  <Button type="link" size="small" onClick={() => { vendorForm.resetFields(); setNewVendorOpen(true); }}>{tx("+ إضافة مورد جديد")}</Button></div></>)} />
             </Form.Item>
-          ) : <Form.Item name="supplier" label="اسم المورد" rules={[{ required: true, message: '' }]}><Input placeholder="مثال: EMGAS" /></Form.Item>}</Col>
-          <Col span={12}><Form.Item name="poNumber" label="رقم أمر الشراء" rules={[{ required: true, message: '' }]}><Input placeholder="PO-2026-XXXX" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="poDate" label="تاريخ الطلب" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="poQty" label={`الكمية (${request.quantityUnit})`} initialValue={request.requestedQty} rules={[{ required: true, message: 'الكمية مطلوبة' }]}><InputNumber min={1} style={{ width: '100%' }} /></Form.Item></Col>
-          <Col span={12}><Form.Item name="unitPrice" label="سعر الوحدة (درهم)" rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-          {!live && <Col span={12}><Form.Item name="totalAmount" label="المبلغ الإجمالي (درهم)" rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>}
-          <Col span={24}><Form.Item name="supplierContact" label="جهة الاتصال بالمورد"><Input placeholder="اختياري" /></Form.Item></Col>
+          ) : <Form.Item name="supplier" label={tx("اسم المورد")} rules={[{ required: true, message: '' }]}><Input placeholder={tx("مثال: EMGAS")} /></Form.Item>}</Col>
+          <Col span={12}><Form.Item name="poNumber" label={tx("رقم أمر الشراء")} rules={[{ required: true, message: '' }]}><Input placeholder="PO-2026-XXXX" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="poDate" label={tx("تاريخ الطلب")} rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="poQty" label={tx("الكمية ({0})", [request.quantityUnit])} initialValue={request.requestedQty} rules={[{ required: true, message: tx("الكمية مطلوبة") }]}><InputNumber min={1} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="unitPrice" label={tx("سعر الوحدة (درهم)")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+          {!live && <Col span={12}><Form.Item name="totalAmount" label={tx("المبلغ الإجمالي (درهم)")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>}
+          <Col span={24}><Form.Item name="supplierContact" label={tx("جهة الاتصال بالمورد")}><Input placeholder={tx("اختياري")} /></Form.Item></Col>
         </Row>
       </Form>
     );
     if (idx === 2) return (
       <Form form={form} layout="vertical" size="small">
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="amount" label="المبلغ المدفوع (درهم)" rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-          <Col span={12}><Form.Item name="date" label="تاريخ الدفع" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="method" label="طريقة الدفع" rules={[{ required: true, message: '' }]}>
-            <Select placeholder="اختر..." options={METHOD_OPTIONS.map(m => ({ value: live ? m.code : m.label, label: m.label }))} />
+          <Col span={12}><Form.Item name="amount" label={tx("المبلغ المدفوع (درهم)")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="date" label={tx("تاريخ الدفع")} rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="method" label={tx("طريقة الدفع")} rules={[{ required: true, message: '' }]}>
+            <Select placeholder={tx("اختر...")} options={METHOD_OPTIONS.map(m => ({ value: live ? m.code : m.label, label: m.label }))} />
           </Form.Item></Col>
-          <Col span={12}><Form.Item name="reference" label="رقم المرجع / الشيك" rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="reference" label={tx("رقم المرجع / الشيك")} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
         </Row>
       </Form>
     );
@@ -365,22 +367,22 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
           <Col span={24}>
             {live ? (
               <>
-                <Form.Item label="الصهريج تابع لـ" style={{ marginBottom: 8 }}>
+                <Form.Item label={tx("الصهريج تابع لـ")} style={{ marginBottom: 8 }}>
                   <Select value={tankerOwner} onChange={(v: 'supplier' | 'own') => { setTankerOwner(v); form.setFieldsValue({ vehicleId: undefined, tankerPlate: undefined }); }}
-                    options={[{ value: 'supplier', label: `المورد (طرف ثالث)${sd.po?.supplier ? ` — ${sd.po.supplier}` : ''}` }, { value: 'own', label: 'أسطول الشركة' }]} />
+                    options={[{ value: 'supplier', label: tx("المورد (طرف ثالث){0}", [sd.po?.supplier ? ` — ${sd.po.supplier}` : '']) }, { value: 'own', label: tx("أسطول الشركة") }]} />
                 </Form.Item>
-                <Form.Item name="vehicleId" label="اختر الصهريج / المركبة">
-                  <Select allowClear placeholder={tankerOwner === 'own' ? 'اختر من أسطول الشركة…' : 'اختر من صهاريج المورد أو اكتب اللوحة أدناه…'}
-                    notFoundContent={tankerOwner === 'own' ? 'لا توجد مركبات في الأسطول' : 'لا توجد صهاريج مسجلة لهذا المورد — اكتب اللوحة وستُسجل للمورد'}
+                <Form.Item name="vehicleId" label={tx("اختر الصهريج / المركبة")}>
+                  <Select allowClear placeholder={tankerOwner === 'own' ? tx("اختر من أسطول الشركة…") : tx("اختر من صهاريج المورد أو اكتب اللوحة أدناه…")}
+                    notFoundContent={tankerOwner === 'own' ? tx("لا توجد مركبات في الأسطول") : tx("لا توجد صهاريج مسجلة لهذا المورد — اكتب اللوحة وستُسجل للمورد")}
                     options={vehicles.filter(v => v.isActive && (tankerOwner === 'own' ? !v.vendorId : v.vendorId === sd.po?.supplierId))
-                      .map(v => ({ value: v.id, label: `${v.plateNo}${v.capacityLitres ? ` — ${Number(v.capacityLitres).toLocaleString()} لتر` : ''}` }))}
+                      .map(v => ({ value: v.id, label: `${v.plateNo}${v.capacityLitres ? tx(" — {0} لتر", [Number(v.capacityLitres).toLocaleString()]) : ''}` }))}
                     onChange={(id: number) => { const v = vehicles.find(x => x.id === id); if (v) form.setFieldsValue({ tankerPlate: v.plateNo }); }} />
                 </Form.Item>
               </>
             ) : (
-            <Form.Item name="vehicleId" label="اختر الصهريج / المركبة" rules={[{ required: true, message: 'اختر المركبة' }]}>
+            <Form.Item name="vehicleId" label={tx("اختر الصهريج / المركبة")} rules={[{ required: true, message: tx("اختر المركبة") }]}>
               <Select
-                placeholder="اختر من أسطول المركبات..."
+                placeholder={tx("اختر من أسطول المركبات...")}
                 onChange={(val) => {
                   const v = FLEET_VEHICLES.find(x => x.id === val);
                   if (v) form.setFieldsValue({ tankerPlate: v.plate, driverName: v.driver, driverPhone: v.driverPhone });
@@ -392,7 +394,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
                       <CarOutlined style={{ color: v.status === 'active' ? '#1a5c2a' : '#aaa' }} />
                       <span style={{ fontWeight: 600 }}>{v.plate}</span>
                       <span style={{ color: '#888', fontSize: 12 }}>{v.type} — {v.capacity.toLocaleString()} {v.unit}</span>
-                      {v.status !== 'active' && <Tag color="orange" style={{ fontSize: 10 }}>تحت الصيانة</Tag>}
+                      {v.status !== 'active' && <Tag color="orange" style={{ fontSize: 10 }}>{tx("تحت الصيانة")}</Tag>}
                     </Space>
                   </Option>
                 ))}
@@ -400,27 +402,27 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
             </Form.Item>
             )}
           </Col>
-          <Col span={12}><Form.Item name="tankerPlate" label="لوحة الصهريج" rules={[{ required: true, message: '' }]}><Input placeholder="تعبئة تلقائياً عند الاختيار" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="driverName" label="اسم السائق" rules={[{ required: true, message: '' }]}><Input placeholder="تعبئة تلقائياً عند الاختيار" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="driverPhone" label="هاتف السائق"><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="collectionDate" label="تاريخ الاستلام" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="meterBefore" label="قراءة عداد الصهريج قبل" rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-          <Col span={12}><Form.Item name="meterAfter" label="قراءة عداد الصهريج بعد" rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="tankerPlate" label={tx("لوحة الصهريج")} rules={[{ required: true, message: '' }]}><Input placeholder={tx("تعبئة تلقائياً عند الاختيار")} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="driverName" label={tx("اسم السائق")} rules={[{ required: true, message: '' }]}><Input placeholder={tx("تعبئة تلقائياً عند الاختيار")} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="driverPhone" label={tx("هاتف السائق")}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="collectionDate" label={tx("تاريخ الاستلام")} rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="meterBefore" label={tx("قراءة عداد الصهريج قبل")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="meterAfter" label={tx("قراءة عداد الصهريج بعد")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
         </Row>
       </Form>
     );
     if (idx === 4) return (
       <Form form={form} layout="vertical" size="small">
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="invoiceNumber" label="رقم الفاتورة" rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="invoiceDate" label="تاريخ الفاتورة" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="amount" label="المبلغ قبل الضريبة (درهم)" initialValue={sd?.po?.totalAmount || undefined}
-            extra="قيمة الغاز بدون ضريبة القيمة المضافة — تُضاف الضريبة تلقائياً" rules={[{ required: true, message: 'المبلغ مطلوب' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-          <Col span={12}><Form.Item name="vatRate" label="نسبة الضريبة %" initialValue={5}><InputNumber min={0} max={100} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="invoiceNumber" label={tx("رقم الفاتورة")} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="invoiceDate" label={tx("تاريخ الفاتورة")} rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="amount" label={tx("المبلغ قبل الضريبة (درهم)")} initialValue={sd?.po?.totalAmount || undefined}
+            extra={tx("قيمة الغاز بدون ضريبة القيمة المضافة — تُضاف الضريبة تلقائياً")} rules={[{ required: true, message: tx("المبلغ مطلوب") }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="vatRate" label={tx("نسبة الضريبة %")} initialValue={5}><InputNumber min={0} max={100} style={{ width: '100%' }} /></Form.Item></Col>
           <Form.Item noStyle shouldUpdate>
             {({ getFieldValue }) => {
               const net = Number(getFieldValue('amount') ?? 0); const vat = Math.round(net * Number(getFieldValue('vatRate') ?? 0)) / 100;
-              return <Col span={24}><Text type="secondary" style={{ fontSize: 12 }}>الضريبة {vat.toLocaleString()} درهم — إجمالي فاتورة المورد {(net + vat).toLocaleString()} درهم</Text></Col>;
+              return <Col span={24}><Text type="secondary" style={{ fontSize: 12 }}>{tx("الضريبة")} {vat.toLocaleString()} {tx("درهم — إجمالي فاتورة المورد")} {(net + vat).toLocaleString()} {tx("درهم")}</Text></Col>;
             }}
           </Form.Item>
         </Row>
@@ -429,37 +431,45 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
     if (idx === 5) return (
       <Form form={form} layout="vertical" size="small" initialValues={{ civilDefenseConfirmed: false }}>
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="deliveryDate" label="تاريخ التوصيل" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="deliveryTime" label="وقت التوصيل" rules={[{ required: true, message: '' }]}><Input type="time" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="deliveryDate" label={tx("تاريخ التوصيل")} rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="deliveryTime" label={tx("وقت التوصيل")} rules={[{ required: true, message: '' }]}><Input type="time" /></Form.Item></Col>
           <Col span={12}>
-            <Form.Item name="civilDefenseConfirmed" label="تأكيد الدفاع المدني" valuePropName="checked">
-              <Switch checkedChildren="✓ مؤكد" unCheckedChildren="قيد الانتظار" />
+            <Form.Item name="civilDefenseConfirmed" label={tx("تأكيد الدفاع المدني")} valuePropName="checked">
+              <Switch checkedChildren={tx("✓ مؤكد")} unCheckedChildren={tx("قيد الانتظار")} />
             </Form.Item>
           </Col>
-          <Col span={12}><Form.Item name="civilDefenseRef" label="رقم تأكيد الدفاع المدني"><Input placeholder="اختياري" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="civilDefenseRef" label={tx("رقم تأكيد الدفاع المدني")}><Input placeholder={tx("اختياري")} /></Form.Item></Col>
         </Row>
       </Form>
     );
     if (idx === 6) return (
       <Form form={form} layout="vertical" size="small">
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="refillDate" label="تاريخ التعبئة" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="refillTime" label="وقت التعبئة" rules={[{ required: true, message: '' }]}><Input type="time" /></Form.Item></Col>
-          <Col span={12}><Form.Item name="tankerPlate" label="لوحة الصهريج" initialValue={sd.collection?.tankerPlate} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="driverName" label="اسم السائق" initialValue={sd.collection?.driverName} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="tankMeterBefore" label="قراءة خزان المبنى قبل التعبئة" initialValue={request.currentLevel} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-          <Col span={12}><Form.Item name="tankMeterAfter" label="قراءة خزان المبنى بعد التعبئة" dependencies={['tankMeterBefore']}
+          <Col span={12}><Form.Item name="refillDate" label={tx("تاريخ التعبئة")} rules={[{ required: true, message: '' },
+            { validator: (_, v) => {   // UAT-19: not before the request date, not in the future
+              if (!v) return Promise.resolve();
+              const rd = /^\d{4}-\d{2}-\d{2}$/.test(request?.requestDate ?? '') ? request!.requestDate : null;
+              if (rd && v < rd) return Promise.reject(new Error(tx("لا يمكن أن يسبق تاريخ الطلب ({0})", [rd])));
+              if (v > dayjs().format('YYYY-MM-DD')) return Promise.reject(new Error(tx("لا يمكن أن يكون في المستقبل")));
+              return Promise.resolve();
+            } }]}>
+            <Input type="date" min={/^\d{4}-\d{2}-\d{2}$/.test(request?.requestDate ?? '') ? request?.requestDate : undefined} max={dayjs().format('YYYY-MM-DD')} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="refillTime" label={tx("وقت التعبئة")} rules={[{ required: true, message: '' }]}><Input type="time" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="tankerPlate" label={tx("لوحة الصهريج")} initialValue={sd.collection?.tankerPlate} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="driverName" label={tx("اسم السائق")} initialValue={sd.collection?.driverName} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="tankMeterBefore" label={tx("قراءة خزان المبنى قبل التعبئة")} initialValue={request.currentLevel} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="tankMeterAfter" label={tx("قراءة خزان المبنى بعد التعبئة")} dependencies={['tankMeterBefore']}
             rules={[{ required: true, message: '' }, ({ getFieldValue }) => ({ validator: (_, v) => {
               if (v == null) return Promise.resolve();
-              if (v <= Number(getFieldValue('tankMeterBefore') ?? 0)) return Promise.reject(new Error('يجب أن تكون أكبر من القراءة قبل التعبئة'));
-              if (request.capacity && v > request.capacity) return Promise.reject(new Error(`تتجاوز سعة الخزان (${request.capacity.toLocaleString()})`));
+              if (v <= Number(getFieldValue('tankMeterBefore') ?? 0)) return Promise.reject(new Error(tx("يجب أن تكون أكبر من القراءة قبل التعبئة")));
+              if (request.capacity && v > request.capacity) return Promise.reject(new Error(tx("تتجاوز سعة الخزان ({0})", [request.capacity.toLocaleString()])));
               return Promise.resolve();
             } })]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
           {live && sd.schedule && !sd.schedule.civilDefenseConfirmed && (<>
-            <Col span={24}><Alert type="warning" showIcon style={{ marginBottom: 10 }} message="لم يُؤكَّد الدفاع المدني بعد — لا تتم التعبئة قبل التأكيد" /></Col>
-            <Col span={12}><Form.Item name="civilDefenseConfirmed" label="تأكيد الدفاع المدني" valuePropName="checked"
-              rules={[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error('التأكيد مطلوب قبل التعبئة'))) }]}><Switch checkedChildren="مؤكد" unCheckedChildren="قيد الانتظار" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="civilDefenseRef" label="رقم تأكيد الدفاع المدني"><Input placeholder="اختياري" /></Form.Item></Col>
+            <Col span={24}><Alert type="warning" showIcon style={{ marginBottom: 10 }} message={tx("لم يُؤكَّد الدفاع المدني بعد — لا تتم التعبئة قبل التأكيد")} /></Col>
+            <Col span={12}><Form.Item name="civilDefenseConfirmed" label={tx("تأكيد الدفاع المدني")} valuePropName="checked"
+              rules={[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error(tx("التأكيد مطلوب قبل التعبئة")))) }]}><Switch checkedChildren={tx("مؤكد")} unCheckedChildren={tx("قيد الانتظار")} /></Form.Item></Col>
+            <Col span={12}><Form.Item name="civilDefenseRef" label={tx("رقم تأكيد الدفاع المدني")}><Input placeholder={tx("اختياري")} /></Form.Item></Col>
           </>)}
         </Row>
       </Form>
@@ -467,9 +477,9 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
     if (idx === 7) return (
       <Form form={form} layout="vertical" size="small">
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="approvedBy" label="اعتمد بواسطة" rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="approvalDate" label="تاريخ الاعتماد" rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
-          <Col span={24}><Form.Item name="notes" label="ملاحظات الاعتماد"><TextArea rows={3} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="approvedBy" label={tx("اعتمد بواسطة")} rules={[{ required: true, message: '' }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="approvalDate" label={tx("تاريخ الاعتماد")} rules={[{ required: true, message: '' }]}><Input type="date" /></Form.Item></Col>
+          <Col span={24}><Form.Item name="notes" label={tx("ملاحظات الاعتماد")}><TextArea rows={3} /></Form.Item></Col>
         </Row>
       </Form>
     );
@@ -505,16 +515,16 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
   );
 
   const priorityColors: Record<string, string> = { low: 'default', medium: 'blue', high: 'orange', urgent: 'red' };
-  const priorityLabels: Record<string, string> = { low: 'منخفض', medium: 'متوسط', high: 'عالي', urgent: 'عاجل' };
+  const priorityLabels: Record<string, string> = { low: tx("منخفض"), medium: tx("متوسط"), high: tx("عالي"), urgent: tx("عاجل") };
   const statusColors: Record<string, string> = {
     requested: 'orange', po_issued: 'blue', paid: 'cyan', collecting: 'purple',
     invoiced: 'geekblue', scheduled: 'processing', delivering: 'magenta',
     pending_approval: 'gold', completed: 'green',
   };
   const statusLabels: Record<string, string> = {
-    requested: 'طلب مقدم', po_issued: 'أمر شراء', paid: 'تم الدفع', collecting: 'استلام الغاز',
-    invoiced: 'تم الإفوترة', scheduled: 'مجدول', delivering: 'قيد التوصيل',
-    pending_approval: 'انتظار الموافقة', completed: 'مكتمل',
+    requested: tx("طلب مقدم"), po_issued: tx("أمر شراء"), paid: tx("تم الدفع"), collecting: tx("استلام الغاز"),
+    invoiced: tx("تم الإفوترة"), scheduled: tx("مجدول"), delivering: tx("قيد التوصيل"),
+    pending_approval: tx("انتظار الموافقة"), completed: tx("مكتمل"),
   };
 
   return (
@@ -525,7 +535,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
         title={
           <Space wrap>
             <FireOutlined style={{ color: '#fa8c16' }} />
-            <span style={{ fontWeight: 700 }}>طلب تعبئة</span>
+            <span style={{ fontWeight: 700 }}>{tx("طلب تعبئة")}</span>
             <Tag style={{ fontFamily: 'monospace', fontSize: 12 }}>{request.requestNo ?? request.id}</Tag>
             <Tag color={statusColors[request.status]}>{statusLabels[request.status]}</Tag>
             <Tag color={priorityColors[request.priority]}>{priorityLabels[request.priority]}</Tag>
@@ -537,18 +547,18 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
           cur < 9 && cur > 0 ? (
             <Space>
               <Button type="primary" onClick={handleComplete} loading={completing} style={{ background: PRIMARY }}>
-                {cur === 7 ? '✓ اعتماد واكتمال الطلب' : 'إتمام هذه المرحلة ←'}
+                {cur === 7 ? tx("✓ اعتماد واكتمال الطلب") : tx("إتمام هذه المرحلة ←")}
               </Button>
-              <Button onClick={() => setExitConfirm(true)}>إغلاق</Button>
+              <Button onClick={() => setExitConfirm(true)}>{tx("إغلاق")}</Button>
             </Space>
           ) : (
-            <Button onClick={() => setExitConfirm(true)}>إغلاق</Button>
+            <Button onClick={() => setExitConfirm(true)}>{tx("إغلاق")}</Button>
           )
         }
       >
         {progressBar}
         <div style={{ marginBottom: 12, fontSize: 12, color: '#888' }}>
-          المرحلة الحالية: <Text strong style={{ color: PRIMARY }}>{STAGES[Math.min(cur, 8)].title}</Text>
+          {tx("المرحلة الحالية:")} <Text strong style={{ color: PRIMARY }}>{STAGES[Math.min(cur, 8)].title}</Text>
           {' '}({Math.min(cur + 1, 9)} / {STAGES.length})
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -581,27 +591,27 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
                       </Text>
                       <div style={{ fontSize: 11, color: '#999' }}>{stage.desc}</div>
                     </div>
-                    {done   && <Tag color="green"      style={{ fontSize: 11, marginInlineStart: 'auto' }}>✓ مكتملة</Tag>}
-                    {active && <Tag color="processing" style={{ fontSize: 11, marginInlineStart: 'auto' }}>← الآن</Tag>}
+                    {done   && <Tag color="green"      style={{ fontSize: 11, marginInlineStart: 'auto' }}>{tx("✓ مكتملة")}</Tag>}
+                    {active && <Tag color="processing" style={{ fontSize: 11, marginInlineStart: 'auto' }}>{tx("← الآن")}</Tag>}
                   </div>
                 }
               >
                 {done   && summary(idx)}
                 {active && stageForm(idx)}
-                {future && <Text type="secondary" style={{ fontSize: 12 }}><LockOutlined style={{ marginInlineEnd: 6 }} />متاحة بعد اكتمال المرحلة السابقة</Text>}
+                {future && <Text type="secondary" style={{ fontSize: 12 }}><LockOutlined style={{ marginInlineEnd: 6 }} />{tx("متاحة بعد اكتمال المرحلة السابقة")}</Text>}
               </Card>
             );
           })}
         </div>
       </Drawer>
-      <Modal open={newVendorOpen} title="مورد غاز جديد (طرف ثالث)" okText="إضافة" cancelText="إلغاء" onOk={addVendor} onCancel={() => setNewVendorOpen(false)} destroyOnClose>
+      <Modal open={newVendorOpen} title={tx("مورد غاز جديد (طرف ثالث)")} okText={tx("إضافة")} cancelText={tx("إلغاء")} onOk={addVendor} onCancel={() => setNewVendorOpen(false)} destroyOnClose>
         <Form form={vendorForm} layout="vertical">
-          <Form.Item name="nameAr" label="اسم المورد" rules={[{ required: true, message: 'مطلوب' }]}><Input /></Form.Item>
-          <Form.Item name="nameEn" label="الاسم بالإنجليزية"><Input dir="ltr" /></Form.Item>
+          <Form.Item name="nameAr" label={tx("اسم المورد")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
+          <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item>
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="phone" label="الهاتف"><Input dir="ltr" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="email" label="البريد"><Input dir="ltr" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="trn" label="الرقم الضريبي"><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="email" label={tx("البريد")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="trn" label={tx("الرقم الضريبي")}><Input dir="ltr" /></Form.Item></Col>
           </Row>
         </Form>
       </Modal>
@@ -610,11 +620,11 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
           <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#fa8c16', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
             <ExclamationCircleOutlined style={{ color: '#fff', fontSize: 22 }} />
           </div>
-          <Title level={5} style={{ margin: '0 0 8px' }}>إغلاق تفاصيل الطلب؟</Title>
-          <Text type="secondary" style={{ fontSize: 13 }}>التقدم محفوظ — يمكنك العودة لاستكمال المراحل المتبقية في أي وقت.</Text>
+          <Title level={5} style={{ margin: '0 0 8px' }}>{tx("إغلاق تفاصيل الطلب؟")}</Title>
+          <Text type="secondary" style={{ fontSize: 13 }}>{tx("التقدم محفوظ — يمكنك العودة لاستكمال المراحل المتبقية في أي وقت.")}</Text>
           <div style={{ marginTop: 20, display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <Button danger onClick={() => { setExitConfirm(false); onClose(); }}>إغلاق</Button>
-            <Button type="primary" style={{ background: PRIMARY }} onClick={() => setExitConfirm(false)}>متابعة</Button>
+            <Button danger onClick={() => { setExitConfirm(false); onClose(); }}>{tx("إغلاق")}</Button>
+            <Button type="primary" style={{ background: PRIMARY }} onClick={() => setExitConfirm(false)}>{tx("متابعة")}</Button>
           </div>
         </div>
       </Modal>
@@ -643,7 +653,7 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
         try {
           await onCreate({ tankId: Number(vals.tank), requestedQty: vals.requestedQty, priority: vals.priority, requestDate: vals.requestDate || undefined, notes: vals.notes || undefined });
           form.resetFields();
-          message.success('تم إنشاء طلب التعبئة بنجاح');
+          message.success(tx("تم إنشاء طلب التعبئة بنجاح"));
         } catch (e) { message.error(errorMessage(e), 6); }
         setSubmitting(false);
         return;
@@ -655,11 +665,11 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
         id, stage: 0, status: 'requested',
         priority: vals.priority,
         requestDate: vals.requestDate || dayjs().format('YYYY-MM-DD'),
-        requestedBy: 'مدير المبنى',
+        requestedBy: tx("مدير المبنى"),
         tank: vals.tank,
         tankLabel: tank?.label || vals.tank,
         requestedQty: vals.requestedQty,
-        quantityUnit: tank?.unit || 'لتر',
+        quantityUnit: tank?.unit || tx("لتر"),
         currentLevel: tank?.currentLevel || 0,
         capacity: tank?.capacity || 0,
         levelPct: tank?.levelPct || 0,
@@ -668,7 +678,7 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
       });
       form.resetFields();
       setSubmitting(false);
-      message.success('تم إنشاء طلب التعبئة بنجاح');
+      message.success(tx("تم إنشاء طلب التعبئة بنجاح"));
     } catch { setSubmitting(false); }
   };
 
@@ -676,10 +686,10 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
     <Modal
       open={open}
       onCancel={onClose}
-      title={<Space><FireOutlined style={{ color: '#fa8c16' }} /><span>طلب تعبئة جديد</span></Space>}
+      title={<Space><FireOutlined style={{ color: '#fa8c16' }} /><span>{tx("طلب تعبئة جديد")}</span></Space>}
       onOk={handleOk}
-      okText="إنشاء الطلب"
-      cancelText="إلغاء"
+      okText={tx("إنشاء الطلب")}
+      cancelText={tx("إلغاء")}
       okButtonProps={{ loading: submitting, style: { background: PRIMARY } }}
       width={720}
       centered
@@ -689,45 +699,45 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
           items={STAGES.map(s => ({ title: <span style={{ fontSize: 10.5, whiteSpace: 'nowrap' }}>{s.title}</span> }))} />
       </div>
       <Alert type="info" showIcon style={{ margin: '12px 0 0', fontSize: 12 }}
-        message={<span><Text strong>المرحلة 1 — طلب التعبئة:</Text> اختر الخزان والكمية. بعد الإنشاء تُفتح مراحل الطلب لمتابعتها: أمر الشراء ← الدفع للمورد ← استلام الغاز ← فاتورة الشراء ← جدولة التوصيل ← تعبئة الخزان ← موافقة الإدارة.</span>} />
+        message={<span><Text strong>{tx("المرحلة 1 — طلب التعبئة:")}</Text> {tx("اختر الخزان والكمية. بعد الإنشاء تُفتح مراحل الطلب لمتابعتها: أمر الشراء ← الدفع للمورد ← استلام الغاز ← فاتورة الشراء ← جدولة التوصيل ← تعبئة الخزان ← موافقة الإدارة.")}</span>} />
       <Form form={form} layout="vertical" size="small" style={{ marginTop: 16 }}
         initialValues={{ priority: 'medium', requestDate: dayjs().format('YYYY-MM-DD') }}>
-        <Form.Item name="tank" label="الخزان" rules={[{ required: true, message: 'اختر الخزان' }]}>
-          <Select placeholder="اختر الخزان..." notFoundContent={onCreate ? 'لا توجد خزانات لهذا المبنى — أضف خزاناً أولاً' : undefined}
+        <Form.Item name="tank" label={tx("الخزان")} rules={[{ required: true, message: tx("اختر الخزان") }]}>
+          <Select placeholder={tx("اختر الخزان...")} notFoundContent={onCreate ? tx("لا توجد خزانات لهذا المبنى — أضف خزاناً أولاً") : undefined}
             onChange={(id: string) => { const t = tanks.find(x => x.id === id); if (t && onCreate && !form.getFieldValue('requestedQty')) form.setFieldsValue({ requestedQty: Math.max(0, Math.round(t.capacity - t.currentLevel)) }); }}>
             {tanks.length > 0 ? tanks.map(t => (
               <Option key={t.id} value={t.id}>
-                {t.label} — {t.levelPct}% ({t.currentLevel.toLocaleString()} {t.unit || 'لتر'})
+                {t.label} — {t.levelPct}% ({t.currentLevel.toLocaleString()} {t.unit || tx("لتر")})
               </Option>
             )) : onCreate ? null : (
-              <Option value="main-tank">الخزان الرئيسي</Option>
+              <Option value="main-tank">{tx("الخزان الرئيسي")}</Option>
             )}
           </Select>
         </Form.Item>
         <Row gutter={12}>
           <Col span={12}>
-            <Form.Item name="requestedQty" label="الكمية المطلوبة" rules={[{ required: true, message: '' }]}>
+            <Form.Item name="requestedQty" label={tx("الكمية المطلوبة")} rules={[{ required: true, message: '' }]}>
               <InputNumber min={1} style={{ width: '100%' }} placeholder="0" />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="priority" label="الأولوية">
+            <Form.Item name="priority" label={tx("الأولوية")}>
               <Select>
-                <Option value="low">منخفض</Option>
-                <Option value="medium">متوسط</Option>
-                <Option value="high">عالي</Option>
-                <Option value="urgent">عاجل</Option>
+                <Option value="low">{tx("منخفض")}</Option>
+                <Option value="medium">{tx("متوسط")}</Option>
+                <Option value="high">{tx("عالي")}</Option>
+                <Option value="urgent">{tx("عاجل")}</Option>
               </Select>
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="requestDate" label="تاريخ الطلب">
+            <Form.Item name="requestDate" label={tx("تاريخ الطلب")}>
               <Input type="date" />
             </Form.Item>
           </Col>
         </Row>
-        <Form.Item name="notes" label="ملاحظات">
-          <TextArea rows={2} placeholder="اختياري" />
+        <Form.Item name="notes" label={tx("ملاحظات")}>
+          <TextArea rows={2} placeholder={tx("اختياري")} />
         </Form.Item>
       </Form>
     </Modal>

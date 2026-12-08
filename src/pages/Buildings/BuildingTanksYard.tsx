@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import TankInsights from './TankInsights';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -28,15 +29,15 @@ interface LevelRow {
   readBy?: string | null; enteredBy?: string | null;
 }
 
-const litres = (v?: number | null) => (v == null ? '—' : `${Math.round(Number(v)).toLocaleString()} لتر`);
+const litres = (v?: number | null) => (v == null ? '—' : tx("{0} لتر", [Math.round(Number(v)).toLocaleString()]));
 const d = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—');
 const tone = (t: Pick<TankDto, 'levelPct' | 'status' | 'statusLabel'>) => {
   if (t.status === 'maintenance' || t.status === 'out_of_service')
-    return { color: '#8c8c8c', fill: '#bfbfbf', f1: '#cfd4d8', f2: '#a7aeb4', label: t.statusLabel ?? 'خارج الخدمة', off: true };
-  if (t.levelPct < LOW_PCT / 2) return { color: '#c62828', fill: '#e53935', f1: '#ef5350', f2: '#c62828', label: 'حرج', off: false };
-  if (t.levelPct < LOW_PCT) return { color: '#d84315', fill: '#f4511e', f1: '#ff7043', f2: '#d84315', label: 'منخفض', off: false };
-  if (t.levelPct < 50) return { color: '#b7791f', fill: '#f59e0b', f1: '#fbbf24', f2: '#d97706', label: 'متوسط', off: false };
-  return { color: '#2e7d32', fill: '#43a047', f1: '#66bb6a', f2: '#2e7d32', label: 'جيد', off: false };
+    return { color: '#8c8c8c', fill: '#bfbfbf', f1: '#cfd4d8', f2: '#a7aeb4', label: t.statusLabel ?? tx("خارج الخدمة"), off: true };
+  if (t.levelPct < LOW_PCT / 2) return { color: '#c62828', fill: '#e53935', f1: '#ef5350', f2: '#c62828', label: tx("حرج"), off: false };
+  if (t.levelPct < LOW_PCT) return { color: '#d84315', fill: '#f4511e', f1: '#ff7043', f2: '#d84315', label: tx("منخفض"), off: false };
+  if (t.levelPct < 50) return { color: '#b7791f', fill: '#f59e0b', f1: '#fbbf24', f2: '#d97706', label: tx("متوسط"), off: false };
+  return { color: '#2e7d32', fill: '#43a047', f1: '#66bb6a', f2: '#2e7d32', label: tx("جيد"), off: false };
 };
 const EVENT_COLOR: Record<string, string> = { refill: '#2e7d32', manual_reading: '#1565c0', sensor: '#6a1b9a', adjustment: '#d48806' };
 
@@ -47,7 +48,7 @@ const TankShape: React.FC<{ t: TankDto; id: string }> = ({ t, id }) => {
   const Y = 12, H = 56, ly = Y + H * (1 - pct / 100);
   const low = pct < LOW_PCT && !tn.off;
   return (
-    <svg className="tk-svg" viewBox="0 0 220 96" role="img" aria-label={`الخزان ${t.tankNo} — ${Math.round(pct)}%`}>
+    <svg className="tk-svg" viewBox="0 0 220 96" role="img" aria-label={tx("الخزان {0} — {1}%", [t.tankNo, Math.round(pct)])}>
       <defs>
         <linearGradient id={`sh-${id}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" /><stop offset=".45" stopColor="#eef1f3" /><stop offset="1" stopColor="#c9d0d5" />
@@ -144,7 +145,7 @@ const Sparkline: React.FC<{ rows: LevelRow[] }> = ({ rows }) => {
   const y = (p: number) => H - 4 - (Math.max(0, Math.min(100, p)) / 100) * (H - 8);
   const line = pts.map((p, i) => `${x(i)},${y(p.levelPct)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 70, display: 'block' }} aria-label="منحنى مستوى الخزان">
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 70, display: 'block' }} aria-label={tx("منحنى مستوى الخزان")}>
       <line x1="0" x2={W} y1={y(LOW_PCT)} y2={y(LOW_PCT)} stroke="#e57373" strokeDasharray="4 4" strokeWidth="1" />
       <polygon points={`${x(0)},${H} ${line} ${x(pts.length - 1)},${H}`} fill="rgba(26,92,42,.10)" />
       <polyline points={line} fill="none" stroke={PRIMARY} strokeWidth="2" strokeLinejoin="round" />
@@ -164,7 +165,7 @@ interface Props {
 interface GasTypeOpt { id: number; code: string; name: string }
 const CAPACITY_PRESETS = [500, 1000, 2000, 4000, 7500, 10000];
 const TANK_STATUSES = [
-  { value: 'ok', label: 'جيد' }, { value: 'low', label: 'منخفض' }, { value: 'maintenance', label: 'صيانة' }, { value: 'out_of_service', label: 'خارج الخدمة' },
+  { value: 'ok', label: tx("جيد") }, { value: 'low', label: tx("منخفض") }, { value: 'maintenance', label: tx("صيانة") }, { value: 'out_of_service', label: tx("خارج الخدمة") },
 ];
 
 export const TANK_FORM_CSS = `
@@ -241,11 +242,11 @@ const TankFormModal: React.FC<{
     try {
       if (edit) {
         await api(`/buildings/${buildingId}/tanks/${tank!.id}`, { method: 'PUT', body });
-        message.success(`تم حفظ بيانات الخزان ${body.tankNo ?? tank!.tankNo}`);
+        message.success(tx("تم حفظ بيانات الخزان {0}", [body.tankNo ?? tank!.tankNo]));
         onSaved(tank!.id);
       } else {
         const r = await api<{ id: number; tankNo: string }>(`/buildings/${buildingId}/tanks`, { body });
-        message.success(`تمت إضافة الخزان ${r.tankNo}`);
+        message.success(tx("تمت إضافة الخزان {0}", [r.tankNo]));
         onSaved(r.id);
       }
     } catch (e) {
@@ -257,18 +258,18 @@ const TankFormModal: React.FC<{
 
   return (
     <Modal open={open} onCancel={onClose} width={780} centered destroyOnHidden maskClosable={!saving}
-      title={<span><FireOutlined style={{ color: '#d46b08' }} /> {edit ? `تعديل الخزان ${tank!.tankNo}` : 'إضافة خزان غاز'}</span>}
+      title={<span><FireOutlined style={{ color: '#d46b08' }} /> {edit ? tx("تعديل الخزان {0}", [tank!.tankNo]) : tx("إضافة خزان غاز")}</span>}
       footer={<div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <Button onClick={onClose} disabled={saving}>إلغاء</Button>
+        <Button onClick={onClose} disabled={saving}>{tx("إلغاء")}</Button>
         <Button type="primary" icon={edit ? <EditOutlined /> : <PlusOutlined />} loading={saving} onClick={save}
-          style={{ background: PRIMARY, borderColor: PRIMARY, minWidth: 140, fontWeight: 600 }}>{edit ? 'حفظ التعديلات' : 'إضافة الخزان'}</Button>
+          style={{ background: PRIMARY, borderColor: PRIMARY, minWidth: 140, fontWeight: 600 }}>{edit ? tx("حفظ التعديلات") : tx("إضافة الخزان")}</Button>
       </div>}>
       <style>{TANK_FORM_CSS}</style>
       <Form form={form} layout="vertical" requiredMark="optional">
         <div className="tf-wrap">
           {/* live preview */}
           <div className="tf-preview">
-            <div className="tf-preview-title">معاينة</div>
+            <div className="tf-preview-title">{tx("معاينة")}</div>
             <div className="tk-top">
               <span className="tk-no">{preview.tankNo}</span>
               <span className="tk-gas">{gasName}</span>
@@ -277,36 +278,36 @@ const TankFormModal: React.FC<{
             <TankShape t={preview} id="tf-preview" />
             <div className="tk-row">
               <div className="tk-pct" style={{ color: pt.color }}>{Math.round(previewPct)}<small>%</small></div>
-              <div className="tk-l"><b>{litres(preview.currentLevel)}</b><br />من {litres(capacity)}</div>
+              <div className="tk-l"><b>{litres(preview.currentLevel)}</b><br />{tx("من")} {litres(capacity)}</div>
             </div>
             <div className="tk-bar"><div style={{ width: `${previewPct}%`, background: `linear-gradient(90deg, ${pt.f1}, ${pt.f2})` }} /></div>
           </div>
 
           <div>
             <div className="tf-sec">
-              <div className="tf-sec-title"><span className="ic"><DatabaseOutlined /></span>بيانات الخزان</div>
+              <div className="tf-sec-title"><span className="ic"><DatabaseOutlined /></span>{tx("بيانات الخزان")}</div>
               <Row gutter={12}>
                 <Col xs={24} md={12}>
-                  <Form.Item name="tankNo" label="اسم / رقم الخزان" extra={edit ? undefined : `فارغ = ترقيم تلقائي (${nextNo})`}
-                    rules={edit ? [{ required: true, whitespace: true, message: 'مطلوب' }] : undefined}>
+                  <Form.Item name="tankNo" label={tx("اسم / رقم الخزان")} extra={edit ? undefined : tx("فارغ = ترقيم تلقائي ({0})", [nextNo])}
+                    rules={edit ? [{ required: true, whitespace: true, message: tx("مطلوب") }] : undefined}>
                     <Input placeholder={nextNo} maxLength={20} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name="gasTypeId" label="نوع الغاز" rules={[{ required: true, message: 'اختر نوع الغاز' }]}>
-                    <Select placeholder="اختر" options={gasTypes.map(g => ({ value: g.id, label: g.name }))} notFoundContent="لا توجد أنواع غاز" />
+                  <Form.Item name="gasTypeId" label={tx("نوع الغاز")} rules={[{ required: true, message: tx("اختر نوع الغاز") }]}>
+                    <Select placeholder={tx("اختر")} options={gasTypes.map(g => ({ value: g.id, label: g.name }))} notFoundContent={tx("لا توجد أنواع غاز")} />
                   </Form.Item>
                 </Col>
                 <Col span={24}>
-                  <Form.Item name="capacity" label="السعة الكاملة" style={{ marginBottom: 8 }}
-                    rules={[{ required: true, message: 'أدخل السعة' }, { type: 'number', min: 1, message: 'السعة يجب أن تكون أكبر من صفر' },
-                      ...(edit ? [{ validator: (_: unknown, val: number) => (val == null || val >= tank!.currentLevel ? Promise.resolve() : Promise.reject(new Error(`لا يمكن أن تكون أقل من المستوى الحالي (${litres(tank!.currentLevel)})`))) }] : [])]}>
-                    <InputNumber min={1} style={{ width: '100%' }} addonAfter="لتر" formatter={x => `${x ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  <Form.Item name="capacity" label={tx("السعة الكاملة")} style={{ marginBottom: 8 }}
+                    rules={[{ required: true, message: tx("أدخل السعة") }, { type: 'number', min: 1, message: tx("السعة يجب أن تكون أكبر من صفر") },
+                      ...(edit ? [{ validator: (_: unknown, val: number) => (val == null || val >= tank!.currentLevel ? Promise.resolve() : Promise.reject(new Error(tx("لا يمكن أن تكون أقل من المستوى الحالي ({0})", [litres(tank!.currentLevel)])))) }] : [])]}>
+                    <InputNumber min={1} style={{ width: '100%' }} addonAfter={tx("لتر")} formatter={x => `${x ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                       parser={x => (x ? Number(x.replace(/,/g, '')) : (null as any))} />
                   </Form.Item>
                   <div className="tf-chips">
                     {CAPACITY_PRESETS.map(c => (
-                      <button type="button" key={c} className={`tf-chip${capacity === c ? ' on' : ''}`} onClick={() => form.setFieldsValue({ capacity: c })}>{c.toLocaleString()} لتر</button>
+                      <button type="button" key={c} className={`tf-chip${capacity === c ? ' on' : ''}`} onClick={() => form.setFieldsValue({ capacity: c })}>{c.toLocaleString()} {tx("لتر")}</button>
                     ))}
                   </div>
                 </Col>
@@ -315,7 +316,7 @@ const TankFormModal: React.FC<{
 
             {!edit ? (
               <div className="tf-sec">
-                <div className="tf-sec-title"><span className="ic"><FireOutlined /></span>كمية الغاز الحالية</div>
+                <div className="tf-sec-title"><span className="ic"><FireOutlined /></span>{tx("كمية الغاز الحالية")}</div>
                 <Row gutter={12} align="middle">
                   <Col xs={24} md={15}>
                     <Form.Item name="levelPct" style={{ marginBottom: 12 }}>
@@ -324,8 +325,8 @@ const TankFormModal: React.FC<{
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={9}>
-                    <Form.Item label="باللتر" style={{ marginBottom: 12 }}>
-                      <InputNumber min={0} max={capacity || undefined} style={{ width: '100%' }} addonAfter="لتر"
+                    <Form.Item label={tx("باللتر")} style={{ marginBottom: 12 }}>
+                      <InputNumber min={0} max={capacity || undefined} style={{ width: '100%' }} addonAfter={tx("لتر")}
                         value={capacity ? Math.round((capacity * levelPct) / 100) : 0}
                         onChange={x => form.setFieldsValue({ levelPct: capacity ? Math.min(100, Math.max(0, ((Number(x) || 0) / capacity) * 100)) : 0 })} />
                     </Form.Item>
@@ -334,22 +335,22 @@ const TankFormModal: React.FC<{
               </div>
             ) : (
               <div className="tf-sec">
-                <div className="tf-sec-title"><span className="ic"><FireOutlined /></span>الحالة</div>
+                <div className="tf-sec-title"><span className="ic"><FireOutlined /></span>{tx("الحالة")}</div>
                 <Row gutter={12}>
-                  <Col xs={24} md={12}><Form.Item name="status" label="حالة الخزان"><Select options={TANK_STATUSES} /></Form.Item></Col>
-                  <Col xs={24} md={12}><div style={{ fontSize: 12, color: '#888', paddingTop: 30 }}>الكمية الحالية: <b>{litres(tank!.currentLevel)}</b> — تتغير بقراءة المستوى أو التعبئة.</div></Col>
+                  <Col xs={24} md={12}><Form.Item name="status" label={tx("حالة الخزان")}><Select options={TANK_STATUSES} /></Form.Item></Col>
+                  <Col xs={24} md={12}><div style={{ fontSize: 12, color: '#888', paddingTop: 30 }}>{tx("الكمية الحالية:")} <b>{litres(tank!.currentLevel)}</b> {tx("— تتغير بقراءة المستوى أو التعبئة.")}</div></Col>
                 </Row>
               </div>
             )}
 
             <div className="tf-sec">
-              <div className="tf-sec-title"><span className="ic"><SafetyCertificateOutlined /></span>التركيب والفحص <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(اختياري)</Text></div>
+              <div className="tf-sec-title"><span className="ic"><SafetyCertificateOutlined /></span>{tx("التركيب والفحص")} <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>{tx("(اختياري)")}</Text></div>
               <Row gutter={12}>
-                <Col xs={24} md={12}><Form.Item name="serialNo" label="الرقم التسلسلي"><Input style={{ direction: 'ltr' }} placeholder="SN-…" /></Form.Item></Col>
-                <Col xs={24} md={12}><Form.Item name="manufacturer" label="الشركة المصنعة"><Input /></Form.Item></Col>
-                <Col xs={24} md={8}><Form.Item name="installDate" label="تاريخ التركيب"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-                <Col xs={24} md={8}><Form.Item name="lastInspectionDate" label="آخر فحص"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
-                <Col xs={24} md={8}><Form.Item name="nextInspectionDate" label="الفحص القادم"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                <Col xs={24} md={12}><Form.Item name="serialNo" label={tx("الرقم التسلسلي")}><Input style={{ direction: 'ltr' }} placeholder="SN-…" /></Form.Item></Col>
+                <Col xs={24} md={12}><Form.Item name="manufacturer" label={tx("الشركة المصنعة")}><Input /></Form.Item></Col>
+                <Col xs={24} md={8}><Form.Item name="installDate" label={tx("تاريخ التركيب")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                <Col xs={24} md={8}><Form.Item name="lastInspectionDate" label={tx("آخر فحص")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+                <Col xs={24} md={8}><Form.Item name="nextInspectionDate" label={tx("الفحص القادم")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
               </Row>
             </div>
           </div>
@@ -447,19 +448,19 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
   }, [rows]);
 
   const saveLevel = async () => {
-    if (!sel || newLevel == null) { message.warning('أدخل المستوى الحالي'); return; }
+    if (!sel || newLevel == null) { message.warning(tx("أدخل المستوى الحالي")); return; }
     const l = mode === 'pct' ? (newLevel / 100) * sel.tank.capacityLitres : newLevel;
-    if (l < 0 || l > sel.tank.capacityLitres) { message.warning(`المستوى يجب أن يكون بين 0 و ${litres(sel.tank.capacityLitres)}`); return; }
-    if (!readAt) { message.warning('حدد تاريخ ووقت القراءة'); return; }
-    if (readAt.isAfter(dayjs().add(5, 'minute'))) { message.warning('وقت القراءة لا يمكن أن يكون في المستقبل'); return; }
-    if (!readBy) { message.warning('اختر من قام بالقراءة'); return; }
+    if (l < 0 || l > sel.tank.capacityLitres) { message.warning(tx("المستوى يجب أن يكون بين 0 و {0}", [litres(sel.tank.capacityLitres)])); return; }
+    if (!readAt) { message.warning(tx("حدد تاريخ ووقت القراءة")); return; }
+    if (readAt.isAfter(dayjs().add(5, 'minute'))) { message.warning(tx("وقت القراءة لا يمكن أن يكون في المستقبل")); return; }
+    if (!readBy) { message.warning(tx("اختر من قام بالقراءة")); return; }
     setSaving(true);
     try {
       await api(`/buildings/${buildingId}/tanks/${sel.tank.id}/levels`, { body: {
         levelLitres: Math.round(l * 1000) / 1000, eventType: 'manual_reading', eventDate: readAt.toISOString(),
         readBy, notes: note.trim() || undefined,
       } });
-      message.success(`تم تسجيل قراءة الخزان ${sel.tank.tankNo} — ${readAt.format('YYYY-MM-DD HH:mm')}`);
+      message.success(tx("تم تسجيل قراءة الخزان {0} — {1}", [sel.tank.tankNo, readAt.format('YYYY-MM-DD HH:mm')]));
       setNewLevel(null); setNote(''); setReadAt(dayjs());
       setKey(k => k + 1);
       loadLevels(sel.tank.id);
@@ -480,26 +481,26 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
       <div className="tk-head">
         <span className="tk-hicon"><FireOutlined /></span>
         <div>
-          <div className="tk-htitle">خزانات الغاز ({rows.length})</div>
-          <div className="tk-hsub">اضغط على الخزان لعرض التفاصيل وسجل المستوى{canManage ? ' وتسجيل قراءة' : ''}</div>
+          <div className="tk-htitle">{tx("خزانات الغاز (")}{rows.length})</div>
+          <div className="tk-hsub">{tx("اضغط على الخزان لعرض التفاصيل وسجل المستوى")}{canManage ? tx(" وتسجيل قراءة") : ''}</div>
         </div>
         <div className="tk-sum">
-          {totals.low > 0 && <Tag color="error" icon={<WarningOutlined />} style={{ margin: 0 }}>{totals.low} منخفض</Tag>}
+          {totals.low > 0 && <Tag color="error" icon={<WarningOutlined />} style={{ margin: 0 }}>{totals.low} {tx("منخفض")}</Tag>}
           {rows.length > 0 && <>
-            <div className="tk-sumbox"><div className="k">المتوفر</div><div className="v" style={{ color: totTone.color }}>{litres(totals.cur)}</div></div>
-            <div className="tk-sumbox"><div className="k">السعة الكاملة</div><div className="v" style={{ color: '#263238' }}>{litres(totals.cap)}</div></div>
-            <div className="tk-sumbox"><div className="k">نسبة الامتلاء</div><div className="v" style={{ color: totTone.color }}>{totals.pct}%</div></div>
+            <div className="tk-sumbox"><div className="k">{tx("المتوفر")}</div><div className="v" style={{ color: totTone.color }}>{litres(totals.cur)}</div></div>
+            <div className="tk-sumbox"><div className="k">{tx("السعة الكاملة")}</div><div className="v" style={{ color: '#263238' }}>{litres(totals.cap)}</div></div>
+            <div className="tk-sumbox"><div className="k">{tx("نسبة الامتلاء")}</div><div className="v" style={{ color: totTone.color }}>{totals.pct}%</div></div>
           </>}
-          <Tooltip title="تحديث"><Button size="small" type="text" icon={<ReloadOutlined />} loading={loading} onClick={() => setKey(k => k + 1)} /></Tooltip>
+          <Tooltip title={tx("تحديث")}><Button size="small" type="text" icon={<ReloadOutlined />} loading={loading} onClick={() => setKey(k => k + 1)} /></Tooltip>
           {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormTank(null)}
-            style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 8, fontWeight: 600 }}>إضافة خزان</Button>}
+            style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 8, fontWeight: 600 }}>{tx("إضافة خزان")}</Button>}
         </div>
       </div>
 
       {loading && !rows.length ? <div style={{ padding: 30, textAlign: 'center' }}><Spin /></div>
-        : !rows.length && error ? <Alert type="warning" showIcon style={{ margin: 12, borderRadius: 8 }} message={`تعذّر تحميل الخزانات: ${error}`} />
-        : !rows.length ? <Empty style={{ padding: '18px 0' }} image={<DatabaseOutlined style={{ fontSize: 34, color: '#ccc' }} />} description="لا توجد خزانات غاز مسجّلة لهذا المبنى">
-            {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={() => setFormTank(null)}>إضافة أول خزان</Button>}
+        : !rows.length && error ? <Alert type="warning" showIcon style={{ margin: 12, borderRadius: 8 }} message={tx("تعذّر تحميل الخزانات: {0}", [error])} />
+        : !rows.length ? <Empty style={{ padding: '18px 0' }} image={<DatabaseOutlined style={{ fontSize: 34, color: '#ccc' }} />} description={tx("لا توجد خزانات غاز مسجّلة لهذا المبنى")}>
+            {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={() => setFormTank(null)}>{tx("إضافة أول خزان")}</Button>}
           </Empty>
         : (
           <div className="tk-grid">
@@ -519,11 +520,11 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
                     {advice[r.tank.id] && (() => {
                       const a = advice[r.tank.id];
                       return (
-                        <Tooltip title={`المتوفر الآن تقديرياً ${litres(a.nowLitres)} (آخر قراءة للخزان − استهلاك عدادات المستأجرين)`}>
+                        <Tooltip title={tx("المتوفر الآن تقديرياً {0} (آخر قراءة للخزان − استهلاك عدادات المستأجرين)", [litres(a.nowLitres)])}>
                           <span className={`tk-advice ${a.kind}`}>
-                            {a.kind === 'now' ? <><WarningOutlined /> يحتاج تعبئة الآن</>
-                              : a.kind === 'soon' ? <><WarningOutlined /> تعبئة خلال {a.days != null && a.days < 1 ? 'يوم' : `${Math.round(a.days ?? 0)} يوم`}</>
-                              : <><CheckOutlined /> لا يحتاج تعبئة</>}
+                            {a.kind === 'now' ? <><WarningOutlined /> {tx("يحتاج تعبئة الآن")}</>
+                              : a.kind === 'soon' ? <><WarningOutlined /> {tx("تعبئة خلال")} {a.days != null && a.days < 1 ? tx("يوم") : tx("{0} يوم", [Math.round(a.days ?? 0)])}</>
+                              : <><CheckOutlined /> {tx("لا يحتاج تعبئة")}</>}
                           </span>
                         </Tooltip>
                       );
@@ -531,23 +532,23 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
                   </div>
                   <div className="tk-row">
                     <div className="tk-pct" style={{ color: tn.color }}>{Math.round(r.tank.levelPct)}<small>%</small></div>
-                    <div className="tk-l"><b>{litres(r.tank.currentLevel)}</b><br />من {litres(r.tank.capacityLitres)}</div>
+                    <div className="tk-l"><b>{litres(r.tank.currentLevel)}</b><br />{tx("من")} {litres(r.tank.capacityLitres)}</div>
                   </div>
                   <div className="tk-bar"><div style={{ width: `${Math.max(0, Math.min(100, r.tank.levelPct))}%`, background: `linear-gradient(90deg, ${tn.f1}, ${tn.f2})` }} /></div>
                   <div className="tk-foot">
-                    <span>{r.lastRefill ? `آخر تعبئة: ${d(r.lastRefill)}` : r.tank.nextInspectionDate ? `الفحص القادم: ${d(r.tank.nextInspectionDate)}` : `السعة ${litres(r.tank.capacityLitres)}`}</span>
-                    {r.openRequest && <span className="tk-req"><ThunderboltOutlined /> تعبئة {r.openRequest}</span>}
+                    <span>{r.lastRefill ? tx("آخر تعبئة: {0}", [d(r.lastRefill)]) : r.tank.nextInspectionDate ? tx("الفحص القادم: {0}", [d(r.tank.nextInspectionDate)]) : tx("السعة {0}", [litres(r.tank.capacityLitres)])}</span>
+                    {r.openRequest && <span className="tk-req"><ThunderboltOutlined /> {tx("تعبئة")} {r.openRequest}</span>}
                   </div>
                   <Button size="small" block icon={<LineChartOutlined />} style={{ marginTop: 10, borderRadius: 8, color: PRIMARY, borderColor: '#cfe3d0' }}
-                    onClick={e => { e.stopPropagation(); setInsightsOpen(true); }}>تحليل الاستهلاك والتعبئة</Button>
+                    onClick={e => { e.stopPropagation(); setInsightsOpen(true); }}>{tx("تحليل الاستهلاك والتعبئة")}</Button>
                 </div>
               );
             })}
             {canManage && (
               <div className="tk tk-add" role="button" tabIndex={0} onClick={() => setFormTank(null)} onKeyDown={e => { if (e.key === 'Enter') setFormTank(null); }}>
                 <span className="tk-add-ic"><PlusOutlined /></span>
-                <div style={{ fontWeight: 700, color: PRIMARY }}>إضافة خزان</div>
-                <div style={{ fontSize: 11.5, color: '#999' }}>تسجيل خزان غاز جديد لهذا المبنى</div>
+                <div style={{ fontWeight: 700, color: PRIMARY }}>{tx("إضافة خزان")}</div>
+                <div style={{ fontSize: 11.5, color: '#999' }}>{tx("تسجيل خزان غاز جديد لهذا المبنى")}</div>
               </div>
             )}
           </div>
@@ -555,7 +556,7 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
 
       {/* ── refill forecast (tenant meters) + refills since the start, month by month ── */}
       <Modal open={insightsOpen} onCancel={() => setInsightsOpen(false)} footer={null} width={1150} centered destroyOnHidden
-        title={<span><LineChartOutlined style={{ color: PRIMARY }} /> تحليل الاستهلاك والتعبئة — خزانات المبنى</span>}
+        title={<span><LineChartOutlined style={{ color: PRIMARY }} /> {tx("تحليل الاستهلاك والتعبئة — خزانات المبنى")}</span>}
         styles={{ body: { maxHeight: '78vh', overflow: 'auto', padding: 0 } }}>
         {insightsOpen && <TankInsights buildingId={buildingId} reloadKey={key + reloadKey} />}
       </Modal>
@@ -563,8 +564,8 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
       {/* ── tank details ── */}
       <Modal open={!!sel} onCancel={() => setSel(null)} footer={null} width={640} centered destroyOnHidden
         title={t && <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingInlineEnd: 28 }}>
-          <span><FireOutlined style={{ color: '#d46b08' }} /> الخزان {t.tankNo} <Text type="secondary" style={{ fontSize: 12 }}>· {t.gasTypeName ?? t.gasType}</Text></span>
-          {canManage && <Button size="small" icon={<EditOutlined />} style={{ marginInlineStart: 'auto' }} onClick={() => setFormTank(t)}>تعديل البيانات</Button>}
+          <span><FireOutlined style={{ color: '#d46b08' }} /> {tx("الخزان")} {t.tankNo} <Text type="secondary" style={{ fontSize: 12 }}>· {t.gasTypeName ?? t.gasType}</Text></span>
+          {canManage && <Button size="small" icon={<EditOutlined />} style={{ marginInlineStart: 'auto' }} onClick={() => setFormTank(t)}>{tx("تعديل البيانات")}</Button>}
         </div>}>
         {t && sel && (
           <>
@@ -576,25 +577,25 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
               </div>
             </div>
             <div className="ty-stats">
-              <div><div className="k">المتوفر حالياً</div><div className="v" style={{ color: tone(t).color }}>{litres(t.currentLevel)}</div>{t.currentLevelM3 != null && <div className="k">≈ {Number(t.currentLevelM3).toLocaleString()} م³</div>}</div>
-              <div><div className="k">السعة الكاملة</div><div className="v">{litres(t.capacityLitres)}</div></div>
-              <div><div className="k">المساحة الفارغة</div><div className="v">{litres(t.capacityLitres - t.currentLevel)}</div><div className="k">كمية التعبئة الممكنة</div></div>
-              <div><div className="k">الحالة</div><div className="v" style={{ color: tone(t).color }}>{t.statusLabel ?? tone(t).label}</div></div>
+              <div><div className="k">{tx("المتوفر حالياً")}</div><div className="v" style={{ color: tone(t).color }}>{litres(t.currentLevel)}</div>{t.currentLevelM3 != null && <div className="k">≈ {Number(t.currentLevelM3).toLocaleString()} {tx("م³")}</div>}</div>
+              <div><div className="k">{tx("السعة الكاملة")}</div><div className="v">{litres(t.capacityLitres)}</div></div>
+              <div><div className="k">{tx("المساحة الفارغة")}</div><div className="v">{litres(t.capacityLitres - t.currentLevel)}</div><div className="k">{tx("كمية التعبئة الممكنة")}</div></div>
+              <div><div className="k">{tx("الحالة")}</div><div className="v" style={{ color: tone(t).color }}>{t.statusLabel ?? tone(t).label}</div></div>
             </div>
             {t.levelPct < LOW_PCT && <Alert type="error" showIcon style={{ marginBottom: 12, borderRadius: 8 }}
-              message={sel.openRequest ? `المستوى منخفض — يوجد طلب تعبئة مفتوح ${sel.openRequest}` : 'المستوى منخفض — يُنصح بإنشاء طلب تعبئة'} />}
+              message={sel.openRequest ? tx("المستوى منخفض — يوجد طلب تعبئة مفتوح {0}", [sel.openRequest]) : tx("المستوى منخفض — يُنصح بإنشاء طلب تعبئة")} />}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', fontSize: 12, color: '#666', marginBottom: 14 }}>
-              <span><CalendarOutlined /> آخر تعبئة: <b>{d(sel.lastRefill)}</b></span>
-              <span><SafetyCertificateOutlined /> آخر فحص: <b>{d(t.lastInspectionDate)}</b></span>
-              <span style={{ color: inspDue != null && inspDue < 0 ? '#c62828' : undefined }}><SafetyCertificateOutlined /> الفحص القادم: <b>{d(t.nextInspectionDate)}</b>
-                {inspDue != null && inspDue < 0 && <Tag color="error" style={{ marginInlineStart: 6 }}>متأخر {Math.abs(inspDue)} يوم</Tag>}</span>
+              <span><CalendarOutlined /> {tx("آخر تعبئة:")} <b>{d(sel.lastRefill)}</b></span>
+              <span><SafetyCertificateOutlined /> {tx("آخر فحص:")} <b>{d(t.lastInspectionDate)}</b></span>
+              <span style={{ color: inspDue != null && inspDue < 0 ? '#c62828' : undefined }}><SafetyCertificateOutlined /> {tx("الفحص القادم:")} <b>{d(t.nextInspectionDate)}</b>
+                {inspDue != null && inspDue < 0 && <Tag color="error" style={{ marginInlineStart: 6 }}>{tx("متأخر")} {Math.abs(inspDue)} {tx("يوم")}</Tag>}</span>
               {t.serialNo && <span>S/N: <b style={{ fontFamily: 'monospace' }}>{t.serialNo}</b></span>}
               {t.manufacturer && <span><ExperimentOutlined /> {t.manufacturer}</span>}
-              {t.installDate && <span>التركيب: <b>{d(t.installDate)}</b></span>}
+              {t.installDate && <span>{tx("التركيب:")} <b>{d(t.installDate)}</b></span>}
             </div>
 
-            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}><HistoryOutlined /> سجل المستوى</div>
-            {levels == null ? <Spin size="small" /> : levels.length === 0 ? <Text type="secondary" style={{ fontSize: 12 }}>لا يوجد سجل.</Text> : (
+            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}><HistoryOutlined /> {tx("سجل المستوى")}</div>
+            {levels == null ? <Spin size="small" /> : levels.length === 0 ? <Text type="secondary" style={{ fontSize: 12 }}>{tx("لا يوجد سجل.")}</Text> : (
               <>
                 <Sparkline rows={levels} />
                 <div className="ty-hist" style={{ marginTop: 8 }}>
@@ -611,8 +612,8 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
                         {(l.readBy || l.notes || l.enteredBy) && (
                           <div className="ty-hmeta">
                             {litres(l.levelLitres)}
-                            {l.readBy && <> · <UserOutlined /> قرأها: <b>{l.readBy}</b></>}
-                            {l.enteredBy && l.enteredBy !== l.readBy && <> · أدخلها: {l.enteredBy}</>}
+                            {l.readBy && <> · <UserOutlined /> {tx("قرأها:")} <b>{l.readBy}</b></>}
+                            {l.enteredBy && l.enteredBy !== l.readBy && <> {tx("· أدخلها:")} {l.enteredBy}</>}
                             {l.notes && <> · <span style={{ color: '#666' }}>{l.notes}</span></>}
                           </div>
                         )}
@@ -625,44 +626,44 @@ const BuildingTanksYard: React.FC<Props> = ({ buildingId, canManage, reloadKey =
 
             {canManage && (
               <div className="ty-form">
-                <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: PRIMARY }}><EditOutlined /> تسجيل قراءة مستوى</div>
+                <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: PRIMARY }}><EditOutlined /> {tx("تسجيل قراءة مستوى")}</div>
                 <Row gutter={[10, 10]}>
                   <Col xs={24} md={12}>
-                    <div className="ty-lbl">مستوى الخزان <span className="req">*</span></div>
+                    <div className="ty-lbl">{tx("مستوى الخزان")} <span className="req">*</span></div>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <Radio.Group value={mode} onChange={e => { setMode(e.target.value); setNewLevel(null); }} optionType="button" buttonStyle="solid">
                         <Radio.Button value="pct">%</Radio.Button>
-                        <Radio.Button value="litres">لتر</Radio.Button>
+                        <Radio.Button value="litres">{tx("لتر")}</Radio.Button>
                       </Radio.Group>
                       <InputNumber min={0} max={mode === 'pct' ? 100 : t.capacityLitres} value={newLevel} onChange={v => setNewLevel(v)} style={{ flex: 1 }}
-                        addonAfter={mode === 'pct' ? '%' : 'لتر'} placeholder={mode === 'pct' ? String(Math.round(t.levelPct)) : String(Math.round(t.currentLevel))} />
+                        addonAfter={mode === 'pct' ? '%' : tx("لتر")} placeholder={mode === 'pct' ? String(Math.round(t.levelPct)) : String(Math.round(t.currentLevel))} />
                     </div>
                     {newLevel != null && <div className="ty-hint">= {mode === 'pct' ? litres((newLevel / 100) * t.capacityLitres) : `${Math.round((newLevel / t.capacityLitres) * 100)}%`}</div>}
                   </Col>
                   <Col xs={24} md={12}>
-                    <div className="ty-lbl">تاريخ ووقت القراءة <span className="req">*</span></div>
+                    <div className="ty-lbl">{tx("تاريخ ووقت القراءة")} <span className="req">*</span></div>
                     <DatePicker showTime={{ format: 'HH:mm' }} format="YYYY-MM-DD HH:mm" value={readAt} onChange={setReadAt} style={{ width: '100%' }}
                       disabledDate={x => x.isAfter(dayjs(), 'day')} allowClear={false} />
                   </Col>
                   <Col xs={24} md={12}>
-                    <div className="ty-lbl">قام بالقراءة <span className="req">*</span></div>
+                    <div className="ty-lbl">{tx("قام بالقراءة")} <span className="req">*</span></div>
                     <Select showSearch allowClear value={readBy} onChange={v => setReadBy(v)} style={{ width: '100%' }} optionFilterProp="label"
-                      placeholder="اختر الموظف" suffixIcon={<UserOutlined />}
-                      notFoundContent="لا يوجد موظفون"
+                      placeholder={tx("اختر الموظف")} suffixIcon={<UserOutlined />}
+                      notFoundContent={tx("لا يوجد موظفون")}
                       options={[
-                        { label: 'الموظفون', options: staff.employees.map(e => ({ value: e.name, label: e.phone ? `${e.name} — ${e.phone}` : e.name })) },
-                        ...(staff.drivers.length ? [{ label: 'السائقون', options: staff.drivers.map(d => ({ value: d.name, label: d.phone ? `${d.name} — ${d.phone}` : d.name })) }] : []),
+                        { label: tx("الموظفون"), options: staff.employees.map(e => ({ value: e.name, label: e.phone ? `${e.name} — ${e.phone}` : e.name })) },
+                        ...(staff.drivers.length ? [{ label: tx("السائقون"), options: staff.drivers.map(d => ({ value: d.name, label: d.phone ? `${d.name} — ${d.phone}` : d.name })) }] : []),
                       ]} />
                   </Col>
                   <Col xs={24} md={12}>
-                    <div className="ty-lbl">ملاحظات</div>
+                    <div className="ty-lbl">{tx("ملاحظات")}</div>
                     <Input.TextArea value={note} onChange={e => setNote(e.target.value)} autoSize={{ minRows: 1, maxRows: 4 }} maxLength={500}
-                      placeholder="مثال: قراءة المؤشر الخارجي / رائحة غاز / المؤشر غير واضح" />
+                      placeholder={tx("مثال: قراءة المؤشر الخارجي / رائحة غاز / المؤشر غير واضح")} />
                   </Col>
                 </Row>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
-                  <span style={{ fontSize: 11, color: '#999', flex: 1 }}>التعبئة تُسجَّل من خلال طلبات التعبئة. القراءة بتاريخ أقدم من آخر قراءة تُحفظ في السجل دون تغيير المستوى الحالي.</span>
-                  <Button type="primary" loading={saving} onClick={saveLevel} style={{ background: PRIMARY, borderColor: PRIMARY, minWidth: 120, fontWeight: 600 }}>حفظ القراءة</Button>
+                  <span style={{ fontSize: 11, color: '#999', flex: 1 }}>{tx("التعبئة تُسجَّل من خلال طلبات التعبئة. القراءة بتاريخ أقدم من آخر قراءة تُحفظ في السجل دون تغيير المستوى الحالي.")}</span>
+                  <Button type="primary" loading={saving} onClick={saveLevel} style={{ background: PRIMARY, borderColor: PRIMARY, minWidth: 120, fontWeight: 600 }}>{tx("حفظ القراءة")}</Button>
                 </div>
               </div>
             )}

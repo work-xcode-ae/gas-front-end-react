@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from './client';
+import { tx } from '../utils/tx';
 
 /** Company branding used by the portal shell: app name (browser tab + header), browser icon and logo. */
 export interface Branding {
@@ -30,7 +31,7 @@ export const brandingFileUrl = (path?: string | null) => (path ? `${API_BASE}/fi
 /** App name in the requested language, falling back to the other language, then to the built-in name. */
 export function appName(b: Branding | null, lang: string): string {
   const ar = b?.nameAr?.trim(); const en = b?.nameEn?.trim();
-  return (lang === 'ar' ? ar || en : en || ar) || (lang === 'ar' ? 'سدرة للبترول' : 'Sedra Petrol');
+  return (lang === 'ar' ? ar || en : en || ar) || (lang === 'ar' ? tx("سدرة للبترول") : 'Sedra Petrol');
 }
 
 /** Sets the browser tab title and icon from the company information. */

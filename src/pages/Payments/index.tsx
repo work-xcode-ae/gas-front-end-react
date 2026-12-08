@@ -11,6 +11,7 @@ import {
   PRIMARY, DARK, GOLD, money, PAYMENT_METHODS, PAYMENT_STATUS, PRINT_CSS, CustomerSelect, RecordPaymentModal, methodLabel,
 } from '../Invoices/shared';
 import { InvoiceDrawer } from '../Invoices';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 
@@ -44,17 +45,17 @@ function ReceiptDrawer({ id, onClose, onChanged, onOpenInvoice }: { id: number |
 
   return (
     <Drawer open={!!id} onClose={onClose} width={Math.min(window.innerWidth - 40, 760)} destroyOnClose
-      title={<Space><WalletOutlined style={{ color: PRIMARY }} /><span>سند قبض {p?.receiptNo ?? ''}</span>{p && <Tag color={PAYMENT_STATUS[p.status ?? '']?.color}>{PAYMENT_STATUS[p.status ?? '']?.label ?? p.statusLabel}</Tag>}</Space>}
+      title={<Space><WalletOutlined style={{ color: PRIMARY }} /><span>{tx("سند قبض")} {p?.receiptNo ?? ''}</span>{p && <Tag color={PAYMENT_STATUS[p.status ?? '']?.color}>{PAYMENT_STATUS[p.status ?? '']?.label ?? p.statusLabel}</Tag>}</Space>}
       extra={p && (
         <Space wrap className="no-print">
-          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>طباعة / PDF</Button>
+          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{tx("طباعة / PDF")}</Button>
           {!dead && p.unallocated > 0 && can('payments.manage') && (
-            <Button icon={<BranchesOutlined />} loading={busy} onClick={() => act(() => api(`/payments/${p.id}/allocate`, { method: 'POST', body: [] }), 'تم تخصيص الرصيد على الفواتير المفتوحة')}>
-              تخصيص الرصيد ({money(p.unallocated)})
+            <Button icon={<BranchesOutlined />} loading={busy} onClick={() => act(() => api(`/payments/${p.id}/allocate`, { method: 'POST', body: [] }), tx("تم تخصيص الرصيد على الفواتير المفتوحة"))}>
+              {tx("تخصيص الرصيد (")}{money(p.unallocated)})
             </Button>)}
           {!dead && can('payments.cancel') && <>
-            {p.method === 'cheque' && <Button danger icon={<RollbackOutlined />} onClick={() => { setReason(''); setCancelMode('bounce'); }}>شيك مرتجع</Button>}
-            <Button danger icon={<StopOutlined />} onClick={() => { setReason(''); setCancelMode('cancel'); }}>إلغاء السند</Button>
+            {p.method === 'cheque' && <Button danger icon={<RollbackOutlined />} onClick={() => { setReason(''); setCancelMode('bounce'); }}>{tx("شيك مرتجع")}</Button>}
+            <Button danger icon={<StopOutlined />} onClick={() => { setReason(''); setCancelMode('cancel'); }}>{tx("إلغاء السند")}</Button>
           </>}
         </Space>
       )}>
@@ -63,43 +64,43 @@ function ReceiptDrawer({ id, onClose, onChanged, onOpenInvoice }: { id: number |
         <div className="print-sheet" style={{ background: '#fff', border: '1px solid #f0f0f0', borderRadius: 10, padding: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `3px solid ${GOLD}`, paddingBottom: 12, marginBottom: 16 }}>
             <div>
-              <Title level={4} style={{ margin: 0, color: PRIMARY }}>سند قبض</Title>
+              <Title level={4} style={{ margin: 0, color: PRIMARY }}>{tx("سند قبض")}</Title>
               <div style={{ fontSize: 12, color: '#888' }}>RECEIPT VOUCHER</div>
             </div>
             <div style={{ textAlign: 'end' }}>
               <div style={{ fontFamily: 'monospace', fontSize: 15 }}>{p.receiptNo}</div>
-              <div style={{ fontSize: 12 }}>التاريخ: <b>{p.date}</b></div>
+              <div style={{ fontSize: 12 }}>{tx("التاريخ:")} <b>{p.date}</b></div>
             </div>
           </div>
-          {dead && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={p.status === 'bounced' ? 'شيك مرتجع — تم عكس القيد وإعادة فتح الفواتير' : 'سند ملغى — تم عكس القيد وإعادة فتح الفواتير'} />}
+          {dead && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={p.status === 'bounced' ? tx("شيك مرتجع — تم عكس القيد وإعادة فتح الفواتير") : tx("سند ملغى — تم عكس القيد وإعادة فتح الفواتير")} />}
           <Row gutter={16} style={{ fontSize: 13, marginBottom: 12 }}>
-            <Col span={12}>استلمنا من: <b>{p.tenant}</b></Col>
-            <Col span={12}>المبلغ: <b style={{ fontSize: 18, color: PRIMARY }}>{money(p.amount)}</b></Col>
-            <Col span={12} style={{ marginTop: 8 }}>طريقة الدفع: <b>{methodLabel(p.method)}</b></Col>
-            <Col span={12} style={{ marginTop: 8 }}>المرجع: <b>{p.reference ?? '—'}</b></Col>
-            <Col span={12} style={{ marginTop: 8 }}>استلمها: <b>{p.receivedBy ?? '—'}</b></Col>
-            <Col span={12} style={{ marginTop: 8 }}>غير مخصص (رصيد دائن): <b style={{ color: '#1677ff' }}>{money(p.unallocated)}</b></Col>
+            <Col span={12}>{tx("استلمنا من:")} <b>{p.tenant}</b></Col>
+            <Col span={12}>{tx("المبلغ:")} <b style={{ fontSize: 18, color: PRIMARY }}>{money(p.amount)}</b></Col>
+            <Col span={12} style={{ marginTop: 8 }}>{tx("طريقة الدفع:")} <b>{methodLabel(p.method)}</b></Col>
+            <Col span={12} style={{ marginTop: 8 }}>{tx("المرجع:")} <b>{p.reference ?? '—'}</b></Col>
+            <Col span={12} style={{ marginTop: 8 }}>{tx("استلمها:")} <b>{p.receivedBy ?? '—'}</b></Col>
+            <Col span={12} style={{ marginTop: 8 }}>{tx("غير مخصص (رصيد دائن):")} <b style={{ color: '#1677ff' }}>{money(p.unallocated)}</b></Col>
           </Row>
-          <Divider titlePlacement="right" style={{ fontSize: 13 }}>الفواتير المسددة بهذا السند</Divider>
-          <Table size="small" rowKey="id" pagination={false} dataSource={data.allocations ?? []} locale={{ emptyText: 'غير مخصص لأي فاتورة' }}
+          <Divider titlePlacement="right" style={{ fontSize: 13 }}>{tx("الفواتير المسددة بهذا السند")}</Divider>
+          <Table size="small" rowKey="id" pagination={false} dataSource={data.allocations ?? []} locale={{ emptyText: tx("غير مخصص لأي فاتورة") }}
             columns={[
-              { title: 'الفاتورة', dataIndex: 'invoiceNo', render: (v, a: any) => <a className="no-print-link" onClick={() => onOpenInvoice(a.invoiceId)}>{v}</a> },
-              { title: 'تاريخ الفاتورة', dataIndex: 'issueDate' },
-              { title: 'إجمالي الفاتورة', dataIndex: 'totalAmount', render: money },
-              { title: 'المبلغ المخصص', dataIndex: 'amount', render: v => <Text strong>{money(v)}</Text> },
+              { title: tx("الفاتورة"), dataIndex: 'invoiceNo', render: (v, a: any) => <a className="no-print-link" onClick={() => onOpenInvoice(a.invoiceId)}>{v}</a> },
+              { title: tx("تاريخ الفاتورة"), dataIndex: 'issueDate' },
+              { title: tx("إجمالي الفاتورة"), dataIndex: 'totalAmount', render: money },
+              { title: tx("المبلغ المخصص"), dataIndex: 'amount', render: v => <Text strong>{money(v)}</Text> },
             ]} />
-          {p.notes && <div style={{ marginTop: 12, fontSize: 12, color: '#666', whiteSpace: 'pre-wrap' }}>ملاحظات: {p.notes}</div>}
+          {p.notes && <div style={{ marginTop: 12, fontSize: 12, color: '#666', whiteSpace: 'pre-wrap' }}>{tx("ملاحظات:")} {p.notes}</div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 48, fontSize: 12, color: '#888' }}>
-            <span>توقيع المستلم: ____________</span><span>الختم: ____________</span>
+            <span>{tx("توقيع المستلم: ____________")}</span><span>{tx("الختم: ____________")}</span>
           </div>
         </div>
       )}
-      <Modal open={!!cancelMode} title={cancelMode === 'bounce' ? 'تسجيل شيك مرتجع' : 'إلغاء سند القبض'} okText="تأكيد" cancelText="رجوع"
+      <Modal open={!!cancelMode} title={cancelMode === 'bounce' ? tx("تسجيل شيك مرتجع") : tx("إلغاء سند القبض")} okText={tx("تأكيد")} cancelText={tx("رجوع")}
         okButtonProps={{ danger: true, disabled: !reason.trim() }} confirmLoading={busy} onCancel={() => setCancelMode(null)}
         onOk={() => act(async () => { await api(`/payments/${p!.id}/cancel`, { method: 'POST', body: { reason, bounced: cancelMode === 'bounce' } }); setCancelMode(null); },
-          cancelMode === 'bounce' ? 'تم تسجيل الشيك كمرتجع' : 'تم إلغاء السند')}>
-        <Alert type="warning" showIcon style={{ marginBottom: 10 }} message="يُعكس القيد المحاسبي وتُعاد الفواتير المسددة بهذا السند إلى حالة غير مسددة." />
-        <Input.TextArea rows={3} placeholder="السبب (إلزامي)" value={reason} onChange={e => setReason(e.target.value)} />
+          cancelMode === 'bounce' ? tx("تم تسجيل الشيك كمرتجع") : tx("تم إلغاء السند"))}>
+        <Alert type="warning" showIcon style={{ marginBottom: 10 }} message={tx("يُعكس القيد المحاسبي وتُعاد الفواتير المسددة بهذا السند إلى حالة غير مسددة.")} />
+        <Input.TextArea rows={3} placeholder={tx("السبب (إلزامي)")} value={reason} onChange={e => setReason(e.target.value)} />
       </Modal>
     </Drawer>
   );
@@ -139,10 +140,10 @@ const PaymentsPage: React.FC = () => {
 
   const shown = view === 'unallocated' ? rows.filter(r => r.unallocated > 0 && r.status !== 'cancelled' && r.status !== 'bounced') : rows;
   const tiles = [
-    { label: `المحصّل (${kpi.count} سند)`, value: money(kpi.total), color: PRIMARY, bg: '#e8f5e9', icon: <CheckCircleOutlined /> },
-    { label: `قيد التحصيل / شيكات (${kpi.pendingCount})`, value: money(kpi.pending), color: '#d48806', bg: '#fffbe6', icon: <ClockCircleOutlined />, onClick: () => setStatus('pending') },
-    { label: 'أرصدة دائنة غير مخصصة', value: money(kpi.unallocated), color: '#1677ff', bg: '#e6f4ff', icon: <BranchesOutlined />, onClick: () => setView('unallocated') },
-    { label: `ملغاة / مرتجعة (${kpi.badCount})`, value: money(kpi.bad), color: '#cf1322', bg: '#fff1f0', icon: <WarningOutlined /> },
+    { label: tx("المحصّل ({0} سند)", [kpi.count]), value: money(kpi.total), color: PRIMARY, bg: '#e8f5e9', icon: <CheckCircleOutlined /> },
+    { label: tx("قيد التحصيل / شيكات ({0})", [kpi.pendingCount]), value: money(kpi.pending), color: '#d48806', bg: '#fffbe6', icon: <ClockCircleOutlined />, onClick: () => setStatus('pending') },
+    { label: tx("أرصدة دائنة غير مخصصة"), value: money(kpi.unallocated), color: '#1677ff', bg: '#e6f4ff', icon: <BranchesOutlined />, onClick: () => setView('unallocated') },
+    { label: tx("ملغاة / مرتجعة ({0})", [kpi.badCount]), value: money(kpi.bad), color: '#cf1322', bg: '#fff1f0', icon: <WarningOutlined /> },
   ];
 
   return (
@@ -151,11 +152,11 @@ const PaymentsPage: React.FC = () => {
         display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
         <span style={{ width: 46, height: 46, borderRadius: 12, background: 'rgba(201,168,76,.18)', color: GOLD, fontSize: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><DollarOutlined /></span>
         <div>
-          <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>المدفوعات وسندات القبض</div>
-          <div style={{ color: 'rgba(255,255,255,.72)', fontSize: 12.5 }}>تحصيل المستأجرين والعملاء، تخصيصها على الفواتير، والشيكات المرتجعة</div>
+          <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>{tx("المدفوعات وسندات القبض")}</div>
+          <div style={{ color: 'rgba(255,255,255,.72)', fontSize: 12.5 }}>{tx("تحصيل المستأجرين والعملاء، تخصيصها على الفواتير، والشيكات المرتجعة")}</div>
         </div>
         {can('payments.manage') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewOpen(true)}
-          style={{ marginInlineStart: 'auto', background: GOLD, borderColor: GOLD, color: DARK, fontWeight: 700 }}>تسجيل دفعة</Button>}
+          style={{ marginInlineStart: 'auto', background: GOLD, borderColor: GOLD, color: DARK, fontWeight: 700 }}>{tx("تسجيل دفعة")}</Button>}
       </div>
 
       <Row gutter={[10, 10]} style={{ marginBottom: 14 }}>
@@ -178,28 +179,28 @@ const PaymentsPage: React.FC = () => {
 
       <Card styles={{ body: { padding: 14 } }} style={{ borderRadius: 12 }}>
         <Space wrap style={{ marginBottom: 12 }}>
-          <Segmented value={view} onChange={v => setView(v as any)} options={[{ value: 'all', label: 'الكل' }, { value: 'unallocated', label: 'غير مخصصة' }]} />
+          <Segmented value={view} onChange={v => setView(v as any)} options={[{ value: 'all', label: tx("الكل") }, { value: 'unallocated', label: tx("غير مخصصة") }]} />
           <DatePicker.RangePicker value={range as any} onChange={v => setRange(v as any)} />
           <CustomerSelect allowClear value={tenantId} onChange={v => setTenantId(v)} style={{ width: 200 }} />
-          <Select allowClear placeholder="طريقة الدفع" style={{ width: 140 }} value={method} onChange={setMethod} options={PAYMENT_METHODS} />
-          <Select allowClear placeholder="الحالة" style={{ width: 140 }} value={status} onChange={setStatus}
+          <Select allowClear placeholder={tx("طريقة الدفع")} style={{ width: 140 }} value={method} onChange={setMethod} options={PAYMENT_METHODS} />
+          <Select allowClear placeholder={tx("الحالة")} style={{ width: 140 }} value={status} onChange={setStatus}
             options={Object.entries(PAYMENT_STATUS).map(([k, v]) => ({ value: k, label: v.label }))} />
-          <Input.Search allowClear placeholder="رقم السند / المرجع / العميل" prefix={<SearchOutlined />} style={{ width: 230 }} onSearch={setSearch} />
+          <Input.Search allowClear placeholder={tx("رقم السند / المرجع / العميل")} prefix={<SearchOutlined />} style={{ width: 230 }} onSearch={setSearch} />
           <Button icon={<ReloadOutlined />} onClick={load} />
         </Space>
         <Table<PaymentRow> size="small" rowKey="id" loading={loading} dataSource={shown} scroll={{ x: 1000 }}
-          pagination={{ pageSize: 20, showTotal: t => `${t} سند`, showSizeChanger: false }} locale={{ emptyText: <Empty description="لا توجد مدفوعات" /> }}
+          pagination={{ pageSize: 20, showTotal: t => tx("{0} سند", [t]), showSizeChanger: false }} locale={{ emptyText: <Empty description={tx("لا توجد مدفوعات")} /> }}
           onRow={r => ({ onClick: () => setOpenId(r.id), style: { cursor: 'pointer', opacity: r.status === 'cancelled' || r.status === 'bounced' ? 0.6 : 1 } })}
           columns={[
-            { title: 'سند القبض', dataIndex: 'receiptNo', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12, color: PRIMARY }}>{v}</Text> },
-            { title: 'التاريخ', dataIndex: 'date', width: 100 },
-            { title: 'العميل', dataIndex: 'tenant' },
-            { title: 'الطريقة', dataIndex: 'method', render: (v, r) => <div>{methodLabel(v)}{r.reference && <div style={{ fontSize: 11, color: '#888' }}>{r.reference}</div>}</div> },
-            { title: 'الفواتير', dataIndex: 'invoiceLabel', render: v => v ? <Text style={{ fontSize: 11 }}>{v}</Text> : <Text type="secondary">—</Text> },
-            { title: 'المبلغ', dataIndex: 'amount', align: 'end' as const, render: v => <Text strong>{money(v)}</Text> },
-            { title: 'غير مخصص', dataIndex: 'unallocated', align: 'end' as const, render: v => Number(v) > 0 ? <Text style={{ color: '#1677ff' }}>{money(v)}</Text> : '—' },
-            { title: 'الحالة', dataIndex: 'status', render: (s, r) => <Tag color={PAYMENT_STATUS[s ?? '']?.color}>{PAYMENT_STATUS[s ?? '']?.label ?? r.statusLabel}</Tag> },
-            { title: 'المستلم', dataIndex: 'receivedBy', render: v => v ?? '—' },
+            { title: tx("سند القبض"), dataIndex: 'receiptNo', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12, color: PRIMARY }}>{v}</Text> },
+            { title: tx("التاريخ"), dataIndex: 'date', width: 100 },
+            { title: tx("العميل"), dataIndex: 'tenant' },
+            { title: tx("الطريقة"), dataIndex: 'method', render: (v, r) => <div>{methodLabel(v)}{r.reference && <div style={{ fontSize: 11, color: '#888' }}>{r.reference}</div>}</div> },
+            { title: tx("الفواتير"), dataIndex: 'invoiceLabel', render: v => v ? <Text style={{ fontSize: 11 }}>{v}</Text> : <Text type="secondary">—</Text> },
+            { title: tx("المبلغ"), dataIndex: 'amount', align: 'end' as const, render: v => <Text strong>{money(v)}</Text> },
+            { title: tx("غير مخصص"), dataIndex: 'unallocated', align: 'end' as const, render: v => Number(v) > 0 ? <Text style={{ color: '#1677ff' }}>{money(v)}</Text> : '—' },
+            { title: tx("الحالة"), dataIndex: 'status', render: (s, r) => <Tag color={PAYMENT_STATUS[s ?? '']?.color}>{PAYMENT_STATUS[s ?? '']?.label ?? r.statusLabel}</Tag> },
+            { title: tx("المستلم"), dataIndex: 'receivedBy', render: v => v ?? '—' },
           ]} />
       </Card>
 

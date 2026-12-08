@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { buildingsApi, type BuildingInput } from '../../api/buildings';
 import { useReference, locName } from '../../api/reference';
 import { errorMessage } from '../../api/client';
+import { tx } from '../../utils/tx';
 
 const PRIMARY = '#1a5c2a';
 
@@ -59,50 +60,50 @@ const EditBuildingModal: React.FC<{ buildingId: number | null; onClose: () => vo
     setSaving(true);
     try {
       await buildingsApi.update(buildingId!, body);
-      message.success(`تم حفظ بيانات المبنى ${code}`);
+      message.success(tx("تم حفظ بيانات المبنى {0}", [code]));
       onSaved();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
 
   return (
     <Modal open={!!buildingId} onCancel={onClose} width={760} centered destroyOnHidden maskClosable={!saving}
-      title={<span><BankOutlined style={{ color: PRIMARY }} /> تعديل بيانات المبنى {code}</span>}
+      title={<span><BankOutlined style={{ color: PRIMARY }} /> {tx("تعديل بيانات المبنى")} {code}</span>}
       footer={<div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <Button onClick={onClose} disabled={saving}>إلغاء</Button>
+        <Button onClick={onClose} disabled={saving}>{tx("إلغاء")}</Button>
         <Button type="primary" icon={<EditOutlined />} loading={saving} disabled={loading || !!error} onClick={save}
-          style={{ background: PRIMARY, borderColor: PRIMARY, minWidth: 140, fontWeight: 600 }}>حفظ التعديلات</Button>
+          style={{ background: PRIMARY, borderColor: PRIMARY, minWidth: 140, fontWeight: 600 }}>{tx("حفظ التعديلات")}</Button>
       </div>}>
       {error ? <Alert type="error" showIcon message={error} /> : (
         <Spin spinning={loading}>
           <Form form={form} layout="vertical" requiredMark="optional">
-            <div style={{ fontWeight: 700, color: PRIMARY, margin: '4px 0 10px' }}><InfoCircleOutlined /> البيانات الأساسية</div>
+            <div style={{ fontWeight: 700, color: PRIMARY, margin: '4px 0 10px' }}><InfoCircleOutlined /> {tx("البيانات الأساسية")}</div>
             <Row gutter={12}>
-              <Col xs={24} md={12}><Form.Item name="nameAr" label="اسم المبنى (عربي)" rules={[{ required: true, whitespace: true, message: 'مطلوب' }]}><Input /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name="nameEn" label="اسم المبنى (إنجليزي)"><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
-              <Col xs={24} md={8}><Form.Item name="buildingType" label="نوع المبنى"><Select allowClear options={lk('BUILDING_TYPE')} /></Form.Item></Col>
-              <Col xs={24} md={8}><Form.Item name="status" label="الحالة" extra="«غير نشط» يوقف المبنى دون حذفه"><Select options={lk('BUILDING_STATUS')} /></Form.Item></Col>
-              <Col xs={24} md={8}><Form.Item name="totalFloors" label="عدد الطوابق"><InputNumber min={0} max={200} style={{ width: '100%' }} /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="nameAr" label={tx("اسم المبنى (عربي)")} rules={[{ required: true, whitespace: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="nameEn" label={tx("اسم المبنى (إنجليزي)")}><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
+              <Col xs={24} md={8}><Form.Item name="buildingType" label={tx("نوع المبنى")}><Select allowClear options={lk('BUILDING_TYPE')} /></Form.Item></Col>
+              <Col xs={24} md={8}><Form.Item name="status" label={tx("الحالة")} extra={tx("«غير نشط» يوقف المبنى دون حذفه")}><Select options={lk('BUILDING_STATUS')} /></Form.Item></Col>
+              <Col xs={24} md={8}><Form.Item name="totalFloors" label={tx("عدد الطوابق")}><InputNumber min={0} max={200} style={{ width: '100%' }} /></Form.Item></Col>
               <Col xs={24} md={8}>
-                <Form.Item name="branchId" label="الفرع" rules={[{ required: true, message: 'مطلوب' }]}>
+                <Form.Item name="branchId" label={tx("الفرع")} rules={[{ required: true, message: tx("مطلوب") }]}>
                   <Select options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) }))} />
                 </Form.Item>
               </Col>
             </Row>
-            <div style={{ fontWeight: 700, color: PRIMARY, margin: '4px 0 10px' }}><EnvironmentOutlined /> الموقع</div>
+            <div style={{ fontWeight: 700, color: PRIMARY, margin: '4px 0 10px' }}><EnvironmentOutlined /> {tx("الموقع")}</div>
             <Row gutter={12}>
               <Col xs={24} md={8}>
-                <Form.Item name="emirateId" label="الإمارة">
+                <Form.Item name="emirateId" label={tx("الإمارة")}>
                   <Select allowClear options={(ref?.emirates ?? []).map(e => ({ value: e.id, label: locName(e, isAr) }))} onChange={() => form.setFieldsValue({ cityId: undefined })} />
                 </Form.Item>
               </Col>
-              <Col xs={24} md={8}><Form.Item name="cityId" label="المدينة"><Select allowClear showSearch optionFilterProp="label" options={cities.map(c => ({ value: c.id, label: locName(c, isAr) }))} /></Form.Item></Col>
-              <Col xs={24} md={8}><Form.Item name="zone" label="المنطقة"><Input /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name="street" label="الشارع"><Input /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name="poBox" label="صندوق البريد"><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
-              <Col span={24}><Form.Item name="address" label="العنوان"><Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name="latitude" label="خط العرض"><InputNumber style={{ width: '100%' }} step={0.000001} /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name="longitude" label="خط الطول"><InputNumber style={{ width: '100%' }} step={0.000001} /></Form.Item></Col>
-              <Col span={24}><Form.Item name="notes" label="ملاحظات"><Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} maxLength={1000} /></Form.Item></Col>
+              <Col xs={24} md={8}><Form.Item name="cityId" label={tx("المدينة")}><Select allowClear showSearch optionFilterProp="label" options={cities.map(c => ({ value: c.id, label: locName(c, isAr) }))} /></Form.Item></Col>
+              <Col xs={24} md={8}><Form.Item name="zone" label={tx("المنطقة")}><Input /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="street" label={tx("الشارع")}><Input /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="poBox" label={tx("صندوق البريد")}><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
+              <Col span={24}><Form.Item name="address" label={tx("العنوان")}><Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="latitude" label={tx("خط العرض")}><InputNumber style={{ width: '100%' }} step={0.000001} /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="longitude" label={tx("خط الطول")}><InputNumber style={{ width: '100%' }} step={0.000001} /></Form.Item></Col>
+              <Col span={24}><Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} maxLength={1000} /></Form.Item></Col>
             </Row>
           </Form>
         </Spin>

@@ -15,6 +15,7 @@ import BuildingProfile from '../Buildings/BuildingProfile';
 import { InvoiceRefillModal, PRIMARY, money, litres, d10 } from './forms';
 import RestaurantProfile from './RestaurantProfile';
 import PremisesWizard from './PremisesWizard';
+import { tx } from '../../utils/tx';
 
 const { Title, Text } = Typography;
 const PRIMARY_LIGHT = '#e8f5e9';
@@ -76,10 +77,10 @@ export default function RestaurantsPage() {
   const closeRestaurant = () => { setOpen(null); if (params.get('id')) { params.delete('id'); setParams(params, { replace: true }); } reload(); };
 
   const kpiCards = [
-    { title: 'إجمالي المطاعم', value: kpis?.total ?? 0, sub: `${kpis?.active ?? 0} نشطة · في ${buildings.length} مبنى`, color: PRIMARY, bg: PRIMARY_LIGHT, icon: <ShopOutlined /> },
-    { title: 'مطاعم لديها عقد نشط', value: kpis?.withContract ?? 0, sub: `${Math.max(0, (kpis?.active ?? 0) - (kpis?.withContract ?? 0))} نشطة بلا عقد`, color: '#13c2c2', bg: '#e6fffb', icon: <FileProtectOutlined /> },
-    { title: 'خزانات منخفضة', value: kpis?.lowTanks ?? 0, sub: `من أصل ${kpis?.tanks ?? 0} خزان`, color: '#ff4d4f', bg: '#fff1f0', icon: <WarningOutlined /> },
-    { title: 'تعبئات جاهزة للفوترة', value: kpis?.readyToInvoice ?? 0, sub: `${litres(kpis?.readyLitres)} · مفوتر هذا الشهر ${money(kpis?.invoicedThisMonth)}`, color: '#fa8c16', bg: '#fff7e6', icon: <FireOutlined />, onClick: () => setView('ready') },
+    { title: tx("إجمالي المطاعم"), value: kpis?.total ?? 0, sub: tx("{0} نشطة · في {1} مبنى", [kpis?.active ?? 0, buildings.length]), color: PRIMARY, bg: PRIMARY_LIGHT, icon: <ShopOutlined /> },
+    { title: tx("مطاعم لديها عقد نشط"), value: kpis?.withContract ?? 0, sub: tx("{0} نشطة بلا عقد", [Math.max(0, (kpis?.active ?? 0) - (kpis?.withContract ?? 0))]), color: '#13c2c2', bg: '#e6fffb', icon: <FileProtectOutlined /> },
+    { title: tx("خزانات منخفضة"), value: kpis?.lowTanks ?? 0, sub: tx("من أصل {0} خزان", [kpis?.tanks ?? 0]), color: '#ff4d4f', bg: '#fff1f0', icon: <WarningOutlined /> },
+    { title: tx("تعبئات جاهزة للفوترة"), value: kpis?.readyToInvoice ?? 0, sub: tx("{0} · مفوتر هذا الشهر {1}", [litres(kpis?.readyLitres), money(kpis?.invoicedThisMonth)]), color: '#fa8c16', bg: '#fff7e6', icon: <FireOutlined />, onClick: () => setView('ready') },
   ];
 
   const levelChart = useMemo(() => {
@@ -93,7 +94,7 @@ export default function RestaurantsPage() {
         xaxis: { categories: withTanks.map(r => r.code) }, yaxis: { max: 100, labels: { formatter: (v: number) => `${v}%` } },
         grid: { borderColor: '#f0f0f0' }, tooltip: { y: { formatter: (v: number) => `${v}%` } },
       } as any,
-      series: [{ name: 'مستوى الخزان', data: withTanks.map(r => Number(r.levelPct ?? 0)) }],
+      series: [{ name: tx("مستوى الخزان"), data: withTanks.map(r => Number(r.levelPct ?? 0)) }],
       count: withTanks.length,
     };
   }, [chartRows]);
@@ -123,16 +124,16 @@ export default function RestaurantsPage() {
             <ShopOutlined />
           </div>
           <div>
-            <Title level={4} style={{ margin: 0, color: '#1a1a2e' }}>المطاعم</Title>
-            <Text type="secondary" style={{ fontSize: 13 }}>مطاعم داخل المباني: المالك والمخولون بالتوقيع — خزان خاص لكل مطعم والفاتورة لكل تعبئة حسب سعر اللتر</Text>
+            <Title level={4} style={{ margin: 0, color: '#1a1a2e' }}>{tx("المطاعم")}</Title>
+            <Text type="secondary" style={{ fontSize: 13 }}>{tx("مطاعم داخل المباني: المالك والمخولون بالتوقيع — خزان خاص لكل مطعم والفاتورة لكل تعبئة حسب سعر اللتر")}</Text>
           </div>
         </div>
         <Space>
-          <Tooltip title="تحديث"><Button icon={<ReloadOutlined />} size="large" style={{ borderRadius: 10, height: 42 }} onClick={reload} loading={loading} /></Tooltip>
+          <Tooltip title={tx("تحديث")}><Button icon={<ReloadOutlined />} size="large" style={{ borderRadius: 10, height: 42 }} onClick={reload} loading={loading} /></Tooltip>
           {canManage && (
             <Button type="primary" icon={<PlusOutlined />} size="large" onClick={() => setFormOpen(true)}
               style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 10, fontWeight: 600, height: 42, paddingInline: 20 }}>
-              إضافة مطعم
+              {tx("إضافة مطعم")}
             </Button>
           )}
         </Space>
@@ -159,19 +160,19 @@ export default function RestaurantsPage() {
       {/* Charts */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} md={15}>
-          <Card title={<Text strong style={{ fontSize: 14 }}>مستوى خزانات المطاعم (الأقل أولاً)</Text>} style={cardStyle} styles={{ body: { paddingTop: 8 } }}>
+          <Card title={<Text strong style={{ fontSize: 14 }}>{tx("مستوى خزانات المطاعم (الأقل أولاً)")}</Text>} style={cardStyle} styles={{ body: { paddingTop: 8 } }}>
             {levelChart.count > 0
               ? <ReactApexChart key={levelChart.series[0].data.join('-')} options={levelChart.options} series={levelChart.series} type="bar" height={220} />
-              : <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Text type="secondary">لا توجد خزانات بعد</Text></div>}
+              : <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Text type="secondary">{tx("لا توجد خزانات بعد")}</Text></div>}
           </Card>
         </Col>
         <Col xs={24} md={9}>
-          <Card title={<Text strong style={{ fontSize: 14 }}>تغطية عقود التوريد</Text>} style={{ ...cardStyle, height: '100%' }} styles={{ body: { paddingTop: 8 } }}>
+          <Card title={<Text strong style={{ fontSize: 14 }}>{tx("تغطية عقود التوريد")}</Text>} style={{ ...cardStyle, height: '100%' }} styles={{ body: { paddingTop: 8 } }}>
             {chartRows.length > 0
               ? <ReactApexChart type="donut" height={220} series={[withContract, chartRows.length - withContract]}
-                  options={{ labels: ['لديها عقد', 'بلا عقد'], colors: [PRIMARY, '#ff4d4f'], legend: { position: 'bottom' }, chart: { fontFamily: 'inherit' },
-                    plotOptions: { pie: { donut: { size: '68%', labels: { show: true, total: { show: true, label: 'المطاعم' } } } } } } as any} />
-              : <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Text type="secondary">لا توجد مطاعم بعد</Text></div>}
+                  options={{ labels: [tx("لديها عقد"), tx("بلا عقد")], colors: [PRIMARY, '#ff4d4f'], legend: { position: 'bottom' }, chart: { fontFamily: 'inherit' },
+                    plotOptions: { pie: { donut: { size: '68%', labels: { show: true, total: { show: true, label: tx("المطاعم") } } } } } } as any} />
+              : <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Text type="secondary">{tx("لا توجد مطاعم بعد")}</Text></div>}
           </Card>
         </Col>
       </Row>
@@ -180,71 +181,71 @@ export default function RestaurantsPage() {
       <Card style={cardStyle} styles={{ body: { padding: 0 } }}>
         <div style={{ padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid #f0f0f0' }}>
           <Segmented value={view} onChange={v => setView(v as any)} options={[
-            { value: 'list', label: 'قائمة المطاعم' },
-            { value: 'ready', label: <span><FireOutlined /> جاهزة للفوترة {kpis?.readyToInvoice ? `(${kpis.readyToInvoice})` : ''}</span> },
+            { value: 'list', label: tx("قائمة المطاعم") },
+            { value: 'ready', label: <span><FireOutlined /> {tx("جاهزة للفوترة")} {kpis?.readyToInvoice ? `(${kpis.readyToInvoice})` : ''}</span> },
           ]} />
           <span style={{ marginInlineEnd: 'auto' }} />
           {view === 'list' && <>
-            <Input prefix={<SearchOutlined style={{ color: '#bbb' }} />} placeholder="بحث بالاسم، الرمز، المبنى، المالك..." style={{ width: 230, borderRadius: 8 }}
+            <Input prefix={<SearchOutlined style={{ color: '#bbb' }} />} placeholder={tx("بحث بالاسم، الرمز، المبنى، المالك...")} style={{ width: 230, borderRadius: 8 }}
               value={searchInput} onChange={e => setSearchInput(e.target.value)} allowClear />
-            <Select placeholder="المبنى" style={{ width: 200 }} allowClear showSearch optionFilterProp="label" value={buildingId} onChange={v => { setBuildingId(v); setPage(1); }}
+            <Select placeholder={tx("المبنى")} style={{ width: 200 }} allowClear showSearch optionFilterProp="label" value={buildingId} onChange={v => { setBuildingId(v); setPage(1); }}
               options={buildings.map(b => ({ value: b.id, label: `${b.code} — ${b.name ?? b.nameAr ?? ''}` }))} />
-            <Select placeholder="الفرع" style={{ width: 150 }} allowClear value={branchId} onChange={v => { setBranchId(v); setPage(1); }}
+            <Select placeholder={tx("الفرع")} style={{ width: 150 }} allowClear value={branchId} onChange={v => { setBranchId(v); setPage(1); }}
               options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) }))} />
-            <Segmented value={active} onChange={v => setActive(v as any)} options={[{ value: 'true', label: 'النشطة' }, { value: 'false', label: 'الموقوفة' }, { value: 'all', label: 'الكل' }]} />
+            <Segmented value={active} onChange={v => setActive(v as any)} options={[{ value: 'true', label: tx("النشطة") }, { value: 'false', label: tx("الموقوفة") }, { value: 'all', label: tx("الكل") }]} />
           </>}
         </div>
-        {listError && <Alert type="error" showIcon style={{ margin: 16, borderRadius: 8 }} message={listError} action={<Button size="small" onClick={reload}>إعادة المحاولة</Button>} />}
+        {listError && <Alert type="error" showIcon style={{ margin: 16, borderRadius: 8 }} message={listError} action={<Button size="small" onClick={reload}>{tx("إعادة المحاولة")}</Button>} />}
 
         {view === 'list' ? (
           <Table<PremisesListItem> rowKey="id" loading={loading} dataSource={rows} scroll={{ x: 1200 }} style={{ padding: '0 4px' }}
             onRow={r => ({ onClick: () => openRestaurant(r.id), style: { cursor: 'pointer', opacity: r.isActive ? 1 : 0.55 } })}
-            pagination={{ current: page, pageSize: 20, total, showSizeChanger: false, onChange: load, showTotal: t => `${t} مطعم`, style: { padding: '0 16px' } }}
-            locale={{ emptyText: <Empty description="لا توجد مطاعم بعد" /> }}
+            pagination={{ current: page, pageSize: 20, total, showSizeChanger: false, onChange: load, showTotal: t => tx("{0} مطعم", [t]), style: { padding: '0 16px' } }}
+            locale={{ emptyText: <Empty description={tx("لا توجد مطاعم بعد")} /> }}
             columns={[
-              { title: 'الرقم', dataIndex: 'code', width: 95, render: v => <Tag color="volcano" style={{ fontFamily: 'monospace' }}>{v}</Tag> },
-              { title: 'المطعم', key: 'name', render: (_, r) => (
+              { title: tx("الرقم"), dataIndex: 'code', width: 95, render: v => <Tag color="volcano" style={{ fontFamily: 'monospace' }}>{v}</Tag> },
+              { title: tx("المطعم"), key: 'name', render: (_, r) => (
                 <div>
                   <a onClick={e => { e.stopPropagation(); openRestaurant(r.id); }} style={{ fontWeight: 600, color: PRIMARY }}>{r.name}</a>
                   {r.branch && <div style={{ fontSize: 11, color: '#999' }}>{r.branch}</div>}
                 </div>) },
-              { title: 'المبنى / الوحدة', key: 'building', render: (_, r) => (
+              { title: tx("المبنى / الوحدة"), key: 'building', render: (_, r) => (
                 <div>
                   <a onClick={e => { e.stopPropagation(); setHostBuilding(r.buildingId); }} style={{ color: '#555' }}><BankOutlined /> {r.buildingCode}</a>
-                  <div style={{ fontSize: 11, color: '#999' }}>{r.building}{r.unitNo ? ` · وحدة ${r.unitNo}` : ''}</div>
+                  <div style={{ fontSize: 11, color: '#999' }}>{r.building}{r.unitNo ? tx(" · وحدة {0}", [r.unitNo]) : ''}</div>
                 </div>) },
-              { title: 'المالك', key: 'owner', render: (_, r) => <div>{r.owner ?? '—'}{r.ownerPhone && <div dir="ltr" style={{ fontSize: 11, color: '#999', textAlign: 'start' }}>{r.ownerPhone}</div>}</div> },
-              { title: 'المخولون', dataIndex: 'signatories', width: 90, align: 'center' as const,
-                render: v => v > 0 ? <Tag color="green" icon={<TeamOutlined />}>{v}</Tag> : <Tooltip title="لا يوجد شخص مخول بالتوقيع"><Tag color="red">0</Tag></Tooltip> },
-              { title: 'الخزانات', key: 'tanks', width: 190, render: (_, r) => r.tanks > 0
+              { title: tx("المالك"), key: 'owner', render: (_, r) => <div>{r.owner ?? '—'}{r.ownerPhone && <div dir="ltr" style={{ fontSize: 11, color: '#999', textAlign: 'start' }}>{r.ownerPhone}</div>}</div> },
+              { title: tx("المخولون"), dataIndex: 'signatories', width: 90, align: 'center' as const,
+                render: v => v > 0 ? <Tag color="green" icon={<TeamOutlined />}>{v}</Tag> : <Tooltip title={tx("لا يوجد شخص مخول بالتوقيع")}><Tag color="red">0</Tag></Tooltip> },
+              { title: tx("الخزانات"), key: 'tanks', width: 190, render: (_, r) => r.tanks > 0
                 ? <div onClick={e => { e.stopPropagation(); openRestaurant(r.id, 'tanks'); }}>
                     <Progress percent={Number(r.levelPct ?? 0)} size="small" status={Number(r.levelPct) < 25 ? 'exception' : 'normal'} strokeColor={Number(r.levelPct) < 25 ? undefined : PRIMARY} />
                     <div style={{ fontSize: 11, color: '#999' }}><DatabaseOutlined /> {r.tanks} · {litres(r.levelLitres)} / {litres(r.capacityLitres)}</div>
                   </div>
                 : <Text type="secondary">—</Text> },
-              { title: 'العقد / سعر اللتر', key: 'contract', render: (_, r) => r.contractNo
-                ? <div><Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{r.contractNo}</Text><div style={{ fontSize: 12 }}><Text strong>{Number(r.pricePerLitre).toLocaleString()}</Text> د.إ/لتر</div></div>
-                : <Tag color="red">بلا عقد</Tag> },
-              { title: 'جاهزة للفوترة', dataIndex: 'readyToInvoice', width: 110, align: 'center' as const, render: v => v > 0 ? <Tag color="orange">{v}</Tag> : '—' },
-              { title: 'المفوتر', dataIndex: 'invoicedTotal', render: v => money(v) },
-              { title: 'الحالة', dataIndex: 'isActive', width: 90, render: v => v ? <Tag color="green" icon={<CheckCircleOutlined />}>نشط</Tag> : <Tag>موقوف</Tag> },
-              { title: '', key: 'act', width: 50, render: (_, r) => <Tooltip title="عرض الملف الكامل"><Button size="small" type="text" icon={<EyeOutlined />} style={{ color: PRIMARY }}
+              { title: tx("العقد / سعر اللتر"), key: 'contract', render: (_, r) => r.contractNo
+                ? <div><Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{r.contractNo}</Text><div style={{ fontSize: 12 }}><Text strong>{Number(r.pricePerLitre).toLocaleString()}</Text> {tx("د.إ/لتر")}</div></div>
+                : <Tag color="red">{tx("بلا عقد")}</Tag> },
+              { title: tx("جاهزة للفوترة"), dataIndex: 'readyToInvoice', width: 110, align: 'center' as const, render: v => v > 0 ? <Tag color="orange">{v}</Tag> : '—' },
+              { title: tx("المفوتر"), dataIndex: 'invoicedTotal', render: v => money(v) },
+              { title: tx("الحالة"), dataIndex: 'isActive', width: 90, render: v => v ? <Tag color="green" icon={<CheckCircleOutlined />}>{tx("نشط")}</Tag> : <Tag>{tx("موقوف")}</Tag> },
+              { title: '', key: 'act', width: 50, render: (_, r) => <Tooltip title={tx("عرض الملف الكامل")}><Button size="small" type="text" icon={<EyeOutlined />} style={{ color: PRIMARY }}
                   onClick={e => { e.stopPropagation(); openRestaurant(r.id); }} /></Tooltip> },
             ]} />
         ) : (
           <Table<PremisesRefillRow> rowKey="refillRequestId" loading={readyLoading} dataSource={ready} scroll={{ x: 1000 }} style={{ padding: '0 4px' }}
-            locale={{ emptyText: <Empty description="لا توجد تعبئات مُسلَّمة بانتظار الفاتورة" /> }}
+            locale={{ emptyText: <Empty description={tx("لا توجد تعبئات مُسلَّمة بانتظار الفاتورة")} /> }}
             columns={[
-              { title: 'الطلب', dataIndex: 'requestNo', render: v => <Text code>{v}</Text> },
-              { title: 'المطعم', render: (_, r) => <a onClick={() => openRestaurant(r.premisesId, 'site')}>{r.premisesCode} — {r.premises}</a> },
-              { title: 'المبنى', dataIndex: 'buildingCode' },
-              { title: 'الخزان', dataIndex: 'tankNo' },
-              { title: 'تاريخ التوصيل', dataIndex: 'deliveredAt', render: d10 },
-              { title: 'الكمية', dataIndex: 'deliveredLitres', render: v => litres(v) },
-              { title: 'سعر اللتر', dataIndex: 'pricePerLitre', render: (v, r) => r.missingContract ? <Tag color="red">لا يوجد عقد</Tag> : Number(v).toLocaleString() },
-              { title: 'المبلغ (قبل الضريبة)', dataIndex: 'estimatedAmount', render: v => v != null ? <Text strong>{money(v)}</Text> : '—' },
+              { title: tx("الطلب"), dataIndex: 'requestNo', render: v => <Text code>{v}</Text> },
+              { title: tx("المطعم"), render: (_, r) => <a onClick={() => openRestaurant(r.premisesId, 'site')}>{r.premisesCode} — {r.premises}</a> },
+              { title: tx("المبنى"), dataIndex: 'buildingCode' },
+              { title: tx("الخزان"), dataIndex: 'tankNo' },
+              { title: tx("تاريخ التوصيل"), dataIndex: 'deliveredAt', render: d10 },
+              { title: tx("الكمية"), dataIndex: 'deliveredLitres', render: v => litres(v) },
+              { title: tx("سعر اللتر"), dataIndex: 'pricePerLitre', render: (v, r) => r.missingContract ? <Tag color="red">{tx("لا يوجد عقد")}</Tag> : Number(v).toLocaleString() },
+              { title: tx("المبلغ (قبل الضريبة)"), dataIndex: 'estimatedAmount', render: v => v != null ? <Text strong>{money(v)}</Text> : '—' },
               { title: '', render: (_, r) => can('invoices.manage') &&
-                <Button size="small" type="primary" icon={<FileDoneOutlined />} style={{ background: PRIMARY }} disabled={r.missingContract} onClick={() => setInvoiceRow(r)}>إصدار فاتورة</Button> },
+                <Button size="small" type="primary" icon={<FileDoneOutlined />} style={{ background: PRIMARY }} disabled={r.missingContract} onClick={() => setInvoiceRow(r)}>{tx("إصدار فاتورة")}</Button> },
             ]} />
         )}
       </Card>

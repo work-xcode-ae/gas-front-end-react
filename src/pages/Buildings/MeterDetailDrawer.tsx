@@ -19,6 +19,7 @@ const GOLD     = '#c9a84c';
 const DANGER   = '#ff4d4f';
 
 import type { MeterRecord } from './meterTypes';
+import { tx } from '../../utils/tx';
 
 interface MeterDetailDrawerProps {
   open: boolean;
@@ -29,7 +30,7 @@ interface MeterDetailDrawerProps {
 
 /* ─── Generate fake monthly reading history ───────────────────── */
 function buildHistory(meter: MeterRecord) {
-  const months = ['يون', 'يول', 'أغس', 'سبت', 'أكت', 'نوف'];
+  const months = [tx("يون"), tx("يول"), tx("أغس"), tx("سبت"), tx("أكت"), tx("نوف")];
   const base   = meter.monthlyAvg || 120;
   let cumulative = meter.lastReadValue - base * 5;
   return months.map((m) => {
@@ -41,9 +42,9 @@ function buildHistory(meter: MeterRecord) {
 
 /* ─── Status helpers ─────────────────────────────────────────── */
 const statusConfig: Record<string, { color: string; icon: React.ReactNode; text: string }> = {
-  active:       { color: 'success', icon: <CheckCircleOutlined />, text: 'نشط' },
-  fault:        { color: 'error',   icon: <WarningOutlined />,     text: 'عطل' },
-  disconnected: { color: 'default', icon: <DisconnectOutlined />,  text: 'مفصول' },
+  active:       { color: 'success', icon: <CheckCircleOutlined />, text: tx("نشط") },
+  fault:        { color: 'error',   icon: <WarningOutlined />,     text: tx("عطل") },
+  disconnected: { color: 'default', icon: <DisconnectOutlined />,  text: tx("مفصول") },
 };
 
 /* ─── Small info row ─────────────────────────────────────────── */
@@ -95,12 +96,12 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05 },
     },
     dataLabels: { enabled: false },
-    tooltip: { y: { formatter: (v: number) => `${v} م³` } },
+    tooltip: { y: { formatter: (v: number) => tx("{0} م³", [v]) } },
     grid: { borderColor: '#f0f0f0', strokeDashArray: 3 },
     legend: { show: false },
   };
   const chartSeries = [
-    { name: 'الاستهلاك الشهري', data: history.map(h => h.usage) },
+    { name: tx("الاستهلاك الشهري"), data: history.map(h => h.usage) },
   ];
 
   /* Reading timeline */
@@ -138,17 +139,17 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
           <div style={{ marginInlineStart: 'auto', display: 'flex', gap: 6, flexDirection: 'column', alignItems: 'flex-end' }}>
             <Tag color={sc.color} icon={sc.icon} style={{ margin: 0 }}>{sc.text}</Tag>
             <Tag color={isSmart ? 'blue' : 'default'} style={{ margin: 0 }}>
-              {isSmart ? <><ThunderboltOutlined style={{ marginInlineEnd: 3 }} />ذكي</> : 'عادي'}
+              {isSmart ? <><ThunderboltOutlined style={{ marginInlineEnd: 3 }} />{tx("ذكي")}</> : tx("عادي")}
             </Tag>
           </div>
         </div>
       }
       extra={
         <Space size={6}>
-          <Tooltip title="طباعة">
+          <Tooltip title={tx("طباعة")}>
             <Button icon={<PrinterOutlined />} size="small" />
           </Tooltip>
-          <Tooltip title="تعديل">
+          <Tooltip title={tx("تعديل")}>
             <Button icon={<EditOutlined />} size="small" onClick={() => onEdit?.(meter)} />
           </Tooltip>
         </Space>
@@ -157,16 +158,16 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       {/* ── Fault / Calibration alerts ── */}
       {isFault && (
         <Alert type="error" showIcon icon={<WarningOutlined />}
-          message="العداد يحتاج إلى صيانة"
-          description="يُرجى إنشاء طلب صيانة لفحص هذا العداد."
-          action={<Button size="small" danger>إنشاء طلب</Button>}
+          message={tx("العداد يحتاج إلى صيانة")}
+          description={tx("يُرجى إنشاء طلب صيانة لفحص هذا العداد.")}
+          action={<Button size="small" danger>{tx("إنشاء طلب")}</Button>}
           style={{ marginTop: 16, marginBottom: 4, borderRadius: 8 }}
         />
       )}
       {calibWarning && !isFault && (
         <Alert type="warning" showIcon icon={<ClockCircleOutlined />}
-          message={`المعايرة القادمة خلال ${daysToCalib} يوم`}
-          description={`تاريخ المعايرة: ${meter.calibrationDate}`}
+          message={tx("المعايرة القادمة خلال {0} يوم", [daysToCalib])}
+          description={tx("تاريخ المعايرة: {0}", [meter.calibrationDate])}
           style={{ marginTop: 16, marginBottom: 4, borderRadius: 8 }}
         />
       )}
@@ -175,16 +176,16 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       <Row gutter={[10, 10]} style={{ marginTop: 18 }}>
         <Col span={8}>
           <div style={{ background: '#f6ffed', borderRadius: 10, padding: '10px 12px', border: `1px solid ${PRIMARY}22`, textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>آخر قراءة</div>
+            <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>{tx("آخر قراءة")}</div>
             <div style={{ fontSize: 20, fontWeight: 800, color: PRIMARY }}>{meter.lastReadValue.toLocaleString()}</div>
-            <div style={{ fontSize: 10, color: '#aaa' }}>م³</div>
+            <div style={{ fontSize: 10, color: '#aaa' }}>{tx("م³")}</div>
           </div>
         </Col>
         <Col span={8}>
           <div style={{ background: '#fff7e6', borderRadius: 10, padding: '10px 12px', border: `1px solid ${GOLD}44`, textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>متوسط شهري</div>
+            <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>{tx("متوسط شهري")}</div>
             <div style={{ fontSize: 20, fontWeight: 800, color: GOLD }}>{meter.monthlyAvg}</div>
-            <div style={{ fontSize: 10, color: '#aaa' }}>م³</div>
+            <div style={{ fontSize: 10, color: '#aaa' }}>{tx("م³")}</div>
           </div>
         </Col>
         <Col span={8}>
@@ -194,11 +195,11 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
             border: `1px solid ${meter.balance === 0 ? DANGER : PRIMARY}22`,
             textAlign: 'center'
           }}>
-            <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>الرصيد</div>
+            <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>{tx("الرصيد")}</div>
             <div style={{ fontSize: 20, fontWeight: 800, color: meter.balance === 0 ? DANGER : PRIMARY }}>
               {meter.balance === 0 ? '—' : meter.balance.toLocaleString()}
             </div>
-            <div style={{ fontSize: 10, color: '#aaa' }}>م³</div>
+            <div style={{ fontSize: 10, color: '#aaa' }}>{tx("م³")}</div>
           </div>
         </Col>
       </Row>
@@ -207,7 +208,7 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       {meter.balance > 0 && (
         <div style={{ marginTop: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-            <Text type="secondary" style={{ fontSize: 11 }}>مستوى الرصيد</Text>
+            <Text type="secondary" style={{ fontSize: 11 }}>{tx("مستوى الرصيد")}</Text>
             <Text style={{ fontSize: 11 }}>{balancePct}%</Text>
           </div>
           <Progress
@@ -219,22 +220,22 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       )}
 
       {/* ── Unit & Tenant ── */}
-      <SectionHead icon={<HomeOutlined />} title="الوحدة والمستأجر" />
-      <InfoRow icon={<HomeOutlined />}    label="الوحدة"    value={<Text strong style={{ color: PRIMARY }}>وحدة {meter.unit} — طابق {meter.floor}</Text>} />
-      <InfoRow icon={<UserOutlined />}    label="المستأجر"  value={
+      <SectionHead icon={<HomeOutlined />} title={tx("الوحدة والمستأجر")} />
+      <InfoRow icon={<HomeOutlined />}    label={tx("الوحدة")}    value={<Text strong style={{ color: PRIMARY }}>{tx("وحدة")} {meter.unit} {tx("— طابق")} {meter.floor}</Text>} />
+      <InfoRow icon={<UserOutlined />}    label={tx("المستأجر")}  value={
         meter.tenant
-          ? <><Text strong>{meter.tenant}</Text><Tag color="success" style={{ marginInlineStart: 6 }}>نشط</Tag></>
-          : <Text type="secondary">لا يوجد مستأجر</Text>
+          ? <><Text strong>{meter.tenant}</Text><Tag color="success" style={{ marginInlineStart: 6 }}>{tx("نشط")}</Tag></>
+          : <Text type="secondary">{tx("لا يوجد مستأجر")}</Text>
       } />
 
       {/* ── Device Info ── */}
-      <SectionHead icon={<DashboardOutlined />} title="معلومات الجهاز" />
-      <InfoRow icon={<BarcodeOutlined />}     label="الرقم التسلسلي"  value={<Text style={{ fontFamily: 'monospace', fontSize: 11 }}>{meter.serial}</Text>} />
-      <InfoRow icon={<ToolOutlined />}         label="الماركة"         value={meter.brand} />
-      <InfoRow icon={<ThunderboltOutlined />}  label="النوع"           value={<Tag color={isSmart ? 'blue' : 'default'} style={{ margin: 0 }}>{meter.typeLabel}</Tag>} />
-      <InfoRow icon={<CalendarOutlined />}     label="تاريخ التركيب"   value={meter.installDate} />
-      <InfoRow icon={<ClockCircleOutlined />}  label="آخر قراءة بتاريخ" value={meter.lastRead} />
-      <InfoRow icon={<SafetyOutlined />}       label="المعايرة القادمة" value={
+      <SectionHead icon={<DashboardOutlined />} title={tx("معلومات الجهاز")} />
+      <InfoRow icon={<BarcodeOutlined />}     label={tx("الرقم التسلسلي")}  value={<Text style={{ fontFamily: 'monospace', fontSize: 11 }}>{meter.serial}</Text>} />
+      <InfoRow icon={<ToolOutlined />}         label={tx("الماركة")}         value={meter.brand} />
+      <InfoRow icon={<ThunderboltOutlined />}  label={tx("النوع")}           value={<Tag color={isSmart ? 'blue' : 'default'} style={{ margin: 0 }}>{meter.typeLabel}</Tag>} />
+      <InfoRow icon={<CalendarOutlined />}     label={tx("تاريخ التركيب")}   value={meter.installDate} />
+      <InfoRow icon={<ClockCircleOutlined />}  label={tx("آخر قراءة بتاريخ")} value={meter.lastRead} />
+      <InfoRow icon={<SafetyOutlined />}       label={tx("المعايرة القادمة")} value={
         <Text style={{ color: calibWarning ? (daysToCalib < 30 ? DANGER : GOLD) : '#222' }}>
           {meter.calibrationDate}
           {calibWarning && <WarningOutlined style={{ marginInlineStart: 4, color: GOLD }} />}
@@ -242,7 +243,7 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       } />
 
       {/* ── Consumption chart ── */}
-      <SectionHead icon={<RiseOutlined />} title="استهلاك الأشهر الستة الماضية" />
+      <SectionHead icon={<RiseOutlined />} title={tx("استهلاك الأشهر الستة الماضية")} />
       <div style={{ background: '#fafafa', borderRadius: 10, padding: '6px 4px' }}>
         <ReactApexChart
           type="area"
@@ -253,7 +254,7 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       </div>
 
       {/* ── Reading history timeline ── */}
-      <SectionHead icon={<ClockCircleOutlined />} title="سجل القراءات" />
+      <SectionHead icon={<ClockCircleOutlined />} title={tx("سجل القراءات")} />
       <Timeline
         style={{ marginTop: 4, paddingRight: 4 }}
         items={readingTimeline.map((r, i) => ({
@@ -262,10 +263,10 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
           children: (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 2 }}>
               <div>
-                <Text strong style={{ fontSize: 12 }}>{r.value.toLocaleString()} م³</Text>
+                <Text strong style={{ fontSize: 12 }}>{r.value.toLocaleString()} {tx("م³")}</Text>
                 <Text type="secondary" style={{ fontSize: 11, marginInlineStart: 6 }}>({r.label})</Text>
               </div>
-              <Tag color="blue" style={{ margin: 0, fontSize: 10 }}>استهلاك: {r.usage} م³</Tag>
+              <Tag color="blue" style={{ margin: 0, fontSize: 10 }}>{tx("استهلاك:")} {r.usage} {tx("م³")}</Tag>
             </div>
           ),
         }))}
@@ -276,14 +277,14 @@ const MeterDetailDrawer: React.FC<MeterDetailDrawerProps> = ({ open, meter, onCl
       <Row gutter={8}>
         <Col span={12}>
           <Button block icon={<EditOutlined />} style={{ borderRadius: 8 }}>
-            تسجيل قراءة
+            {tx("تسجيل قراءة")}
           </Button>
         </Col>
         <Col span={12}>
           <Button block type="primary" icon={<ToolOutlined />}
             danger={isFault}
             style={{ borderRadius: 8, background: isFault ? undefined : PRIMARY, borderColor: isFault ? undefined : PRIMARY }}>
-            {isFault ? 'طلب صيانة' : 'تقرير الاستهلاك'}
+            {isFault ? tx("طلب صيانة") : tx("تقرير الاستهلاك")}
           </Button>
         </Col>
       </Row>

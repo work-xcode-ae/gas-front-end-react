@@ -4,29 +4,30 @@ import dayjs from 'dayjs';
 import type React from 'react';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { postReceipt } from '../../api/receipts';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 export const PRIMARY = '#1a5c2a';
 export const DARK = '#0b2e18';
 export const GOLD = '#c9a84c';
-export const money = (n?: number | null) => `${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} د.إ`;
+export const money = (n?: number | null) => tx("{0} د.إ", [Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })]);
 
 export const INVOICE_STATUS: Record<string, { color: string; label: string }> = {
-  draft: { color: 'default', label: 'مسودة' }, pending: { color: 'gold', label: 'صادرة' }, partial: { color: 'cyan', label: 'مسددة جزئياً' },
-  paid: { color: 'success', label: 'مسددة' }, overdue: { color: 'error', label: 'متأخرة' }, cancelled: { color: 'default', label: 'ملغاة' },
+  draft: { color: 'default', label: tx("مسودة") }, pending: { color: 'gold', label: tx("صادرة") }, partial: { color: 'cyan', label: tx("مسددة جزئياً") },
+  paid: { color: 'success', label: tx("مسددة") }, overdue: { color: 'error', label: tx("متأخرة") }, cancelled: { color: 'default', label: tx("ملغاة") },
 };
 export const INVOICE_TYPES = [
-  { value: 'gas_consumption', label: 'استهلاك غاز' }, { value: 'maintenance', label: 'صيانة (AMC)' }, { value: 'deposit', label: 'تأمين' },
-  { value: 'connection', label: 'توصيل' }, { value: 'other', label: 'أخرى' },
+  { value: 'gas_consumption', label: tx("استهلاك غاز") }, { value: 'maintenance', label: tx("صيانة (AMC)") }, { value: 'deposit', label: tx("تأمين") },
+  { value: 'connection', label: tx("توصيل") }, { value: 'other', label: tx("أخرى") },
 ];
 export const PAYMENT_METHODS = [
-  { value: 'cash', label: 'نقداً' }, { value: 'bank_transfer', label: 'تحويل بنكي' }, { value: 'cheque', label: 'شيك' },
-  { value: 'card', label: 'بطاقة' }, { value: 'online', label: 'إلكتروني' },
+  { value: 'cash', label: tx("نقداً") }, { value: 'bank_transfer', label: tx("تحويل بنكي") }, { value: 'cheque', label: tx("شيك") },
+  { value: 'card', label: tx("بطاقة") }, { value: 'online', label: tx("إلكتروني") },
 ];
 export const methodLabel = (m?: string) => PAYMENT_METHODS.find(x => x.value === m)?.label ?? m ?? '—';
 export const PAYMENT_STATUS: Record<string, { color: string; label: string }> = {
-  completed: { color: 'success', label: 'مكتملة' }, pending: { color: 'gold', label: 'قيد التحصيل' },
-  bounced: { color: 'magenta', label: 'مرتجعة' }, cancelled: { color: 'default', label: 'ملغاة' },
+  completed: { color: 'success', label: tx("مكتملة") }, pending: { color: 'gold', label: tx("قيد التحصيل") },
+  bounced: { color: 'magenta', label: tx("مرتجعة") }, cancelled: { color: 'default', label: tx("ملغاة") },
 };
 
 /** Print only the element with class «print-sheet». */
@@ -51,7 +52,7 @@ export function CustomerSelect({ value, onChange, style, allowClear, placeholder
     if (value && !opts.some(o => o.id === value)) api<any>(`/tenants/${value}`).then(t => { const x = t.tenant ?? t; setOpts(o => [{ id: x.id ?? value, name: x.name ?? x.nameAr ?? x.nameEn, code: x.code ?? x.tenantCode }, ...o]); }).catch(() => undefined);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Select showSearch allowClear={allowClear} filterOption={false} onSearch={search} value={value} style={style} placeholder={placeholder ?? 'العميل / المستأجر'}
+    <Select showSearch allowClear={allowClear} filterOption={false} onSearch={search} value={value} style={style} placeholder={placeholder ?? tx("العميل / المستأجر")}
       onChange={(v: number | undefined) => onChange?.(v, opts.find(o => o.id === v))}
       options={opts.map(o => ({ value: o.id, label: `${o.name ?? o.nameAr ?? o.nameEn ?? ''}${o.code ? ` (${o.code})` : ''}` }))} />
   );
@@ -62,7 +63,7 @@ export function BuildingSelect({ value, onChange, style }: { value?: number; onC
   const [opts, setOpts] = useState<any[]>([]);
   useEffect(() => { api<Paged<any>>('/buildings', { query: { pageSize: 0 } }).then(r => setOpts(r.items)).catch(() => setOpts([])); }, []);
   return (
-    <Select showSearch allowClear optionFilterProp="label" value={value} onChange={onChange} style={style} placeholder="المبنى"
+    <Select showSearch allowClear optionFilterProp="label" value={value} onChange={onChange} style={style} placeholder={tx("المبنى")}
       options={opts.map(b => ({ value: b.id, label: `${b.code ?? b.no ?? ''} — ${b.name ?? b.nameAr ?? ''}` }))} />
   );
 }
@@ -117,8 +118,8 @@ export function RecordPaymentModal({ open, tenantId, invoiceId, onClose, onSaved
 
   const save = async () => {
     const v = await form.validateFields();
-    if (!customer) { message.warning('اختر العميل'); return; }
-    if (allocated - Number(v.amount) > 0.001) { message.error('مجموع التخصيص أكبر من مبلغ الدفعة'); return; }
+    if (!customer) { message.warning(tx("اختر العميل")); return; }
+    if (allocated - Number(v.amount) > 0.001) { message.error(tx("مجموع التخصيص أكبر من مبلغ الدفعة")); return; }
     setSaving(true);
     try {
       const allocations = Object.entries(alloc).filter(([, a]) => Number(a) > 0).map(([id, a]) => ({ invoiceId: Number(id), amount: Number(a) }));
@@ -128,49 +129,49 @@ export function RecordPaymentModal({ open, tenantId, invoiceId, onClose, onSaved
           notes: v.notes || null, status: v.status, allocations: allocations.length ? allocations : null,
         },
       });
-      message.success(`تم تسجيل سند القبض ${r.receiptNo}${r.unallocated > 0 ? ` — رصيد دائن غير مخصص ${money(r.unallocated)}` : ''}`);
+      message.success(tx("تم تسجيل سند القبض {0}{1}", [r.receiptNo, r.unallocated > 0 ? tx(" — رصيد دائن غير مخصص {0}", [money(r.unallocated)]) : '']));
       onSaved(r);
       onClose();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
 
   return (
-    <Modal open={open} title="تسجيل دفعة / سند قبض" okText="حفظ السند" cancelText="إلغاء" onOk={save} confirmLoading={saving} onCancel={onClose} width={760} destroyOnClose>
+    <Modal open={open} title={tx("تسجيل دفعة / سند قبض")} okText={tx("حفظ السند")} cancelText={tx("إلغاء")} onOk={save} confirmLoading={saving} onCancel={onClose} width={760} destroyOnClose>
       <Form form={form} layout="vertical">
         <Space wrap style={{ display: 'flex' }} align="start">
-          <Form.Item label="العميل" required style={{ minWidth: 260 }}>
+          <Form.Item label={tx("العميل")} required style={{ minWidth: 260 }}>
             <CustomerSelect value={customer} onChange={v => setCustomer(v)} style={{ width: 260 }} />
           </Form.Item>
-          <Form.Item name="amount" label="المبلغ (د.إ)" rules={[{ required: true, message: 'مطلوب' }]}><InputNumber min={0.01} style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="date" label="تاريخ الدفع" rules={[{ required: true }]}><DatePicker disabledDate={d => d.isAfter(dayjs(), 'day')} /></Form.Item>
+          <Form.Item name="amount" label={tx("المبلغ (د.إ)")} rules={[{ required: true, message: tx("مطلوب") }]}><InputNumber min={0.01} style={{ width: 160 }} /></Form.Item>
+          <Form.Item name="date" label={tx("تاريخ الدفع")} rules={[{ required: true }]}><DatePicker disabledDate={d => d.isAfter(dayjs(), 'day')} /></Form.Item>
         </Space>
         <Space wrap style={{ display: 'flex' }} align="start">
-          <Form.Item name="method" label="طريقة الدفع" rules={[{ required: true }]}>
+          <Form.Item name="method" label={tx("طريقة الدفع")} rules={[{ required: true }]}>
             <Select style={{ width: 150 }} options={PAYMENT_METHODS}
               onChange={m => form.setFieldsValue({ status: m === 'cheque' ? 'pending' : 'completed' })} />
           </Form.Item>
-          <Form.Item name="status" label="الحالة"><Select style={{ width: 150 }} options={[{ value: 'completed', label: 'مكتملة' }, { value: 'pending', label: 'قيد التحصيل (شيك)' }]} /></Form.Item>
-          <Form.Item name="reference" label="المرجع / رقم الشيك"><Input style={{ width: 200 }} dir="ltr" /></Form.Item>
+          <Form.Item name="status" label={tx("الحالة")}><Select style={{ width: 150 }} options={[{ value: 'completed', label: tx("مكتملة") }, { value: 'pending', label: tx("قيد التحصيل (شيك)") }]} /></Form.Item>
+          <Form.Item name="reference" label={tx("المرجع / رقم الشيك")}><Input style={{ width: 200 }} dir="ltr" /></Form.Item>
         </Space>
-        {credit > 0 && <Alert type="info" showIcon style={{ marginBottom: 8 }} message={`لدى العميل رصيد دائن غير مخصص ${money(credit)}`} />}
-        <Text strong style={{ fontSize: 13 }}>التخصيص على الفواتير المفتوحة</Text>
+        {credit > 0 && <Alert type="info" showIcon style={{ marginBottom: 8 }} message={tx("لدى العميل رصيد دائن غير مخصص {0}", [money(credit)])} />}
+        <Text strong style={{ fontSize: 13 }}>{tx("التخصيص على الفواتير المفتوحة")}</Text>
         <Table size="small" rowKey="id" pagination={false} style={{ marginTop: 6 }} dataSource={invoiceId ? openInv.filter(i => i.id === invoiceId) : openInv}
-          locale={{ emptyText: customer ? 'لا توجد فواتير مفتوحة — ستُسجل الدفعة كرصيد دائن' : 'اختر العميل' }}
+          locale={{ emptyText: customer ? tx("لا توجد فواتير مفتوحة — ستُسجل الدفعة كرصيد دائن") : tx("اختر العميل") }}
           columns={[
-            { title: 'الفاتورة', dataIndex: 'no', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text> },
-            { title: 'الاستحقاق', dataIndex: 'dueDate', render: v => <span style={{ color: dayjs(v).isBefore(dayjs(), 'day') ? '#ff4d4f' : undefined }}>{v}</span> },
-            { title: 'الإجمالي', dataIndex: 'total', render: money },
-            { title: 'الرصيد', dataIndex: 'balance', render: v => <Text strong>{money(v)}</Text> },
-            { title: 'المخصص', key: 'a', width: 150, render: (_, i) => (
+            { title: tx("الفاتورة"), dataIndex: 'no', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text> },
+            { title: tx("الاستحقاق"), dataIndex: 'dueDate', render: v => <span style={{ color: dayjs(v).isBefore(dayjs(), 'day') ? '#ff4d4f' : undefined }}>{v}</span> },
+            { title: tx("الإجمالي"), dataIndex: 'total', render: money },
+            { title: tx("الرصيد"), dataIndex: 'balance', render: v => <Text strong>{money(v)}</Text> },
+            { title: tx("المخصص"), key: 'a', width: 150, render: (_, i) => (
               <InputNumber size="small" min={0} max={Number(i.balance)} value={alloc[i.id] ?? 0} style={{ width: 130 }}
                 onChange={v => setAlloc(a => ({ ...a, [i.id]: Number(v ?? 0) }))} />) },
           ]} />
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 12 }}>
-          <span>المخصص: <Text strong>{money(allocated)}</Text></span>
-          <span>غير مخصص (رصيد دائن): <Text strong style={{ color: '#1677ff' }}>{money(Math.max(0, Number(amount ?? 0) - allocated))}</Text></span>
-          <Button size="small" type="link" onClick={() => setAlloc({})}>مسح التخصيص (توزيع تلقائي FIFO)</Button>
+          <span>{tx("المخصص:")} <Text strong>{money(allocated)}</Text></span>
+          <span>{tx("غير مخصص (رصيد دائن):")} <Text strong style={{ color: '#1677ff' }}>{money(Math.max(0, Number(amount ?? 0) - allocated))}</Text></span>
+          <Button size="small" type="link" onClick={() => setAlloc({})}>{tx("مسح التخصيص (توزيع تلقائي FIFO)")}</Button>
         </div>
-        <Form.Item name="notes" label="ملاحظات" style={{ marginTop: 8 }}><Input.TextArea rows={2} /></Form.Item>
+        <Form.Item name="notes" label={tx("ملاحظات")} style={{ marginTop: 8 }}><Input.TextArea rows={2} /></Form.Item>
       </Form>
     </Modal>
   );
@@ -224,7 +225,7 @@ export function syncTaxLines(form: any, listName: string, tax: ReturnType<typeof
 export const newTaxLine = (tax: ReturnType<typeof useTaxOptions>) =>
   tax.defaultOption ? { taxRateId: tax.defaultOption.id, taxCode: tax.defaultOption.code, vatRate: Number(tax.defaultOption.rate) } : { taxRateId: null, taxCode: null, vatRate: tax.fallbackRate ?? 5 };
 
-const CAT_SHORT: Record<string, string> = { standard: '', zero_rated: 'صفري', exempt: 'معفى', out_of_scope: 'خارج النطاق', reverse_charge: 'احتساب عكسي' };
+const CAT_SHORT: Record<string, string> = { standard: '', zero_rated: tx("صفري"), exempt: tx("معفى"), out_of_scope: tx("خارج النطاق"), reverse_charge: tx("احتساب عكسي") };
 
 /** Tax select for one line (Form.Item name = [field, 'taxRateId']); also writes taxCode and vatRate of the line. */
 export function TaxRateSelect({ value, onChange, tax, form, listName, index, style }: {
@@ -234,7 +235,7 @@ export function TaxRateSelect({ value, onChange, tax, form, listName, index, sty
     return <InputNumber min={0} max={100} addonAfter="%" style={style ?? { width: '100%' }} value={form.getFieldValue([listName, index, 'vatRate'])}
       onChange={v => form.setFieldValue([listName, index, 'vatRate'], v ?? 0)} />;
   return (
-    <Select value={value ?? undefined} style={style ?? { width: '100%' }} placeholder="الضريبة" status={tax.loaded && value == null ? 'warning' : undefined}
+    <Select value={value ?? undefined} style={style ?? { width: '100%' }} placeholder={tx("الضريبة")} status={tax.loaded && value == null ? 'warning' : undefined}
       popupMatchSelectWidth={false}
       onChange={(id: number) => {
         const t = tax.items.find(x => x.id === id);
@@ -243,7 +244,7 @@ export function TaxRateSelect({ value, onChange, tax, form, listName, index, sty
         onChange?.(id);
       }}
       options={tax.items.map(t => ({ value: t.id, label: `${Number(t.rate)}%${CAT_SHORT[t.category] ? ` ${CAT_SHORT[t.category]}` : ''}`,
-        title: `${t.code} — ${t.name ?? ''} (${t.validFrom} → ${t.validTo ?? 'مفتوح'})` }))}
+        title: `${t.code} — ${t.name ?? ''} (${t.validFrom} → ${t.validTo ?? tx("مفتوح")})` }))}
       optionRender={o => <span>{o.label} <Text type="secondary" style={{ fontSize: 11 }}>{(o.data as any).title}</Text></span>} />
   );
 }

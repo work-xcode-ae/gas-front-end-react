@@ -4,6 +4,7 @@ import { EditOutlined, FileProtectOutlined } from '@ant-design/icons';
 import { api, errorMessage } from '../../api/client';
 import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { termCategory, toTermInputs, type ContractTermItem } from '../../api/terms';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -29,16 +30,16 @@ const ContractTermsCard: React.FC<{ contractId: number; contractNo?: string; ter
     setSaving(true);
     try {
       await api(`/supply-contracts/${contractId}/terms`, { method: 'PUT', body: { items: toTermInputs(items ?? []) } });
-      message.success('تم حفظ شروط هذا العقد');
+      message.success(tx("تم حفظ شروط هذا العقد"));
       setOpen(false); onSaved();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
 
   return (
     <Card size="small" style={{ borderRadius: 10 }}
-      title={<span><FileProtectOutlined style={{ color: PRIMARY, marginInlineEnd: 6 }} />الشروط والأحكام <Text type="secondary" style={{ fontSize: 11 }}>({terms.length} بند)</Text></span>}
-      extra={canManage && <Button size="small" icon={<EditOutlined />} onClick={startEdit}>تعديل شروط هذا العقد</Button>}>
-      {terms.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="لا توجد شروط مسجلة لهذا العقد" style={{ margin: 6 }} /> : (
+      title={<span><FileProtectOutlined style={{ color: PRIMARY, marginInlineEnd: 6 }} />{tx("الشروط والأحكام")} <Text type="secondary" style={{ fontSize: 11 }}>({terms.length} {tx("بند)")}</Text></span>}
+      extra={canManage && <Button size="small" icon={<EditOutlined />} onClick={startEdit}>{tx("تعديل شروط هذا العقد")}</Button>}>
+      {terms.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx("لا توجد شروط مسجلة لهذا العقد")} style={{ margin: 6 }} /> : (
         <ol style={{ margin: 0, paddingInlineStart: 20 }}>
           {shown.map(t => {
             const m = termCategory(t.category);
@@ -46,18 +47,18 @@ const ContractTermsCard: React.FC<{ contractId: number; contractNo?: string; ter
               <li key={t.id} style={{ fontSize: 12.5, lineHeight: 1.8, marginBottom: 6, color: '#333' }}>
                 <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: m.color, marginInlineEnd: 6 }} title={m.label} />
                 {t.text}
-                {t.isModified && <Tag color="gold" style={{ fontSize: 10, marginInlineStart: 6 }}>معدّل لهذا العقد</Tag>}
-                {t.isCustom && <Tag color="blue" style={{ fontSize: 10, marginInlineStart: 6 }}>بند خاص</Tag>}
+                {t.isModified && <Tag color="gold" style={{ fontSize: 10, marginInlineStart: 6 }}>{tx("معدّل لهذا العقد")}</Tag>}
+                {t.isCustom && <Tag color="blue" style={{ fontSize: 10, marginInlineStart: 6 }}>{tx("بند خاص")}</Tag>}
               </li>
             );
           })}
         </ol>
       )}
-      {terms.length > 5 && <Button type="link" size="small" onClick={() => setAll(v => !v)}>{all ? 'عرض أقل' : `عرض كل البنود (${terms.length})`}</Button>}
+      {terms.length > 5 && <Button type="link" size="small" onClick={() => setAll(v => !v)}>{all ? tx("عرض أقل") : tx("عرض كل البنود ({0})", [terms.length])}</Button>}
 
       <Modal open={open} onCancel={() => setOpen(false)} onOk={save} confirmLoading={saving} width={760} destroyOnHidden centered
-        title={<span><FileProtectOutlined style={{ color: PRIMARY }} /> شروط العقد {contractNo ?? ''}</span>}
-        okText="حفظ الشروط" cancelText="إلغاء" okButtonProps={{ style: { background: PRIMARY, borderColor: PRIMARY } }}
+        title={<span><FileProtectOutlined style={{ color: PRIMARY }} /> {tx("شروط العقد")} {contractNo ?? ''}</span>}
+        okText={tx("حفظ الشروط")} cancelText={tx("إلغاء")} okButtonProps={{ style: { background: PRIMARY, borderColor: PRIMARY } }}
         styles={{ body: { maxHeight: '65vh', overflow: 'auto' } }}>
         <ContractTermsPicker contractType="supply" value={items} onChange={setItems} />
       </Modal>

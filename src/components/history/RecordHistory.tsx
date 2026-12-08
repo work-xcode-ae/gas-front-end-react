@@ -8,6 +8,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { api, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { ACTION_STYLE, entityLabel, fieldLabel } from './labels';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 
@@ -25,7 +26,7 @@ interface Item {
 
 const fmt = (v: any): string => {
   if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'نعم' : 'لا';
+  if (typeof v === 'boolean') return v ? tx("نعم") : tx("لا");
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return dayjs(v).format('YYYY-MM-DD HH:mm');
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
@@ -100,7 +101,7 @@ export function HistoryDrawer({ entityType, id, title, open, onClose }: { entity
 
   const exportCsv = () => {
     const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [['التاريخ', 'المستخدم', 'العملية', 'السجل', 'الحقل', 'القيمة السابقة', 'القيمة الجديدة'].map(esc).join(',')];
+    const lines = [[tx("التاريخ"), tx("المستخدم"), tx("العملية"), tx("السجل"), tx("الحقل"), tx("القيمة السابقة"), tx("القيمة الجديدة")].map(esc).join(',')];
     all.forEach(i => {
       const rec = i.self ? entityLabel(i.entityType) : `${entityLabel(i.entityType)} ${i.recordName ?? `#${i.entityId}`}`;
       const base = [dayjs(i.occurredAt).format('YYYY-MM-DD HH:mm:ss'), i.userName ?? '', ACTION_STYLE[i.action]?.label ?? i.action, rec];
@@ -110,14 +111,14 @@ export function HistoryDrawer({ entityType, id, title, open, onClose }: { entity
     });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = `سجل-${entityLabel(entityType)}-${id}.csv`;
+    a.download = tx("سجل-{0}-{1}.csv", [entityLabel(entityType), id]);
     a.click();
   };
 
   return (
     <Drawer open={open} onClose={onClose} width={720} destroyOnHidden
-      title={<Space><HistoryOutlined /><span>السجل الكامل — {title ?? meta.title ?? `${entityLabel(entityType)} #${id}`}</span></Space>}
-      extra={<Space><Tooltip title="تحديث"><Button icon={<ReloadOutlined />} onClick={() => load(1)} /></Tooltip><Button icon={<DownloadOutlined />} onClick={exportCsv} disabled={!all.length}>Excel</Button></Space>}>
+      title={<Space><HistoryOutlined /><span>{tx("السجل الكامل —")} {title ?? meta.title ?? `${entityLabel(entityType)} #${id}`}</span></Space>}
+      extra={<Space><Tooltip title={tx("تحديث")}><Button icon={<ReloadOutlined />} onClick={() => load(1)} /></Tooltip><Button icon={<DownloadOutlined />} onClick={exportCsv} disabled={!all.length}>Excel</Button></Space>}>
       <style>{`
         .rh-day { font-weight: 700; color: #555; margin: 14px 0 8px; font-size: 13px; border-bottom: 1px dashed #e5e5e5; padding-bottom: 4px; }
         .rh-item { display: flex; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #fafafa; margin-bottom: 8px; border-inline-start: 4px solid; }
@@ -132,16 +133,16 @@ export function HistoryDrawer({ entityType, id, title, open, onClose }: { entity
         .rh-arrow { color: #bbb; }
       `}</style>
       <Space wrap style={{ marginBottom: 10 }}>
-        <Segmented value={kind} onChange={v => setKind(v as any)} options={[{ value: 'all', label: 'الكل' }, { value: 'changes', label: 'التغييرات' }, { value: 'usage', label: 'الفتح والطباعة' }]} />
-        <Tooltip title="يشمل تغييرات السجلات المرتبطة (مثلاً قراءات العداد، وحدات وعقود وفواتير المبنى)">
-          <Space size={4}><Switch size="small" checked={related} onChange={setRelated} /><Text style={{ fontSize: 12 }}><LinkOutlined /> السجلات المرتبطة</Text></Space>
+        <Segmented value={kind} onChange={v => setKind(v as any)} options={[{ value: 'all', label: tx("الكل") }, { value: 'changes', label: tx("التغييرات") }, { value: 'usage', label: tx("الفتح والطباعة") }]} />
+        <Tooltip title={tx("يشمل تغييرات السجلات المرتبطة (مثلاً قراءات العداد، وحدات وعقود وفواتير المبنى)")}>
+          <Space size={4}><Switch size="small" checked={related} onChange={setRelated} /><Text style={{ fontSize: 12 }}><LinkOutlined /> {tx("السجلات المرتبطة")}</Text></Space>
         </Tooltip>
-        <Select allowClear placeholder="كل المستخدمين" style={{ width: 160 }} value={userId} onChange={setUserId} options={users} />
+        <Select allowClear placeholder={tx("كل المستخدمين")} style={{ width: 160 }} value={userId} onChange={setUserId} options={users} />
         <DatePicker.RangePicker value={range as any} onChange={r => setRange(r as any)} />
       </Space>
-      <div style={{ fontSize: 12, color: '#888', marginBottom: 6 }}>{meta.total.toLocaleString()} عملية مسجلة{events.length ? ` + ${events.length} حدث` : ''}</div>
+      <div style={{ fontSize: 12, color: '#888', marginBottom: 6 }}>{meta.total.toLocaleString()} {tx("عملية مسجلة")}{events.length ? tx(" + {0} حدث", [events.length]) : ''}</div>
       <Spin spinning={loading}>
-        {!all.length && !loading ? <Empty description="لا يوجد سجل" /> : days.map(([d, list]) => (
+        {!all.length && !loading ? <Empty description={tx("لا يوجد سجل")} /> : days.map(([d, list]) => (
           <div key={d}>
             <div className="rh-day">{dayjs(d).format('dddd YYYY-MM-DD')}</div>
             {list.map(i => {
@@ -157,7 +158,7 @@ export function HistoryDrawer({ entityType, id, title, open, onClose }: { entity
                         : <span>{entityLabel(i.entityType)}</span>}
                     </div>
                     <div className="rh-meta">
-                      <UserOutlined /> {i.userName ?? 'النظام'} · {dayjs(i.occurredAt).format('HH:mm:ss')}
+                      <UserOutlined /> {i.userName ?? tx("النظام")} · {dayjs(i.occurredAt).format('HH:mm:ss')}
                       {i.ipAddress && <> · <GlobalOutlined /> {i.ipAddress}</>}
                       {i.requestPath && i.kind === 'change' && <Text type="secondary" style={{ fontSize: 11 }}> · {i.requestPath}</Text>}
                     </div>
@@ -168,14 +169,14 @@ export function HistoryDrawer({ entityType, id, title, open, onClose }: { entity
             })}
           </div>
         ))}
-        {items.length < meta.total && <div style={{ textAlign: 'center' }}><Button onClick={() => load(meta.page + 1)} loading={loading}>عرض المزيد</Button></div>}
+        {items.length < meta.total && <div style={{ textAlign: 'center' }}><Button onClick={() => load(meta.page + 1)} loading={loading}>{tx("عرض المزيد")}</Button></div>}
       </Spin>
     </Drawer>
   );
 }
 
 /** «السجل» button that opens the full history of a record. Shown only to users with audit.view. */
-export function HistoryButton({ entityType, id, title, size = 'small', label = 'السجل', type }: {
+export function HistoryButton({ entityType, id, title, size = 'small', label = tx("السجل"), type }: {
   entityType: string; id?: number | string | null; title?: React.ReactNode; size?: 'small' | 'middle' | 'large'; label?: React.ReactNode | null; type?: 'default' | 'text' | 'link';
 }) {
   const { can } = useAuth();
@@ -183,7 +184,7 @@ export function HistoryButton({ entityType, id, title, size = 'small', label = '
   if (id == null || !can('audit.view')) return null;
   return (
     <>
-      <Tooltip title="السجل الكامل: كل التغييرات ومن قام بها ومتى">
+      <Tooltip title={tx("السجل الكامل: كل التغييرات ومن قام بها ومتى")}>
         <Button size={size} type={type} icon={<HistoryOutlined />} onClick={e => { e.stopPropagation(); setOpen(true); }}>{label}</Button>
       </Tooltip>
       <HistoryDrawer entityType={entityType} id={id} title={title} open={open} onClose={() => setOpen(false)} />

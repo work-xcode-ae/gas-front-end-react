@@ -12,6 +12,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { MeterRecord } from './meterTypes';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -20,10 +21,10 @@ const GOLD    = '#c9a84c';
 const DANGER  = '#ff4d4f';
 
 const readingMethods = [
-  { value: 'manual',    label: 'يدوي — قراءة ميدانية',    icon: '👁️' },
-  { value: 'remote',    label: 'عن بُعد — نظام ذكي',      icon: '📡' },
-  { value: 'customer',  label: 'تقرير المستأجر',           icon: '👤' },
-  { value: 'photo',     label: 'صورة العداد',              icon: '📷' },
+  { value: 'manual',    label: tx("يدوي — قراءة ميدانية"),    icon: '👁️' },
+  { value: 'remote',    label: tx("عن بُعد — نظام ذكي"),      icon: '📡' },
+  { value: 'customer',  label: tx("تقرير المستأجر"),           icon: '👤' },
+  { value: 'photo',     label: tx("صورة العداد"),              icon: '📷' },
 ];
 
 interface MeterReadingModalProps {
@@ -79,7 +80,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
     : consumption !== null && consumption > 0 ? <RiseOutlined /> : <MinusOutlined />;
 
   const handleSave = async () => {
-    if (isNegative) { message.warning('القراءة الجديدة أقل من السابقة — تحقق من القيمة'); return; }
+    if (isNegative) { message.warning(tx("القراءة الجديدة أقل من السابقة — تحقق من القيمة")); return; }
     try {
       const v = await form.validateFields();
       setLoading(true);
@@ -92,7 +93,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
         notes:       v.notes || '',
         consumption: consumption ?? 0,
       });
-      message.success(`تم تسجيل قراءة العداد ${meter.id} بنجاح`);
+      message.success(tx("تم تسجيل قراءة العداد {0} بنجاح", [meter.id]));
       onClose();
     } catch {
       // antd shows inline errors
@@ -115,7 +116,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
             <DashboardOutlined style={{ color: '#fff', fontSize: 16 }} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>تسجيل قراءة عداد</div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{tx("تسجيل قراءة عداد")}</div>
             <div style={{ fontSize: 11, color: '#888', fontFamily: 'monospace', marginTop: 1 }}>
               {meter.id} · {meter.serial}
             </div>
@@ -133,7 +134,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
       destroyOnClose
       footer={
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Button onClick={onClose}>إلغاء</Button>
+          <Button onClick={onClose}>{tx("إلغاء")}</Button>
           <Button
             type="primary"
             loading={loading}
@@ -142,7 +143,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
             onClick={handleSave}
             style={{ background: PRIMARY, borderColor: PRIMARY }}
           >
-            حفظ القراءة
+            {tx("حفظ القراءة")}
           </Button>
         </div>
       }
@@ -156,7 +157,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
             <HomeOutlined style={{ color: PRIMARY, fontSize: 12 }} />
-            <Text style={{ fontSize: 12 }}>وحدة <Text strong style={{ color: PRIMARY }}>{meter.unit}</Text> — طابق {meter.floor}</Text>
+            <Text style={{ fontSize: 12 }}>{tx("وحدة")} <Text strong style={{ color: PRIMARY }}>{meter.unit}</Text> {tx("— طابق")} {meter.floor}</Text>
           </div>
           {meter.tenant && (
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -167,23 +168,23 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
         </div>
         <Divider type="vertical" style={{ height: 'auto', margin: 0 }} />
         <div style={{ textAlign: 'center', minWidth: 90 }}>
-          <div style={{ fontSize: 10, color: '#999', marginBottom: 2 }}>آخر قراءة</div>
+          <div style={{ fontSize: 10, color: '#999', marginBottom: 2 }}>{tx("آخر قراءة")}</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: PRIMARY, lineHeight: 1.1 }}>
             {prev.toLocaleString()}
           </div>
-          <div style={{ fontSize: 10, color: '#aaa' }}>م³</div>
+          <div style={{ fontSize: 10, color: '#aaa' }}>{tx("م³")}</div>
         </div>
         <Divider type="vertical" style={{ height: 'auto', margin: 0 }} />
         <div style={{ textAlign: 'center', minWidth: 80 }}>
-          <div style={{ fontSize: 10, color: '#999', marginBottom: 2 }}>متوسط شهري</div>
+          <div style={{ fontSize: 10, color: '#999', marginBottom: 2 }}>{tx("متوسط شهري")}</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: GOLD, lineHeight: 1.1 }}>
             {meter.monthlyAvg || '—'}
           </div>
-          <div style={{ fontSize: 10, color: '#aaa' }}>م³</div>
+          <div style={{ fontSize: 10, color: '#aaa' }}>{tx("م³")}</div>
         </div>
         <Divider type="vertical" style={{ height: 'auto', margin: 0 }} />
         <div style={{ textAlign: 'center', minWidth: 80 }}>
-          <div style={{ fontSize: 10, color: '#999', marginBottom: 2 }}>آخر قراءة بتاريخ</div>
+          <div style={{ fontSize: 10, color: '#999', marginBottom: 2 }}>{tx("آخر قراءة بتاريخ")}</div>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#555', lineHeight: 1.3 }}>
             {meter.lastRead}
           </div>
@@ -198,8 +199,8 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
           <Col span={14}>
             <Form.Item
               name="newReading"
-              label={<Text strong style={{ fontSize: 13 }}>القراءة الجديدة (م³)</Text>}
-              rules={[{ required: true, message: 'أدخل قراءة العداد' }]}
+              label={<Text strong style={{ fontSize: 13 }}>{tx("القراءة الجديدة (م³)")}</Text>}
+              rules={[{ required: true, message: tx("أدخل قراءة العداد") }]}
             >
               <InputNumber
                 size="large"
@@ -210,8 +211,8 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
                   fontWeight: 800,
                   borderColor: isNegative ? DANGER : newReading !== null ? PRIMARY : undefined,
                 }}
-                placeholder={`أكثر من ${prev.toLocaleString()}`}
-                addonAfter="م³"
+                placeholder={tx("أكثر من {0}", [prev.toLocaleString()])}
+                addonAfter={tx("م³")}
                 onChange={v => setNewReading(typeof v === 'number' ? v : null)}
                 formatter={v => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                 parser={((v?: string) => (v ? parseFloat(v.replace(/[^0-9.]/g, '')) : 0)) as any}
@@ -223,8 +224,8 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
           <Col span={10}>
             <Form.Item
               name="readingDate"
-              label="تاريخ القراءة"
-              rules={[{ required: true, message: 'مطلوب' }]}
+              label={tx("تاريخ القراءة")}
+              rules={[{ required: true, message: tx("مطلوب") }]}
             >
               <DatePicker
                 size="large"
@@ -246,13 +247,13 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ color: consumptionColor, fontSize: 16 }}>{consumptionIcon}</span>
-                <Text style={{ fontSize: 13, color: '#555' }}>الاستهلاك المحسوب</Text>
+                <Text style={{ fontSize: 13, color: '#555' }}>{tx("الاستهلاك المحسوب")}</Text>
               </div>
               <div style={{ textAlign: 'left' }}>
                 <span style={{ fontSize: 24, fontWeight: 800, color: consumptionColor }}>
                   {isNegative ? '⚠ ' : ''}{consumption.toLocaleString()}
                 </span>
-                <span style={{ fontSize: 12, color: '#aaa', marginInlineStart: 4 }}>م³</span>
+                <span style={{ fontSize: 12, color: '#aaa', marginInlineStart: 4 }}>{tx("م³")}</span>
               </div>
             </div>
 
@@ -261,7 +262,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
               <div style={{ marginTop: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
                   <Text type="secondary" style={{ fontSize: 11 }}>
-                    مقارنةً بالمتوسط الشهري ({meter.monthlyAvg} م³)
+                    {tx("مقارنةً بالمتوسط الشهري (")}{meter.monthlyAvg} {tx("م³)")}
                   </Text>
                   <Text style={{ fontSize: 11, color: consumptionColor }}>
                     {pctOfAvg}%
@@ -280,14 +281,14 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
             {isNegative && (
               <Alert
                 type="error" showIcon
-                message="القراءة الجديدة أقل من السابقة — تحقق من القيمة أو سجل بلاغ عطل"
+                message={tx("القراءة الجديدة أقل من السابقة — تحقق من القيمة أو سجل بلاغ عطل")}
                 style={{ marginTop: 8, borderRadius: 6, padding: '4px 10px', fontSize: 11 }}
               />
             )}
             {isSurge && !isNegative && (
               <Alert
                 type="warning" showIcon
-                message="الاستهلاك مرتفع بشكل غير اعتيادي — تأكد من القراءة أو تحقق من وجود تسرب"
+                message={tx("الاستهلاك مرتفع بشكل غير اعتيادي — تأكد من القراءة أو تحقق من وجود تسرب")}
                 style={{ marginTop: 8, borderRadius: 6, padding: '4px 10px', fontSize: 11 }}
               />
             )}
@@ -297,7 +298,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
         <Row gutter={[14, 0]}>
           {/* Method */}
           <Col span={12}>
-            <Form.Item name="method" label="طريقة القراءة" rules={[{ required: true }]}>
+            <Form.Item name="method" label={tx("طريقة القراءة")} rules={[{ required: true }]}>
               <Select size="middle">
                 {readingMethods.map(m => (
                   <Option key={m.value} value={m.value}>
@@ -310,7 +311,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
 
           {/* Photo upload */}
           <Col span={12}>
-            <Form.Item name="photo" label="صورة العداد (اختياري)">
+            <Form.Item name="photo" label={tx("صورة العداد (اختياري)")}>
               <Upload
                 accept="image/*"
                 maxCount={1}
@@ -318,7 +319,7 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
                 listType="picture"
               >
                 <Button icon={<CameraOutlined />} size="middle" style={{ width: '100%' }}>
-                  رفع صورة
+                  {tx("رفع صورة")}
                 </Button>
               </Upload>
             </Form.Item>
@@ -326,10 +327,10 @@ const MeterReadingModal: React.FC<MeterReadingModalProps> = ({
         </Row>
 
         {/* Notes */}
-        <Form.Item name="notes" label="ملاحظات" style={{ marginBottom: 4 }}>
+        <Form.Item name="notes" label={tx("ملاحظات")} style={{ marginBottom: 4 }}>
           <Input.TextArea
             rows={2}
-            placeholder="أي ملاحظات عن حالة العداد أو القراءة..."
+            placeholder={tx("أي ملاحظات عن حالة العداد أو القراءة...")}
             maxLength={300}
             showCount
           />

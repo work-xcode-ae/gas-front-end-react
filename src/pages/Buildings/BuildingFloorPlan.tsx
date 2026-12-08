@@ -18,6 +18,7 @@ import BuildingTanksYard from './BuildingTanksYard';
 import type { UnitAction } from './UnitActionModal';
 import { PRIORITY_STYLE, SR_STATUS, type SrStatus } from './ServiceRequestTracker';
 import { useAuth } from '../../auth/AuthContext';
+import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -25,24 +26,24 @@ const GOLD = '#c9a84c';
 
 /** Colours per unit status (box background / border / text). */
 const STATUS_STYLE: Record<string, { bg: string; border: string; text: string; label: string }> = {
-  occupied:    { bg: '#e8f5e9', border: '#66bb6a', text: '#1b5e20', label: 'مشغولة' },
-  vacant:      { bg: '#e3f2fd', border: '#64b5f6', text: '#0d47a1', label: 'شاغرة' },
-  reserved:    { bg: '#f3e5f5', border: '#ba68c8', text: '#4a148c', label: 'محجوزة' },
-  maintenance: { bg: '#fff3e0', border: '#ffb74d', text: '#e65100', label: 'تحت الصيانة' },
+  occupied:    { bg: '#e8f5e9', border: '#66bb6a', text: '#1b5e20', label: tx("مشغولة") },
+  vacant:      { bg: '#e3f2fd', border: '#64b5f6', text: '#0d47a1', label: tx("شاغرة") },
+  reserved:    { bg: '#f3e5f5', border: '#ba68c8', text: '#4a148c', label: tx("محجوزة") },
+  maintenance: { bg: '#fff3e0', border: '#ffb74d', text: '#e65100', label: tx("تحت الصيانة") },
 };
 const statusStyle = (s?: string) => STATUS_STYLE[s ?? ''] ?? { bg: '#fafafa', border: '#d9d9d9', text: '#555', label: s ?? '—' };
 
 /** Unit types: residential / commercial / office — each has its own icon and facade look. */
 const TYPE_META: Record<string, { icon: React.ReactNode; label: string }> = {
-  residential: { icon: <HomeOutlined />, label: 'سكني' },
-  commercial:  { icon: <ShopOutlined />, label: 'تجاري' },
-  office:      { icon: <DesktopOutlined />, label: 'مكتب' },
+  residential: { icon: <HomeOutlined />, label: tx("سكني") },
+  commercial:  { icon: <ShopOutlined />, label: tx("تجاري") },
+  office:      { icon: <DesktopOutlined />, label: tx("مكتب") },
 };
 const typeKey = (t?: string) => (t && TYPE_META[t] ? t : 'residential');
 const typeMeta = (t?: string) => TYPE_META[typeKey(t)];
 
 const floorLabel = (f: number | null | undefined) =>
-  f == null ? 'بدون طابق' : f === 0 ? 'الطابق الأرضي' : f < 0 ? `بدروم ${Math.abs(f)}` : `الطابق ${f}`;
+  f == null ? tx("بدون طابق") : f === 0 ? tx("الطابق الأرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : tx("الطابق {0}", [f]);
 const floorShort = (f: number | null | undefined) => (f == null ? '—' : f === 0 ? 'G' : f < 0 ? `B${Math.abs(f)}` : String(f));
 
 /** Natural sort: 101 < 102 < 110, 1A < 1B */
@@ -62,6 +63,28 @@ function suggestUnitNo(floor: number, onFloor: UnitDto[], all: UnitDto[]): strin
   let candidate = floor > 0 ? `${floor}${String(i).padStart(2, '0')}` : `${prefix}${String(i).padStart(2, '0')}`;
   while (taken.has(candidate)) { i++; candidate = floor > 0 ? `${floor}${String(i).padStart(2, '0')}` : `${prefix}${String(i).padStart(2, '0')}`; }
   return candidate;
+}
+
+/** Floor prefixes a unit number may start with: 3 → "3", ground → "G" / "0", basement 2 → "B2" / "-2". */
+const floorPrefixes = (f: number) => (f > 0 ? [String(f)] : f === 0 ? ['G', '0'] : [`B${-f}`, String(f)]);
+const esc = (x: string) => x.replace(/[-]/g, '\\-');
+/** Numbering styles the building wizard generates: 301 (floor + 2 digits), 3A (floor + letter), 3-1 (floor-dash-n). */
+const UNIT_STYLES: Record<string, (p: string) => RegExp> = {
+  digits: p => new RegExp(`^${esc(p)}\\d{2}$`, 'i'),
+  letter: p => new RegExp(`^${esc(p)}[A-Z]$`, 'i'),
+  dash: p => new RegExp(`^${esc(p)}-\\d+$`, 'i'),
+};
+const matchesStyle = (style: string, no: string, f: number) => floorPrefixes(f).some(p => UNIT_STYLES[style](p).test(no));
+
+/** UAT-03-02: a unit number must follow the floor numbering the building already uses.
+ *  Buildings numbered sequentially or with mixed styles are not checked. Returns an error or null. */
+function unitNoFloorError(no: string, floor: number | null | undefined, others: UnitDto[], example: string): string | null {
+  if (!no || floor == null) return null;
+  const placed = others.filter(u => u.floor != null);
+  const styles = Object.keys(UNIT_STYLES).filter(st => placed.length === 0 || placed.every(u => matchesStyle(st, u.no, u.floor as number)));
+  if (placed.length > 0 && styles.length === 0) return null;            // sequential / mixed numbering: nothing to enforce
+  if (styles.some(st => matchesStyle(st, no, floor))) return null;
+  return tx("رقم الوحدة لا يتبع ترقيم {0} — مثال: {1}", [floorLabel(floor), example]);
 }
 
 interface Props {
@@ -84,7 +107,7 @@ interface UnitSr { pending: number; inProgress: number; urgent: boolean; overdue
 const srOverdue = (r: OpenSr) => dayjs().diff(dayjs(r.requestedAt), 'hour') > (PRIORITY_STYLE[r.priority ?? 'medium']?.slaHours ?? 72);
 const srAge = (v: string) => {
   const h = Math.max(0, dayjs().diff(dayjs(v), 'hour'));
-  return h < 24 ? `منذ ${h} ساعة` : `منذ ${Math.floor(h / 24)} يوم`;
+  return h < 24 ? tx("منذ {0} ساعة", [h]) : tx("منذ {0} يوم", [Math.floor(h / 24)]);
 };
 
 type DrawerState =
@@ -252,13 +275,13 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     try {
       if (drawer.mode === 'add') {
         const res = await unitsApi.create(toInput(v));
-        message.success(`تمت إضافة الوحدة ${v.no}`);
+        message.success(tx("تمت إضافة الوحدة {0}", [v.no]));
         const created = await unitsApi.get(res.id).catch(() => null);
         setDrawer(null);
         if (created) setProfileUnit(created);
       } else {
         await unitsApi.update(drawer.unit.id, toInput(v));
-        message.success(`تم حفظ الوحدة ${v.no}`);
+        message.success(tx("تم حفظ الوحدة {0}", [v.no]));
         setDrawer(null);
         setProfileUnit(drawer.unit);
       }
@@ -275,16 +298,16 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
   const toggleActive = (u: UnitDto) => {
     const off = u.isActive !== false;
     Modal.confirm({
-      title: off ? `إيقاف الوحدة ${u.no}؟` : `تفعيل الوحدة ${u.no}؟`,
+      title: off ? tx("إيقاف الوحدة {0}؟", [u.no]) : tx("تفعيل الوحدة {0}؟", [u.no]),
       content: off
-        ? (u.contractId ? 'لا يمكن إيقاف وحدة عليها عقد توريد نشط — أنهِ العقد أولاً.' : 'تبقى الوحدة وسجلاتها محفوظة وتظهر رمادية في المخطط، ولا يمكن إضافة مستأجر لها حتى تفعيلها.')
-        : 'ستعود الوحدة متاحة لإضافة مستأجر.',
-      okText: off ? 'إيقاف' : 'تفعيل', cancelText: 'إلغاء', centered: true,
+        ? (u.contractId ? tx("لا يمكن إيقاف وحدة عليها عقد توريد نشط — أنهِ العقد أولاً.") : tx("تبقى الوحدة وسجلاتها محفوظة وتظهر رمادية في المخطط، ولا يمكن إضافة مستأجر لها حتى تفعيلها."))
+        : tx("ستعود الوحدة متاحة لإضافة مستأجر."),
+      okText: off ? tx("إيقاف") : tx("تفعيل"), cancelText: tx("إلغاء"), centered: true,
       okButtonProps: off ? { disabled: !!u.contractId, style: u.contractId ? undefined : { background: '#d46b08', borderColor: '#d46b08' } } : { style: { background: PRIMARY, borderColor: PRIMARY } },
       onOk: async () => {
         try {
           await unitsApi.setActive(u.id, !off);
-          message.success(off ? `تم إيقاف الوحدة ${u.no}` : `تم تفعيل الوحدة ${u.no}`);
+          message.success(off ? tx("تم إيقاف الوحدة {0}", [u.no]) : tx("تم تفعيل الوحدة {0}", [u.no]));
           reload(); onChanged?.();
         } catch (e) { message.error(errorMessage(e), 6); }
       },
@@ -293,16 +316,16 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
 
   const confirmDelete = (u: UnitDto) => {
     Modal.confirm({
-      title: `حذف الوحدة ${u.no}؟`,
+      title: tx("حذف الوحدة {0}؟", [u.no]),
       content: u.contractId || u.meterId
-        ? 'لا يمكن حذف وحدة عليها عقد توريد نشط أو عداد مركّب.'
-        : 'سيتم حذف الوحدة من المبنى.',
-      okText: 'حذف', cancelText: 'إلغاء', okType: 'danger', centered: true,
+        ? tx("لا يمكن حذف وحدة عليها عقد توريد نشط أو عداد مركّب.")
+        : tx("سيتم حذف الوحدة من المبنى."),
+      okText: tx("حذف"), cancelText: tx("إلغاء"), okType: 'danger', centered: true,
       okButtonProps: { disabled: !!(u.contractId || u.meterId) },
       onOk: async () => {
         try {
           await unitsApi.remove(u.id);
-          message.success('تم حذف الوحدة');
+          message.success(tx("تم حذف الوحدة"));
           setDrawer(null);
           setProfileUnit(null);
           reload();
@@ -333,11 +356,11 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     const nos = previewFloorUnits(v);
     const taken = new Set(units.map(u => u.no));
     const clash = nos.filter(n => taken.has(n));
-    if (clash.length) { message.error(`أرقام موجودة مسبقاً: ${clash.join('، ')}`); return; }
+    if (clash.length) { message.error(tx("أرقام موجودة مسبقاً: {0}", [clash.join(tx("، "))])); return; }
     setSaving(true);
     try {
       await unitsApi.createBulk(buildingId, nos.map(no => ({ no, floor: v.floor, type: v.type, status: 'vacant' })));
-      message.success(`تمت إضافة ${nos.length} وحدة في ${floorLabel(v.floor)}`);
+      message.success(tx("تمت إضافة {0} وحدة في {1}", [nos.length, floorLabel(v.floor)]));
       setFloorModal(false);
       reload();
       onChanged?.();
@@ -359,18 +382,18 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     const srTone = !sr ? '' : sr.urgent || sr.overdue ? 'hot' : sr.pending ? 'pending' : 'progress';
     return (
       <Tooltip key={u.id} title={<div style={{ lineHeight: 1.6 }}>
-        <div><b>الوحدة {u.no}</b> · {typeMeta(u.type).icon} {u.typeLabel ?? typeMeta(u.type).label}</div>
+        <div><b>{tx("الوحدة")} {u.no}</b> · {typeMeta(u.type).icon} {u.typeLabel ?? typeMeta(u.type).label}</div>
         <div>{u.tenant ? <><UserOutlined /> {u.tenant}</> : st.label}</div>
-        {u.area ? <div>{`${u.area} م²`}</div> : null}
+        {u.area ? <div>{tx("{0} م²", [u.area])}</div> : null}
         {u.meter ? <div><FireOutlined /> {u.meter}</div> : null}
-        {sr ? <div style={{ marginTop: 4, color: '#ffd591' }}><BellOutlined /> {srCount} طلب خدمة مفتوح — {sr.pending} معلق · {sr.inProgress} قيد التنفيذ</div> : null}
+        {sr ? <div style={{ marginTop: 4, color: '#ffd591' }}><BellOutlined /> {srCount} {tx("طلب خدمة مفتوح —")} {sr.pending} {tx("معلق ·")} {sr.inProgress} {tx("قيد التنفيذ")}</div> : null}
       </div>}>
         <div role="button" tabIndex={0} onClick={open}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
           className={`bv-unit bv-${u.status ?? 'vacant'} bv-t-${typeKey(u.type)}${u.isActive === false ? ' bv-inactive' : ''}${selected ? ' bv-selected' : ''}${dim ? ' bv-dim' : ''}${sr ? ` bv-has-sr bv-sr-${srTone}` : ''}`}>
           {sr && (
-            <button type="button" className={`bv-sr bv-sr-${srTone}`} aria-label={`${srCount} طلب خدمة مفتوح — الوحدة ${u.no}`}
-              title={`${srCount} طلب خدمة مفتوح — اضغط للمتابعة`}
+            <button type="button" className={`bv-sr bv-sr-${srTone}`} aria-label={tx("{0} طلب خدمة مفتوح — الوحدة {1}", [srCount, u.no])}
+              title={tx("{0} طلب خدمة مفتوح — اضغط للمتابعة", [srCount])}
               onClick={e => { e.stopPropagation(); openTracking(u.id); }} onKeyDown={e => e.stopPropagation()}>
               {sr.urgent || sr.overdue ? <WarningOutlined /> : sr.pending ? <ClockCircleOutlined /> : <SyncOutlined />}
               <span>{srCount}</span>
@@ -382,8 +405,8 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
             <div className="bv-panes" />
             <span className="bv-type" title={typeMeta(u.type).label}>{typeMeta(u.type).icon}</span>
             {canManage && (
-              <Tooltip title="طلب خدمة لهذه الوحدة">
-                <button type="button" className="bv-service" aria-label={`طلب خدمة للوحدة ${u.no}`}
+              <Tooltip title={tx("طلب خدمة لهذه الوحدة")}>
+                <button type="button" className="bv-service" aria-label={tx("طلب خدمة للوحدة {0}", [u.no])}
                   onClick={e => { e.stopPropagation(); setDrawer(null); setProfileUnit(u); setOpenAction({ action: 'service', nonce: Date.now() }); }}
                   onKeyDown={e => e.stopPropagation()}>
                   <ToolOutlined />
@@ -391,16 +414,16 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
               </Tooltip>
             )}
             <div className="bv-badges">
-              {u.meterId ? <span className="bv-badge" title={`عداد ${u.meter}`}><FireOutlined /></span> : null}
-              {u.contractId ? <span className="bv-badge" title={`عقد ${u.contractNo}`}><FileTextOutlined /></span> : null}
+              {u.meterId ? <span className="bv-badge" title={tx("عداد {0}", [u.meter])}><FireOutlined /></span> : null}
+              {u.contractId ? <span className="bv-badge" title={tx("عقد {0}", [u.contractNo])}><FileTextOutlined /></span> : null}
             </div>
           </div>
           <div className="bv-balcony" />
           <div className="bv-caption" title={u.tenant ?? undefined}>
-            {u.isActive === false ? <span className="bv-muted">موقوفة</span> : u.tenant ? <><UserOutlined /> {u.tenant}</> : <span className="bv-muted">{st.label}</span>}
+            {u.isActive === false ? <span className="bv-muted">{tx("موقوفة")}</span> : u.tenant ? <><UserOutlined /> {u.tenant}</> : <span className="bv-muted">{st.label}</span>}
           </div>
-          <div className={`bv-meter${u.meter ? '' : ' none'}`} title={u.meter ? `عداد ${u.meter}` : undefined}>
-            <FireOutlined /> {u.meter ?? 'بدون عداد'}
+          <div className={`bv-meter${u.meter ? '' : ' none'}`} title={u.meter ? tx("عداد {0}", [u.meter]) : undefined}>
+            <FireOutlined /> {u.meter ?? tx("بدون عداد")}
           </div>
         </div>
       </Tooltip>
@@ -408,13 +431,13 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
   };
 
   const addSlot = (f: number) => canManage ? (
-    <Tooltip key="add" title={`إضافة وحدة في ${floorLabel(f)}`}>
+    <Tooltip key="add" title={tx("إضافة وحدة في {0}", [floorLabel(f)])}>
       <div role="button" tabIndex={0} className="bv-unit bv-add" onClick={() => openAdd(f)}
         onKeyDown={e => { if (e.key === 'Enter') openAdd(f); }}>
         <div className="bv-plate">+</div>
         <div className="bv-window"><PlusOutlined /></div>
         <div className="bv-balcony" />
-        <div className="bv-caption">إضافة وحدة</div>
+        <div className="bv-caption">{tx("إضافة وحدة")}</div>
         <div className="bv-meter none">&nbsp;</div>
       </div>
     </Tooltip>
@@ -432,7 +455,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
         <div className="bv-floor-units">
           {list.map(unitBox)}
           {addSlot(f)}
-          {!list.length && !canManage && <span className="bv-empty">طابق بدون وحدات</span>}
+          {!list.length && !canManage && <span className="bv-empty">{tx("طابق بدون وحدات")}</span>}
         </div>
       </div>
     );
@@ -443,10 +466,10 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
   const occupiedCount = counts.occupied ?? 0;
   const occupancy = units.length ? Math.round((occupiedCount / units.length) * 100) : 0;
   const kpis = [
-    { label: 'إجمالي الوحدات', value: units.length, icon: <HomeOutlined />, color: PRIMARY, bg: '#e8f5e9' },
-    { label: 'مشغولة', value: occupiedCount, icon: <UserOutlined />, color: '#1565c0', bg: '#e3f2fd' },
-    { label: 'شاغرة', value: counts.vacant ?? 0, icon: <ApartmentOutlined />, color: '#c62828', bg: '#ffebee' },
-    { label: 'نسبة الإشغال', value: `${occupancy}%`, icon: <BuildOutlined />, color: '#8a6d1f', bg: '#fbf3dc' },
+    { label: tx("إجمالي الوحدات"), value: units.length, icon: <HomeOutlined />, color: PRIMARY, bg: '#e8f5e9' },
+    { label: tx("مشغولة"), value: occupiedCount, icon: <UserOutlined />, color: '#1565c0', bg: '#e3f2fd' },
+    { label: tx("شاغرة"), value: counts.vacant ?? 0, icon: <ApartmentOutlined />, color: '#c62828', bg: '#ffebee' },
+    { label: tx("نسبة الإشغال"), value: `${occupancy}%`, icon: <BuildOutlined />, color: '#8a6d1f', bg: '#fbf3dc' },
   ];
 
   const u = drawer && drawer.mode !== 'add' ? drawer.unit : null;
@@ -646,17 +669,17 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
                   </span>
                 );
               })}
-              {statusFilter && <Button size="small" type="link" onClick={() => setStatusFilter(null)}>إظهار الكل</Button>}
+              {statusFilter && <Button size="small" type="link" onClick={() => setStatusFilter(null)}>{tx("إظهار الكل")}</Button>}
               <span style={{ width: 1, height: 20, background: '#e6e0d2', display: 'inline-block', margin: '0 4px' }} />
               {openSrs.length === 0 ? (
-                <span className="bv-srchip none"><BellOutlined /> لا توجد طلبات خدمة مفتوحة</span>
+                <span className="bv-srchip none"><BellOutlined /> {tx("لا توجد طلبات خدمة مفتوحة")}</span>
               ) : (
                 <Popover trigger="click" placement="bottom"
                   title={<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span><BellOutlined /> طلبات الخدمة المفتوحة ({openSrs.length})</span>
+                    <span><BellOutlined /> {tx("طلبات الخدمة المفتوحة (")}{openSrs.length})</span>
                     <Button size="small" type={srOnly ? 'primary' : 'default'} onClick={() => setSrOnly(v => !v)}
                       style={srOnly ? { background: '#d46b08', borderColor: '#d46b08' } : undefined}>
-                      {srOnly ? 'إظهار كل الوحدات' : 'تمييز هذه الوحدات فقط'}
+                      {srOnly ? tx("إظهار كل الوحدات") : tx("تمييز هذه الوحدات فقط")}
                     </Button>
                   </div>}
                   content={
@@ -674,10 +697,10 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
                                 <span style={{ fontFamily: 'monospace', fontSize: 11.5, color: '#666' }}>{r.requestNo}</span>
                                 <span className="bv-srpill" style={{ color: st.color, background: st.bg }}>{st.icon} {st.label}</span>
                                 <span className="bv-srpill" style={{ color: pr.color, background: pr.bg }}>{pr.label}</span>
-                                {late && <span className="bv-srpill" style={{ color: '#fff', background: '#c62828' }}><WarningOutlined /> متأخر</span>}
+                                {late && <span className="bv-srpill" style={{ color: '#fff', background: '#c62828' }}><WarningOutlined /> {tx("متأخر")}</span>}
                               </div>
                               <div style={{ fontSize: 12.5, color: '#333', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.description}</div>
-                              <div style={{ fontSize: 11, color: '#999' }}>{srAge(r.requestedAt)} · {r.assignee ?? r.vendor ?? 'غير مُسند'}</div>
+                              <div style={{ fontSize: 11, color: '#999' }}>{srAge(r.requestedAt)} · {r.assignee ?? r.vendor ?? tx("غير مُسند")}</div>
                             </div>
                           </div>
                         );
@@ -685,13 +708,13 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
                     </div>
                   }>
                   <span role="button" tabIndex={0} className={`bv-srchip${srOnly ? ' active' : ''}`}>
-                    <BellOutlined /> طلبات خدمة مفتوحة
+                    <BellOutlined /> {tx("طلبات خدمة مفتوحة")}
                     <b>{openSrs.length}</b>
-                    <span style={{ fontWeight: 400, opacity: .85 }}>({srTotals.pending} معلق · {srTotals.inProgress} قيد التنفيذ)</span>
+                    <span style={{ fontWeight: 400, opacity: .85 }}>({srTotals.pending} {tx("معلق ·")} {srTotals.inProgress} {tx("قيد التنفيذ)")}</span>
                   </span>
                 </Popover>
               )}
-              {srOnly && <Button size="small" type="link" onClick={() => setSrOnly(false)}>إظهار كل الوحدات</Button>}
+              {srOnly && <Button size="small" type="link" onClick={() => setSrOnly(false)}>{tx("إظهار كل الوحدات")}</Button>}
               <span style={{ width: 1, height: 20, background: '#e6e0d2', display: 'inline-block', margin: '0 4px' }} />
               {Object.entries(TYPE_META).map(([k, m]) => (
                 <span key={k} className="bv-type-chip"><span className="ic">{m.icon}</span>{unitTypes.find(t => t.code === k)?.label ?? m.label}
@@ -701,24 +724,24 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
           </Col>
           <Col>
             <Space>
-              <Input prefix={<SearchOutlined style={{ color: '#bbb' }} />} placeholder="رقم الوحدة / المستأجر / العداد" allowClear
+              <Input prefix={<SearchOutlined style={{ color: '#bbb' }} />} placeholder={tx("رقم الوحدة / المستأجر / العداد")} allowClear
                 value={search} onChange={e => setSearch(e.target.value)} style={{ width: 230, borderRadius: 8 }} />
-              <Tooltip title="تحديث"><Button icon={<ReloadOutlined />} onClick={reload} loading={loading} style={{ borderRadius: 8 }} /></Tooltip>
-              {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 8, fontWeight: 600 }} onClick={openFloorModal}>إضافة طابق</Button>}
+              <Tooltip title={tx("تحديث")}><Button icon={<ReloadOutlined />} onClick={reload} loading={loading} style={{ borderRadius: 8 }} /></Tooltip>
+              {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY, borderRadius: 8, fontWeight: 600 }} onClick={openFloorModal}>{tx("إضافة طابق")}</Button>}
             </Space>
           </Col>
         </Row>
       </Card>
 
-      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12, borderRadius: 8 }} action={<Button size="small" onClick={reload}>إعادة المحاولة</Button>} />}
+      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12, borderRadius: 8 }} action={<Button size="small" onClick={reload}>{tx("إعادة المحاولة")}</Button>} />}
 
       {/* gas tanks of the building: capacity vs. gas inside */}
       <BuildingTanksYard buildingId={buildingId} canManage={canManage} reloadKey={reloadKey} />
 
       <Spin spinning={loading && !units.length}>
         {!loading && !units.length && !floors.length ? (
-          <Card className="bv-kpi"><Empty description="لا توجد وحدات في هذا المبنى بعد">
-            {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={openFloorModal}>إضافة أول طابق</Button>}
+          <Card className="bv-kpi"><Empty description={tx("لا توجد وحدات في هذا المبنى بعد")}>
+            {canManage && <Button type="primary" icon={<PlusOutlined />} style={{ background: PRIMARY, borderColor: PRIMARY }} onClick={openFloorModal}>{tx("إضافة أول طابق")}</Button>}
           </Empty></Card>
         ) : (
           <div className="bv-scene">
@@ -728,7 +751,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
 
             <div className="bv-tower">
               <div className="bv-parapet">
-                <div className="name">{buildingName || 'المبنى'}</div>
+                <div className="name">{buildingName || tx("المبنى")}</div>
                 <div className="code">{units[0]?.buildingCode ?? ''}</div>
               </div>
               <div className="bv-facade">
@@ -736,7 +759,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
                 <div className="bv-floors">
                   {above.map(floorRow)}
                   <div className="bv-lobby">
-                    <div className="bv-canopy">المدخل الرئيسي</div>
+                    <div className="bv-canopy">{tx("المدخل الرئيسي")}</div>
                     <div className="bv-planter" style={{ insetInlineStart: 18 }}><div className="bush" /><div className="pot" /></div>
                     <div className="bv-doors"><div /><div /></div>
                     <div className="bv-step" />
@@ -757,7 +780,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
       </Spin>
 
       {noFloor.length > 0 && (
-        <Card className="bv-kpi" style={{ marginTop: 12 }} title={<span style={{ color: '#8a6d1f' }}>وحدات بدون رقم طابق ({noFloor.length})</span>}
+        <Card className="bv-kpi" style={{ marginTop: 12 }} title={<span style={{ color: '#8a6d1f' }}>{tx("وحدات بدون رقم طابق (")}{noFloor.length})</span>}
           styles={{ body: { background: '#f5f0e8', borderRadius: '0 0 14px 14px' } }}>
           <div className="bv-floor-units">{noFloor.map(unitBox)}</div>
         </Card>
@@ -771,19 +794,19 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
         placement="left"
         destroyOnHidden
         title={drawer?.mode === 'add'
-          ? <span><PlusOutlined /> وحدة جديدة — {floorLabel(drawer.floor)}</span>
-          : u && <Space><HomeOutlined /> الوحدة {u.no}<Tag style={{ background: st.bg, borderColor: st.border, color: st.text }}>{u.statusLabel ?? st.label}</Tag></Space>}
+          ? <span><PlusOutlined /> {tx("وحدة جديدة —")} {floorLabel(drawer.floor)}</span>
+          : u && <Space><HomeOutlined /> {tx("الوحدة")} {u.no}<Tag style={{ background: st.bg, borderColor: st.border, color: st.text }}>{u.statusLabel ?? st.label}</Tag></Space>}
         extra={drawer?.mode === 'view' && canManage && u ? (
           <Space>
-            <Button icon={<EditOutlined />} onClick={() => openEdit(u)}>تعديل</Button>
+            <Button icon={<EditOutlined />} onClick={() => openEdit(u)}>{tx("تعديل")}</Button>
             <Button danger icon={<DeleteOutlined />} onClick={() => confirmDelete(u)} />
           </Space>
         ) : null}
         footer={drawer && drawer.mode !== 'view' ? (
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Button onClick={() => { if (drawer.mode === 'edit') setProfileUnit(drawer.unit); setDrawer(null); }} disabled={saving}>إلغاء</Button>
+            <Button onClick={() => { if (drawer.mode === 'edit') setProfileUnit(drawer.unit); setDrawer(null); }} disabled={saving}>{tx("إلغاء")}</Button>
             <Button type="primary" loading={saving} onClick={save} style={{ background: PRIMARY, borderColor: PRIMARY }}>
-              {drawer.mode === 'add' ? 'إضافة الوحدة' : 'حفظ التعديلات'}
+              {drawer.mode === 'add' ? tx("إضافة الوحدة") : tx("حفظ التعديلات")}
             </Button>
           </div>
         ) : null}
@@ -801,22 +824,22 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
               <Tag style={{ background: st.bg, borderColor: st.border, color: st.text, fontWeight: 600, borderRadius: 8 }}>{u.statusLabel ?? st.label}</Tag>
             </div>
             <Descriptions column={2} size="small" bordered labelStyle={{ width: 110 }}>
-              <Descriptions.Item label="المساحة" span={2}>{u.area ? `${u.area} م²` : '—'}</Descriptions.Item>
-              <Descriptions.Item label="الإيجار السنوي" span={2}>{u.rent ? `${Number(u.rent).toLocaleString()} د.إ` : '—'}</Descriptions.Item>
-              <Descriptions.Item label="آخر فحص" span={2}>{u.lastInspectionDate ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label={tx("المساحة")} span={2}>{u.area ? tx("{0} م²", [u.area]) : '—'}</Descriptions.Item>
+              <Descriptions.Item label={tx("الإيجار السنوي")} span={2}>{u.rent ? tx("{0} د.إ", [Number(u.rent).toLocaleString()]) : '—'}</Descriptions.Item>
+              <Descriptions.Item label={tx("آخر فحص")} span={2}>{u.lastInspectionDate ?? '—'}</Descriptions.Item>
             </Descriptions>
 
-            <Title level={5} style={{ marginTop: 20 }}>الإشغال والعداد</Title>
+            <Title level={5} style={{ marginTop: 20 }}>{tx("الإشغال والعداد")}</Title>
             <Descriptions column={1} size="small" bordered labelStyle={{ width: 110 }}>
-              <Descriptions.Item label="المستأجر">{u.tenant ? <><UserOutlined /> {u.tenant}</> : <Text type="secondary">لا يوجد</Text>}</Descriptions.Item>
-              <Descriptions.Item label="عقد التوريد">{u.contractNo ? <Tag color="green">{u.contractNo}</Tag> : <Text type="secondary">لا يوجد عقد نشط</Text>}</Descriptions.Item>
-              <Descriptions.Item label="عداد الغاز">{u.meter ? <Tag color="orange" icon={<FireOutlined />}>{u.meter}</Tag> : <Text type="secondary">لا يوجد عداد</Text>}</Descriptions.Item>
+              <Descriptions.Item label={tx("المستأجر")}>{u.tenant ? <><UserOutlined /> {u.tenant}</> : <Text type="secondary">{tx("لا يوجد")}</Text>}</Descriptions.Item>
+              <Descriptions.Item label={tx("عقد التوريد")}>{u.contractNo ? <Tag color="green">{u.contractNo}</Tag> : <Text type="secondary">{tx("لا يوجد عقد نشط")}</Text>}</Descriptions.Item>
+              <Descriptions.Item label={tx("عداد الغاز")}>{u.meter ? <Tag color="orange" icon={<FireOutlined />}>{u.meter}</Tag> : <Text type="secondary">{tx("لا يوجد عداد")}</Text>}</Descriptions.Item>
             </Descriptions>
-            {!u.contractId && <Alert type="info" showIcon style={{ marginTop: 12, borderRadius: 8 }} message="الوحدة تصبح «مشغولة» تلقائياً عند تفعيل عقد توريد غاز لها." />}
+            {!u.contractId && <Alert type="info" showIcon style={{ marginTop: 12, borderRadius: 8 }} message={tx("الوحدة تصبح «مشغولة» تلقائياً عند تفعيل عقد توريد غاز لها.")} />}
 
             {u.notes && (
               <>
-                <Title level={5} style={{ marginTop: 20 }}>ملاحظات</Title>
+                <Title level={5} style={{ marginTop: 20 }}>{tx("ملاحظات")}</Title>
                 <div style={{ background: '#fffbe6', border: '1px solid #ffe58f', borderRadius: 8, padding: 10, whiteSpace: 'pre-wrap' }}>{u.notes}</div>
               </>
             )}
@@ -827,47 +850,58 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
           <Form form={form} layout="vertical" requiredMark="optional">
             <Row gutter={12}>
               <Col span={12}>
-                <Form.Item name="no" label="رقم الوحدة" rules={[{ required: true, whitespace: true, message: 'مطلوب' },
+                <Form.Item name="no" label={tx("رقم الوحدة")} dependencies={['floor']} rules={[{ required: true, whitespace: true, message: tx("مطلوب") },
                   { validator: (_, v) => {
                     const no = String(v ?? '').trim();
                     const selfId = drawer.mode === 'edit' ? drawer.unit.id : -1;
-                    return no && units.some(x => x.no === no && x.id !== selfId) ? Promise.reject(new Error('الرقم مستخدم في هذا المبنى')) : Promise.resolve();
-                  } }]}>
+                    return no && units.some(x => x.no === no && x.id !== selfId) ? Promise.reject(new Error(tx("الرقم مستخدم في هذا المبنى"))) : Promise.resolve();
+                  } },
+                  ({ getFieldValue }) => ({ validator: (_, v) => {
+                    const no = String(v ?? '').trim();
+                    const floor = getFieldValue('floor') as number | null;
+                    // editing: only check when the number or the floor was changed
+                    if (drawer.mode === 'edit' && no === drawer.unit.no && floor === drawer.unit.floor) return Promise.resolve();
+                    const others = units.filter(x => drawer.mode !== 'edit' || x.id !== drawer.unit.id);
+                    const err = floor == null ? null : unitNoFloorError(no, floor, others, suggestUnitNo(floor, others.filter(x => x.floor === floor), others));
+                    return err ? Promise.reject(new Error(err)) : Promise.resolve();
+                  } })]}>
                   <Input style={{ direction: 'ltr' }} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="floor" label="الطابق" rules={[{ required: true, message: 'مطلوب' }]} tooltip="0 = الأرضي، سالب = بدروم">
-                  <InputNumber min={-5} max={200} style={{ width: '100%' }} />
+                <Form.Item name="floor" label={tx("الطابق")} rules={[{ required: true, message: tx("مطلوب") }]}
+                  tooltip={drawer.mode === 'add' ? tx("الوحدة تُضاف في الطابق الذي اخترته من المخطط") : tx("0 = الأرضي، سالب = بدروم")}>
+                  {/* UAT-03-01: adding from a floor keeps that floor; moving a unit is done by editing it */}
+                  <InputNumber min={-5} max={200} style={{ width: '100%' }} disabled={drawer.mode === 'add'} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="type" label="النوع" rules={[{ required: true, message: 'مطلوب' }]}>
+                <Form.Item name="type" label={tx("النوع")} rules={[{ required: true, message: tx("مطلوب") }]}>
                   <Select options={unitTypes.map(t => ({ value: t.code, label: <span>{typeMeta(t.code).icon} {t.label}</span> }))} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="status" label="الحالة"
-                  extra={drawer.mode === 'edit' && drawer.unit.contractId ? 'عليها عقد نشط — تبقى مشغولة' : undefined}>
+                <Form.Item name="status" label={tx("الحالة")}
+                  extra={drawer.mode === 'edit' && drawer.unit.contractId ? tx("عليها عقد نشط — تبقى مشغولة") : undefined}>
                   <Select options={unitStatuses.map(s => ({ value: s.code, label: s.label }))} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="area" label="المساحة (م²)"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+                <Form.Item name="area" label={tx("المساحة (م²)")}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
               </Col>
               {/* bedrooms/bathrooms hidden from UI for now — kept as hidden fields so edits don't wipe stored values */}
               <Form.Item name="bedrooms" hidden><InputNumber /></Form.Item>
               <Form.Item name="bathrooms" hidden><InputNumber /></Form.Item>
               <Col span={12}>
-                <Form.Item name="rent" label="الإيجار السنوي (د.إ)">
+                <Form.Item name="rent" label={tx("الإيجار السنوي (د.إ)")}>
                   <InputNumber min={0} style={{ width: '100%' }} formatter={v => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={v => (v ? Number(v.replace(/,/g, '')) : 0) as any} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="lastInspectionDate" label="آخر فحص"><DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" /></Form.Item>
+                <Form.Item name="lastInspectionDate" label={tx("آخر فحص")}><DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" /></Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item name="notes" label="ملاحظات"><Input.TextArea rows={3} maxLength={500} showCount /></Form.Item>
+                <Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={3} maxLength={500} showCount /></Form.Item>
               </Col>
             </Row>
           </Form>
@@ -888,32 +922,32 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
       />
 
       {/* ── add a floor ── */}
-      <Modal open={floorModal} onCancel={() => setFloorModal(false)} title={<span><ApartmentOutlined /> إضافة طابق</span>}
-        okText="إضافة الطابق" cancelText="إلغاء" onOk={saveFloor} confirmLoading={saving} destroyOnHidden
+      <Modal open={floorModal} onCancel={() => setFloorModal(false)} title={<span><ApartmentOutlined /> {tx("إضافة طابق")}</span>}
+        okText={tx("إضافة الطابق")} cancelText={tx("إلغاء")} onOk={saveFloor} confirmLoading={saving} destroyOnHidden
         okButtonProps={{ style: { background: PRIMARY, borderColor: PRIMARY } }}>
         <Form form={floorForm} layout="vertical">
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="floor" label="رقم الطابق" rules={[{ required: true }]} tooltip="0 = الأرضي، سالب = بدروم">
+              <Form.Item name="floor" label={tx("رقم الطابق")} rules={[{ required: true }]} tooltip={tx("0 = الأرضي، سالب = بدروم")}>
                 <InputNumber min={-5} max={200} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="count" label="عدد الوحدات" rules={[{ required: true }]}>
+              <Form.Item name="count" label={tx("عدد الوحدات")} rules={[{ required: true }]}>
                 <InputNumber min={1} max={50} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="naming" label="نمط الترقيم">
+              <Form.Item name="naming" label={tx("نمط الترقيم")}>
                 <Select options={[
-                  { value: 'floor_unit', label: 'طابق + رقم (701، 702)' },
-                  { value: 'floor_letter', label: 'طابق + حرف (7A، 7B)' },
-                  { value: 'floor_dash', label: 'طابق-رقم (7-1، 7-2)' },
+                  { value: 'floor_unit', label: tx("طابق + رقم (701، 702)") },
+                  { value: 'floor_letter', label: tx("طابق + حرف (7A، 7B)") },
+                  { value: 'floor_dash', label: tx("طابق-رقم (7-1، 7-2)") },
                 ]} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="type" label="نوع الوحدات">
+              <Form.Item name="type" label={tx("نوع الوحدات")}>
                 <Select options={unitTypes.map(t => ({ value: t.code, label: <span>{typeMeta(t.code).icon} {t.label}</span> }))} />
               </Form.Item>
             </Col>
@@ -923,7 +957,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
               const nos = previewFloorUnits(getFieldsValue());
               return nos.length ? (
                 <div style={{ background: '#f6ffed', border: '1px solid #b7eb8f', borderRadius: 8, padding: 10 }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>الوحدات التي ستُضاف:</Text>
+                  <Text type="secondary" style={{ fontSize: 12 }}>{tx("الوحدات التي ستُضاف:")}</Text>
                   <div style={{ marginTop: 6 }}>{nos.map(n => <Tag key={n} color={units.some(x => x.no === n) ? 'red' : 'green'}>{n}</Tag>)}</div>
                 </div>
               ) : null;

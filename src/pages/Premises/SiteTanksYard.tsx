@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { TANK_CSS } from '../Buildings/BuildingTanksYard';
 import { premisesApi } from '../../api/premises';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -19,14 +20,14 @@ export interface SiteTank {
 }
 interface LevelRow { id: number; eventDate: string; eventType?: string; eventTypeLabel?: string; levelLitres: number; levelPct: number; notes?: string | null }
 
-const L = (v?: number | null) => (v == null ? '—' : `${Math.round(Number(v)).toLocaleString()} لتر`);
+const L = (v?: number | null) => (v == null ? '—' : tx("{0} لتر", [Math.round(Number(v)).toLocaleString()]));
 const D = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—');
 const tone = (t: Pick<SiteTank, 'levelPct' | 'status' | 'statusLabel'>) => {
-  if (t.status === 'maintenance' || t.status === 'out_of_service') return { color: '#8c8c8c', f1: '#cfd4d8', f2: '#a7aeb4', label: t.statusLabel ?? 'خارج الخدمة', off: true };
-  if (t.levelPct < LOW_PCT / 2) return { color: '#c62828', f1: '#ef5350', f2: '#c62828', label: 'حرج', off: false };
-  if (t.levelPct < LOW_PCT) return { color: '#d84315', f1: '#ff7043', f2: '#d84315', label: 'منخفض', off: false };
-  if (t.levelPct < 50) return { color: '#b7791f', f1: '#fbbf24', f2: '#d97706', label: 'متوسط', off: false };
-  return { color: '#2e7d32', f1: '#66bb6a', f2: '#2e7d32', label: 'جيد', off: false };
+  if (t.status === 'maintenance' || t.status === 'out_of_service') return { color: '#8c8c8c', f1: '#cfd4d8', f2: '#a7aeb4', label: t.statusLabel ?? tx("خارج الخدمة"), off: true };
+  if (t.levelPct < LOW_PCT / 2) return { color: '#c62828', f1: '#ef5350', f2: '#c62828', label: tx("حرج"), off: false };
+  if (t.levelPct < LOW_PCT) return { color: '#d84315', f1: '#ff7043', f2: '#d84315', label: tx("منخفض"), off: false };
+  if (t.levelPct < 50) return { color: '#b7791f', f1: '#fbbf24', f2: '#d97706', label: tx("متوسط"), off: false };
+  return { color: '#2e7d32', f1: '#66bb6a', f2: '#2e7d32', label: tx("جيد"), off: false };
 };
 const EVENT_COLOR: Record<string, string> = { refill: '#2e7d32', manual_reading: '#1565c0', sensor: '#6a1b9a', adjustment: '#d48806' };
 
@@ -39,7 +40,7 @@ function TankShape({ t, id }: { t: SiteTank; id: string }) {
   const Y = 12, H = 56, ly = Y + H * (1 - pct / 100);
   const low = pct < LOW_PCT && !tn.off;
   return (
-    <svg className="tk-svg" viewBox="0 0 220 96" role="img" aria-label={`الخزان ${t.tankNo} — ${Math.round(pct)}%`}>
+    <svg className="tk-svg" viewBox="0 0 220 96" role="img" aria-label={tx("الخزان {0} — {1}%", [t.tankNo, Math.round(pct)])}>
       <defs>
         <linearGradient id={`rsh-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset=".45" stopColor="#eef1f3" /><stop offset="1" stopColor="#c9d0d5" /></linearGradient>
         <linearGradient id={`rlq-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={tn.f1} /><stop offset="1" stopColor={tn.f2} /></linearGradient>
@@ -72,7 +73,7 @@ function Sparkline({ rows }: { rows: LevelRow[] }) {
   const y = (p: number) => H - 4 - (Math.max(0, Math.min(100, p)) / 100) * (H - 8);
   const line = pts.map((p, i) => `${x(i)},${y(p.levelPct)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 70, display: 'block' }} aria-label="منحنى مستوى الخزان">
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 70, display: 'block' }} aria-label={tx("منحنى مستوى الخزان")}>
       <line x1="0" x2={W} y1={y(LOW_PCT)} y2={y(LOW_PCT)} stroke="#e57373" strokeDasharray="4 4" strokeWidth="1" />
       <polygon points={`${x(0)},${H} ${line} ${x(pts.length - 1)},${H}`} fill="rgba(26,92,42,.10)" />
       <polyline points={line} fill="none" stroke={PRIMARY} strokeWidth="2" strokeLinejoin="round" />
@@ -115,7 +116,7 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
     setSaving(true);
     try {
       await api(`/tanks/${sel!.id}/levels`, { method: 'POST', body: { levelLitres: v.levelLitres, eventType: 'manual_reading', eventDate: v.eventDate.toISOString(), notes: v.notes || null, readBy: v.readBy || null } });
-      message.success('تم تسجيل القراءة');
+      message.success(tx("تم تسجيل القراءة"));
       setSel(null); onChanged();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
@@ -124,7 +125,7 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
     setSaving(true);
     try {
       await premisesApi.addTank(premisesId, { tankNo: v.tankNo || undefined, gasType: v.gasType ?? 'LPG', capacityLitres: v.capacityLitres, currentLevelLitres: v.currentLevelLitres ?? undefined, serialNo: v.serialNo || undefined, manufacturer: v.manufacturer || undefined });
-      message.success('تمت إضافة الخزان'); setAddOpen(false); onChanged();
+      message.success(tx("تمت إضافة الخزان")); setAddOpen(false); onChanged();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
   const editTank = async () => {
@@ -135,7 +136,7 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
         tankNo: v.tankNo, gasType: sel!.gasType, capacityLitres: v.capacityLitres, serialNo: v.serialNo || null, manufacturer: v.manufacturer || null,
         installDate: v.installDate?.format('YYYY-MM-DD') ?? null, lastInspectionDate: v.lastInspectionDate?.format('YYYY-MM-DD') ?? null,
         nextInspectionDate: v.nextInspectionDate?.format('YYYY-MM-DD') ?? null, status: v.status } });
-      message.success('تم حفظ الخزان'); setEditOpen(false); setSel(null); onChanged();
+      message.success(tx("تم حفظ الخزان")); setEditOpen(false); setSel(null); onChanged();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
 
@@ -146,15 +147,15 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
         <div className="tk-head">
           <div className="tk-hicon"><DatabaseOutlined /></div>
           <div>
-            <div className="tk-htitle">خزانات {siteName ?? 'المطعم'}</div>
-            <div className="tk-hsub">خزانات خاصة بالمطعم — منفصلة عن خزانات المبنى ولا تدخل في حساباته</div>
+            <div className="tk-htitle">{tx("خزانات")} {siteName ?? tx("المطعم")}</div>
+            <div className="tk-hsub">{tx("خزانات خاصة بالمطعم — منفصلة عن خزانات المبنى ولا تدخل في حساباته")}</div>
           </div>
           <div className="tk-sum">
-            <div className="tk-sumbox"><div className="k">الخزانات</div><div className="v">{tanks.length}</div></div>
-            <div className="tk-sumbox"><div className="k">السعة</div><div className="v">{L(cap)}</div></div>
-            <div className="tk-sumbox"><div className="k">المتوفر</div><div className="v">{L(lvl)}</div></div>
-            <div className="tk-sumbox"><div className="k">منخفضة</div><div className="v" style={{ color: low ? '#c62828' : PRIMARY }}>{low}</div></div>
-            {canRefill && tanks.length > 0 && <Button type="primary" icon={<FireOutlined />} style={{ background: '#fa8c16', borderColor: '#fa8c16' }} onClick={onRequestRefill}>طلب تعبئة</Button>}
+            <div className="tk-sumbox"><div className="k">{tx("الخزانات")}</div><div className="v">{tanks.length}</div></div>
+            <div className="tk-sumbox"><div className="k">{tx("السعة")}</div><div className="v">{L(cap)}</div></div>
+            <div className="tk-sumbox"><div className="k">{tx("المتوفر")}</div><div className="v">{L(lvl)}</div></div>
+            <div className="tk-sumbox"><div className="k">{tx("منخفضة")}</div><div className="v" style={{ color: low ? '#c62828' : PRIMARY }}>{low}</div></div>
+            {canRefill && tanks.length > 0 && <Button type="primary" icon={<FireOutlined />} style={{ background: '#fa8c16', borderColor: '#fa8c16' }} onClick={onRequestRefill}>{tx("طلب تعبئة")}</Button>}
           </div>
         </div>
         <div className="tk-grid">
@@ -171,11 +172,11 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
                 <TankShape t={t} id={`s${t.id}`} />
                 <div className="tk-row">
                   <div className="tk-pct" style={{ color: tn.color }}>{pct}<small>%</small></div>
-                  <div className="tk-l"><b>{L(t.currentLevel)}</b><br />من {L(t.capacityLitres)}</div>
+                  <div className="tk-l"><b>{L(t.currentLevel)}</b><br />{tx("من")} {L(t.capacityLitres)}</div>
                 </div>
                 <div className="tk-bar"><div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: tn.color }} /></div>
                 <div className="tk-foot">
-                  <span>الفحص القادم: {D(t.nextInspectionDate)}</span>
+                  <span>{tx("الفحص القادم:")} {D(t.nextInspectionDate)}</span>
                   {openRequests?.[t.id] && <span className="tk-req">{openRequests[t.id]}</span>}
                 </div>
               </div>
@@ -184,32 +185,32 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
           {canManage && (
             <div className="tk tk-add" role="button" tabIndex={0} onClick={() => { af.resetFields(); af.setFieldsValue({ gasType: 'LPG' }); setAddOpen(true); }}>
               <div className="tk-add-ic"><PlusOutlined /></div>
-              <Text strong>إضافة خزان</Text>
-              <Text type="secondary" style={{ fontSize: 12 }}>خزان خاص بالمطعم</Text>
+              <Text strong>{tx("إضافة خزان")}</Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>{tx("خزان خاص بالمطعم")}</Text>
             </div>
           )}
-          {!canManage && tanks.length === 0 && <Empty description="لا توجد خزانات" />}
+          {!canManage && tanks.length === 0 && <Empty description={tx("لا توجد خزانات")} />}
         </div>
       </div>
 
       {/* tank detail: big drawing, figures, level history, manual reading */}
       <Modal open={!!sel && !editOpen} onCancel={() => setSel(null)} footer={null} width={Math.min(window.innerWidth - 24, 680)} destroyOnHidden
-        title={sel && <Space><DatabaseOutlined style={{ color: PRIMARY }} />الخزان {sel.tankNo}<span style={{ color: '#888', fontWeight: 400 }}>{sel.gasTypeName ?? sel.gasType}</span></Space>}>
+        title={sel && <Space><DatabaseOutlined style={{ color: PRIMARY }} />{tx("الخزان")} {sel.tankNo}<span style={{ color: '#888', fontWeight: 400 }}>{sel.gasTypeName ?? sel.gasType}</span></Space>}>
         {sel && (
           <div>
             <div className="tk-big"><TankShape t={sel} id={`big${sel.id}`} /></div>
             <div className="ty-stats">
-              <div><div className="k">المستوى</div><div className="v" style={{ color: tone(sel).color }}>{Math.round(sel.levelPct)}%</div></div>
-              <div><div className="k">المتوفر</div><div className="v">{L(sel.currentLevel)}</div></div>
-              <div><div className="k">السعة</div><div className="v">{L(sel.capacityLitres)}</div></div>
-              <div><div className="k">الفراغ المتاح</div><div className="v">{L(Number(sel.capacityLitres) - Number(sel.currentLevel))}</div></div>
+              <div><div className="k">{tx("المستوى")}</div><div className="v" style={{ color: tone(sel).color }}>{Math.round(sel.levelPct)}%</div></div>
+              <div><div className="k">{tx("المتوفر")}</div><div className="v">{L(sel.currentLevel)}</div></div>
+              <div><div className="k">{tx("السعة")}</div><div className="v">{L(sel.capacityLitres)}</div></div>
+              <div><div className="k">{tx("الفراغ المتاح")}</div><div className="v">{L(Number(sel.capacityLitres) - Number(sel.currentLevel))}</div></div>
             </div>
             <Space wrap size={[16, 4]} style={{ fontSize: 12, color: '#666', marginBottom: 10 }}>
-              <span>الرقم التسلسلي: {sel.serialNo ?? '—'}</span><span>الشركة المصنعة: {sel.manufacturer ?? '—'}</span>
-              <span>آخر فحص: {D(sel.lastInspectionDate)}</span><span>الفحص القادم: {D(sel.nextInspectionDate)}</span>
+              <span>{tx("الرقم التسلسلي:")} {sel.serialNo ?? '—'}</span><span>{tx("الشركة المصنعة:")} {sel.manufacturer ?? '—'}</span>
+              <span>{tx("آخر فحص:")} {D(sel.lastInspectionDate)}</span><span>{tx("الفحص القادم:")} {D(sel.nextInspectionDate)}</span>
             </Space>
-            <Text strong style={{ display: 'block', margin: '6px 0' }}><DashboardOutlined /> سجل المستوى</Text>
-            {levelsLoading ? <Spin /> : levels.length === 0 ? <Text type="secondary">لا توجد قراءات</Text> : <>
+            <Text strong style={{ display: 'block', margin: '6px 0' }}><DashboardOutlined /> {tx("سجل المستوى")}</Text>
+            {levelsLoading ? <Spin /> : levels.length === 0 ? <Text type="secondary">{tx("لا توجد قراءات")}</Text> : <>
               <Sparkline rows={levels} />
               <div className="ty-hist">
                 {levels.map(h => (
@@ -229,56 +230,56 @@ export default function SiteTanksYard({ premisesId, siteName, tanks, openRequest
               <div className="ty-form">
                 <Form form={lf} layout="vertical" size="small">
                   <Space wrap align="end">
-                    <Form.Item name="levelLitres" label="قراءة المستوى (لتر)" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
+                    <Form.Item name="levelLitres" label={tx("قراءة المستوى (لتر)")} rules={[{ required: true }]} style={{ marginBottom: 0 }}>
                       <InputNumber min={0} max={Number(sel.capacityLitres)} style={{ width: 150 }} /></Form.Item>
-                    <Form.Item name="eventDate" label="وقت القراءة" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
+                    <Form.Item name="eventDate" label={tx("وقت القراءة")} rules={[{ required: true }]} style={{ marginBottom: 0 }}>
                       <DatePicker showTime disabledDate={x => x.isAfter(dayjs())} /></Form.Item>
-                    <Form.Item name="readBy" label="القارئ" style={{ marginBottom: 0 }}><Input style={{ width: 130 }} /></Form.Item>
-                    <Form.Item name="notes" label="ملاحظات" style={{ marginBottom: 0 }}><Input style={{ width: 160 }} /></Form.Item>
-                    <Button type="primary" loading={saving} onClick={saveLevel} style={{ background: PRIMARY }}>تسجيل</Button>
+                    <Form.Item name="readBy" label={tx("القارئ")} style={{ marginBottom: 0 }}><Input style={{ width: 130 }} /></Form.Item>
+                    <Form.Item name="notes" label={tx("ملاحظات")} style={{ marginBottom: 0 }}><Input style={{ width: 160 }} /></Form.Item>
+                    <Button type="primary" loading={saving} onClick={saveLevel} style={{ background: PRIMARY }}>{tx("تسجيل")}</Button>
                   </Space>
                 </Form>
               </div>
             )}
             <Space style={{ marginTop: 12 }}>
-              {canRefill && <Button icon={<FireOutlined />} onClick={() => { setSel(null); onRequestRefill(); }}>طلب تعبئة</Button>}
+              {canRefill && <Button icon={<FireOutlined />} onClick={() => { setSel(null); onRequestRefill(); }}>{tx("طلب تعبئة")}</Button>}
               {canManage && <Button icon={<EditOutlined />} onClick={() => {
                 ef.setFieldsValue({ tankNo: sel.tankNo, capacityLitres: sel.capacityLitres, serialNo: sel.serialNo, manufacturer: sel.manufacturer, status: sel.status,
                   installDate: sel.installDate ? dayjs(sel.installDate) : undefined, lastInspectionDate: sel.lastInspectionDate ? dayjs(sel.lastInspectionDate) : undefined,
                   nextInspectionDate: sel.nextInspectionDate ? dayjs(sel.nextInspectionDate) : undefined });
                 setEditOpen(true);
-              }}>تعديل بيانات الخزان</Button>}
+              }}>{tx("تعديل بيانات الخزان")}</Button>}
             </Space>
           </div>
         )}
       </Modal>
 
-      <Modal open={addOpen} onCancel={() => setAddOpen(false)} onOk={addTank} confirmLoading={saving} title="إضافة خزان للمطعم" okText="إضافة" cancelText="إلغاء"
+      <Modal open={addOpen} onCancel={() => setAddOpen(false)} onOk={addTank} confirmLoading={saving} title={tx("إضافة خزان للمطعم")} okText={tx("إضافة")} cancelText={tx("إلغاء")}
         okButtonProps={{ style: { background: PRIMARY } }} destroyOnHidden>
         <Form form={af} layout="vertical">
           <Space wrap>
-            <Form.Item name="tankNo" label="رقم الخزان"><Input placeholder={`T${tanks.length + 1}`} style={{ width: 120 }} /></Form.Item>
-            <Form.Item name="gasType" label="نوع الغاز"><Select style={{ width: 120 }} options={[{ value: 'LPG', label: 'LPG' }, { value: 'NG', label: 'NG' }]} /></Form.Item>
-            <Form.Item name="capacityLitres" label="السعة (لتر)" rules={[{ required: true }]}><InputNumber min={1} style={{ width: 140 }} /></Form.Item>
-            <Form.Item name="currentLevelLitres" label="المستوى الحالي (لتر)"><InputNumber min={0} style={{ width: 140 }} /></Form.Item>
-            <Form.Item name="serialNo" label="الرقم التسلسلي"><Input dir="ltr" style={{ width: 160 }} /></Form.Item>
-            <Form.Item name="manufacturer" label="الشركة المصنعة"><Input style={{ width: 160 }} /></Form.Item>
+            <Form.Item name="tankNo" label={tx("رقم الخزان")}><Input placeholder={`T${tanks.length + 1}`} style={{ width: 120 }} /></Form.Item>
+            <Form.Item name="gasType" label={tx("نوع الغاز")}><Select style={{ width: 120 }} options={[{ value: 'LPG', label: 'LPG' }, { value: 'NG', label: 'NG' }]} /></Form.Item>
+            <Form.Item name="capacityLitres" label={tx("السعة (لتر)")} rules={[{ required: true }]}><InputNumber min={1} style={{ width: 140 }} /></Form.Item>
+            <Form.Item name="currentLevelLitres" label={tx("المستوى الحالي (لتر)")}><InputNumber min={0} style={{ width: 140 }} /></Form.Item>
+            <Form.Item name="serialNo" label={tx("الرقم التسلسلي")}><Input dir="ltr" style={{ width: 160 }} /></Form.Item>
+            <Form.Item name="manufacturer" label={tx("الشركة المصنعة")}><Input style={{ width: 160 }} /></Form.Item>
           </Space>
         </Form>
       </Modal>
 
-      <Modal open={editOpen} onCancel={() => setEditOpen(false)} onOk={editTank} confirmLoading={saving} title={`تعديل الخزان ${sel?.tankNo ?? ''}`} okText="حفظ" cancelText="إلغاء"
+      <Modal open={editOpen} onCancel={() => setEditOpen(false)} onOk={editTank} confirmLoading={saving} title={tx("تعديل الخزان {0}", [sel?.tankNo ?? ''])} okText={tx("حفظ")} cancelText={tx("إلغاء")}
         okButtonProps={{ style: { background: PRIMARY } }} destroyOnHidden>
         <Form form={ef} layout="vertical">
           <Space wrap>
-            <Form.Item name="tankNo" label="رقم الخزان" rules={[{ required: true }]}><Input style={{ width: 120 }} /></Form.Item>
-            <Form.Item name="capacityLitres" label="السعة (لتر)" rules={[{ required: true }]}><InputNumber min={1} style={{ width: 140 }} /></Form.Item>
-            <Form.Item name="status" label="الحالة"><Select style={{ width: 150 }} options={[{ value: 'ok', label: 'جيد' }, { value: 'low', label: 'منخفض' }, { value: 'maintenance', label: 'صيانة' }, { value: 'out_of_service', label: 'خارج الخدمة' }]} /></Form.Item>
-            <Form.Item name="serialNo" label="الرقم التسلسلي"><Input dir="ltr" style={{ width: 160 }} /></Form.Item>
-            <Form.Item name="manufacturer" label="الشركة المصنعة"><Input style={{ width: 160 }} /></Form.Item>
-            <Form.Item name="installDate" label="تاريخ التركيب"><DatePicker /></Form.Item>
-            <Form.Item name="lastInspectionDate" label="آخر فحص"><DatePicker /></Form.Item>
-            <Form.Item name="nextInspectionDate" label="الفحص القادم"><DatePicker /></Form.Item>
+            <Form.Item name="tankNo" label={tx("رقم الخزان")} rules={[{ required: true }]}><Input style={{ width: 120 }} /></Form.Item>
+            <Form.Item name="capacityLitres" label={tx("السعة (لتر)")} rules={[{ required: true }]}><InputNumber min={1} style={{ width: 140 }} /></Form.Item>
+            <Form.Item name="status" label={tx("الحالة")}><Select style={{ width: 150 }} options={[{ value: 'ok', label: tx("جيد") }, { value: 'low', label: tx("منخفض") }, { value: 'maintenance', label: tx("صيانة") }, { value: 'out_of_service', label: tx("خارج الخدمة") }]} /></Form.Item>
+            <Form.Item name="serialNo" label={tx("الرقم التسلسلي")}><Input dir="ltr" style={{ width: 160 }} /></Form.Item>
+            <Form.Item name="manufacturer" label={tx("الشركة المصنعة")}><Input style={{ width: 160 }} /></Form.Item>
+            <Form.Item name="installDate" label={tx("تاريخ التركيب")}><DatePicker /></Form.Item>
+            <Form.Item name="lastInspectionDate" label={tx("آخر فحص")}><DatePicker /></Form.Item>
+            <Form.Item name="nextInspectionDate" label={tx("الفحص القادم")}><DatePicker /></Form.Item>
           </Space>
         </Form>
       </Modal>

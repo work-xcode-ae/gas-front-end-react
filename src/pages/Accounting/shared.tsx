@@ -4,27 +4,28 @@ import type { SelectProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { useReference } from '../../api/reference';
+import { tx } from '../../utils/tx';
 
 export const PRIMARY = '#1a5c2a';
 export const DARK = '#0b2e18';
 export const GOLD = '#c9a84c';
 
 export const num = (n?: number | null) => Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = (n?: number | null) => `${num(n)} د.إ`;
+export const money = (n?: number | null) => tx("{0} د.إ", [num(n)]);
 
 export const ACCOUNT_TYPES: Record<string, { label: string; color: string }> = {
-  asset: { label: 'أصول', color: 'blue' }, liability: { label: 'خصوم', color: 'orange' }, equity: { label: 'حقوق ملكية', color: 'purple' },
-  revenue: { label: 'إيرادات', color: 'green' }, expense: { label: 'مصروفات', color: 'red' },
+  asset: { label: tx("أصول"), color: 'blue' }, liability: { label: tx("خصوم"), color: 'orange' }, equity: { label: tx("حقوق ملكية"), color: 'purple' },
+  revenue: { label: tx("إيرادات"), color: 'green' }, expense: { label: tx("مصروفات"), color: 'red' },
 };
 
 export const SOURCE_TYPES: Record<string, string> = {
-  manual: 'قيد يدوي', opening: 'أرصدة افتتاحية', invoice: 'فاتورة مبيعات', payment: 'سند قبض', vendor_bill: 'فاتورة مورد', vendor_payment: 'دفعة مورد',
-  voucher: 'سند قبض/صرف', refill_request: 'طلب تعبئة', amc_contract: 'عقد صيانة', credit_note: 'إشعار دائن', refund: 'رد مبلغ', bank_transfer: 'تحويل بنكي',
-  amc_revenue: 'إثبات إيراد عقد صيانة', meter_cost: 'تكلفة عداد', opening_meters: 'قيمة افتتاحية للعدادات', customer_refund: 'استرداد للعميل', deposit_offset: 'خصم من التأمين', deposit_refund: 'رد تأمين',
+  manual: tx("قيد يدوي"), opening: tx("أرصدة افتتاحية"), invoice: tx("فاتورة مبيعات"), payment: tx("سند قبض"), vendor_bill: tx("فاتورة مورد"), vendor_payment: tx("دفعة مورد"),
+  voucher: tx("سند قبض/صرف"), refill_request: tx("طلب تعبئة"), amc_contract: tx("عقد صيانة"), credit_note: tx("إشعار دائن"), refund: tx("رد مبلغ"), bank_transfer: tx("تحويل بنكي"),
+  amc_revenue: tx("إثبات إيراد عقد صيانة"), meter_cost: tx("تكلفة عداد"), opening_meters: tx("قيمة افتتاحية للعدادات"), customer_refund: tx("استرداد للعميل"), deposit_offset: tx("خصم من التأمين"), deposit_refund: tx("رد تأمين"),
 };
 
 export const JOURNAL_STATUS: Record<string, { label: string; color: string }> = {
-  draft: { label: 'مسودة', color: 'default' }, posted: { label: 'مرحّل', color: 'success' }, reversed: { label: 'معكوس', color: 'volcano' },
+  draft: { label: tx("مسودة"), color: 'default' }, posted: { label: tx("مرحّل"), color: 'success' }, reversed: { label: tx("معكوس"), color: 'volcano' },
 };
 
 /** Print only the element with class «print-sheet». */
@@ -96,7 +97,7 @@ export function AccountSelect({ postableOnly = true, accounts, ...rest }: Select
     label: t.label, options: list.filter(a => a.type === k).map(a => ({ value: a.id, label: `${a.accountCode} — ${a.name}` })),
   })).filter(g => g.options.length);
   const other = list.filter(a => !a.type || !ACCOUNT_TYPES[a.type]).map(a => ({ value: a.id, label: `${a.accountCode} — ${a.name}` }));
-  return <Select showSearch optionFilterProp="label" placeholder="اختر الحساب…" options={other.length ? [...groups, { label: 'أخرى', options: other }] : groups} {...rest} />;
+  return <Select showSearch optionFilterProp="label" placeholder={tx("اختر الحساب…")} options={other.length ? [...groups, { label: tx("أخرى"), options: other }] : groups} {...rest} />;
 }
 
 export function useBranches() {
@@ -107,5 +108,5 @@ export function useBranches() {
 
 export function BranchSelect(props: SelectProps) {
   const options = useBranches();
-  return <Select allowClear placeholder="كل الفروع" options={options} style={{ width: 160 }} {...props} />;
+  return <Select allowClear placeholder={tx("كل الفروع")} options={options} style={{ width: 160 }} {...props} />;
 }

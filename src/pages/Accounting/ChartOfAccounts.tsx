@@ -4,6 +4,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, FolderOutlined, FileTextOut
 import { api, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { ACCOUNT_TYPES, downloadCsv, flattenTree, loadAccounts } from './shared';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 
@@ -59,7 +60,7 @@ export default function ChartOfAccounts({ onOpenLedger }: { onOpenLedger: (accou
     try {
       if (editing === 'new') await api('/accounts', { method: 'POST', body: { ...v, isPostable: !v.isGroup } });
       else await api(`/accounts/${editing.id}`, { method: 'PUT', body: { ...editing, ...v, isPostable: !v.isGroup } });
-      message.success('تم حفظ الحساب');
+      message.success(tx("تم حفظ الحساب"));
       setEditing(null); load();
     } catch (e) { message.error(errorMessage(e), 6); } finally { setSaving(false); }
   };
@@ -68,7 +69,7 @@ export default function ChartOfAccounts({ onOpenLedger }: { onOpenLedger: (accou
     catch (e) { message.error(errorMessage(e), 6); }
   };
   const remove = async (n: Node) => {
-    try { await api(`/accounts/${n.id}`, { method: 'DELETE' }); message.success('تم حذف الحساب'); load(); }
+    try { await api(`/accounts/${n.id}`, { method: 'DELETE' }); message.success(tx("تم حذف الحساب")); load(); }
     catch (e) { message.error(errorMessage(e), 6); }
   };
 
@@ -76,54 +77,54 @@ export default function ChartOfAccounts({ onOpenLedger }: { onOpenLedger: (accou
     <div>
       <Space wrap style={{ marginBottom: 12, width: '100%', justifyContent: 'space-between' }}>
         <Space wrap>
-          <Input.Search allowClear placeholder="بحث بالرقم أو الاسم…" style={{ width: 240 }} onSearch={setSearch} onChange={e => !e.target.value && setSearch('')} />
+          <Input.Search allowClear placeholder={tx("بحث بالرقم أو الاسم…")} style={{ width: 240 }} onSearch={setSearch} onChange={e => !e.target.value && setSearch('')} />
           <Segmented value={typeFilter} onChange={v => setTypeFilter(v as string)}
-            options={[{ value: 'all', label: 'الكل' }, ...Object.entries(ACCOUNT_TYPES).map(([k, t]) => ({ value: k, label: t.label }))]} />
+            options={[{ value: 'all', label: tx("الكل") }, ...Object.entries(ACCOUNT_TYPES).map(([k, t]) => ({ value: k, label: t.label }))]} />
           <Button icon={<ReloadOutlined />} onClick={load} />
-          <Button icon={<DownloadOutlined />} onClick={() => downloadCsv('دليل-الحسابات', ['الرقم', 'الاسم', 'النوع', 'المستوى', 'تجميعي', 'نشط'],
-            flat.map(a => [a.accountCode, a.name, ACCOUNT_TYPES[a.type ?? '']?.label ?? a.type, a.level, a.isGroup ? 'نعم' : 'لا', a.isActive ? 'نعم' : 'لا']))}>Excel</Button>
+          <Button icon={<DownloadOutlined />} onClick={() => downloadCsv(tx("دليل-الحسابات"), [tx("الرقم"), tx("الاسم"), tx("النوع"), tx("المستوى"), tx("تجميعي"), tx("نشط")],
+            flat.map(a => [a.accountCode, a.name, ACCOUNT_TYPES[a.type ?? '']?.label ?? a.type, a.level, a.isGroup ? tx("نعم") : tx("لا"), a.isActive ? tx("نعم") : tx("لا")]))}>Excel</Button>
         </Space>
-        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => openNew()}>حساب رئيسي</Button>}
+        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => openNew()}>{tx("حساب رئيسي")}</Button>}
       </Space>
       <Table<Node> size="small" rowKey="id" loading={loading} dataSource={data} pagination={false} scroll={{ x: 800 }}
         expandable={{ defaultExpandAllRows: true }} key={search + typeFilter + tree.length}
         columns={[
-          { title: 'رقم الحساب', dataIndex: 'accountCode', width: 200, render: (v, n) => <Space>{n.isGroup ? <FolderOutlined style={{ color: '#c9a84c' }} /> : <FileTextOutlined style={{ color: '#888' }} />}<Text strong={n.isGroup} style={{ fontFamily: 'monospace' }}>{v}</Text></Space> },
-          { title: 'اسم الحساب', dataIndex: 'name', render: (v, n) => <Text strong={n.isGroup} type={n.isActive ? undefined : 'secondary'}>{v}</Text> },
-          { title: 'النوع', dataIndex: 'type', width: 110, render: t => t ? <Tag color={ACCOUNT_TYPES[t]?.color}>{ACCOUNT_TYPES[t]?.label ?? t}</Tag> : '—' },
-          { title: 'الحالة', key: 'st', width: 130, render: (_, n) => <Space size={4}>{n.isGroup ? <Tag>تجميعي</Tag> : <Tag color="geekblue">قابل للترحيل</Tag>}
-            {manage ? <Switch size="small" checked={n.isActive} onChange={c => toggleActive(n, c)} /> : !n.isActive && <Tag>موقوف</Tag>}</Space> },
+          { title: tx("رقم الحساب"), dataIndex: 'accountCode', width: 200, render: (v, n) => <Space>{n.isGroup ? <FolderOutlined style={{ color: '#c9a84c' }} /> : <FileTextOutlined style={{ color: '#888' }} />}<Text strong={n.isGroup} style={{ fontFamily: 'monospace' }}>{v}</Text></Space> },
+          { title: tx("اسم الحساب"), dataIndex: 'name', render: (v, n) => <Text strong={n.isGroup} type={n.isActive ? undefined : 'secondary'}>{v}</Text> },
+          { title: tx("النوع"), dataIndex: 'type', width: 110, render: t => t ? <Tag color={ACCOUNT_TYPES[t]?.color}>{ACCOUNT_TYPES[t]?.label ?? t}</Tag> : '—' },
+          { title: tx("الحالة"), key: 'st', width: 130, render: (_, n) => <Space size={4}>{n.isGroup ? <Tag>{tx("تجميعي")}</Tag> : <Tag color="geekblue">{tx("قابل للترحيل")}</Tag>}
+            {manage ? <Switch size="small" checked={n.isActive} onChange={c => toggleActive(n, c)} /> : !n.isActive && <Tag>{tx("موقوف")}</Tag>}</Space> },
           { title: '', key: 'a', width: 150, render: (_, n) => (
             <Space size={2}>
-              {!n.isGroup && <Tooltip title="دفتر الأستاذ"><Button size="small" type="text" icon={<BookOutlined />} onClick={() => onOpenLedger(n.id)} /></Tooltip>}
-              {manage && n.isGroup && <Tooltip title="إضافة حساب فرعي"><Button size="small" type="text" icon={<PlusOutlined />} onClick={() => openNew(n)} /></Tooltip>}
-              {manage && <Tooltip title="تعديل"><Button size="small" type="text" icon={<EditOutlined />} onClick={() => openEdit(n)} /></Tooltip>}
+              {!n.isGroup && <Tooltip title={tx("دفتر الأستاذ")}><Button size="small" type="text" icon={<BookOutlined />} onClick={() => onOpenLedger(n.id)} /></Tooltip>}
+              {manage && n.isGroup && <Tooltip title={tx("إضافة حساب فرعي")}><Button size="small" type="text" icon={<PlusOutlined />} onClick={() => openNew(n)} /></Tooltip>}
+              {manage && <Tooltip title={tx("تعديل")}><Button size="small" type="text" icon={<EditOutlined />} onClick={() => openEdit(n)} /></Tooltip>}
               {manage && !n.children?.length && (
-                <Popconfirm title="حذف الحساب؟ (لا يمكن حذف حساب عليه قيود)" okText="حذف" cancelText="إلغاء" onConfirm={() => remove(n)}>
+                <Popconfirm title={tx("حذف الحساب؟ (لا يمكن حذف حساب عليه قيود)")} okText={tx("حذف")} cancelText={tx("إلغاء")} onConfirm={() => remove(n)}>
                   <Button size="small" type="text" danger icon={<DeleteOutlined />} />
                 </Popconfirm>)}
             </Space>) },
         ]} />
 
-      <Modal open={editing != null} title={editing === 'new' ? 'حساب جديد' : `تعديل الحساب ${editing?.accountCode ?? ''}`} okText="حفظ" cancelText="إلغاء"
+      <Modal open={editing != null} title={editing === 'new' ? tx("حساب جديد") : tx("تعديل الحساب {0}", [editing?.accountCode ?? ''])} okText={tx("حفظ")} cancelText={tx("إلغاء")}
         onOk={save} confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnClose width={620}>
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="parentAccountId" label="الحساب الأب">
-              <Select allowClear showSearch optionFilterProp="label" placeholder="بدون (حساب رئيسي)"
+            <Col span={12}><Form.Item name="parentAccountId" label={tx("الحساب الأب")}>
+              <Select allowClear showSearch optionFilterProp="label" placeholder={tx("بدون (حساب رئيسي)")}
                 options={flat.filter(a => a.isGroup && (editing === 'new' || a.id !== editing?.id)).map(a => ({ value: a.id, label: `${a.accountCode} — ${a.name}` }))}
                 onChange={(pid?: number) => { const p = flat.find(a => a.id === pid); const t = types.find(x => x.code === p?.type); if (t) form.setFieldsValue({ accountTypeId: t.id }); }} />
             </Form.Item></Col>
-            <Col span={12}><Form.Item name="accountCode" label="رقم الحساب" rules={[{ required: true, message: 'مطلوب' }]}><Input dir="ltr" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameAr" label="الاسم بالعربية" rules={[{ required: true, message: 'مطلوب' }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label="الاسم بالإنجليزية"><Input dir="ltr" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="accountTypeId" label="نوع الحساب" rules={[{ required: true, message: 'مطلوب' }]}>
+            <Col span={12}><Form.Item name="accountCode" label={tx("رقم الحساب")} rules={[{ required: true, message: tx("مطلوب") }]}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="accountTypeId" label={tx("نوع الحساب")} rules={[{ required: true, message: tx("مطلوب") }]}>
               <Select options={types.map(t => ({ value: t.id, label: ACCOUNT_TYPES[t.code]?.label ?? t.label }))} />
             </Form.Item></Col>
-            <Col span={6}><Form.Item name="isGroup" label="حساب تجميعي" valuePropName="checked"><Switch /></Form.Item></Col>
-            <Col span={6}><Form.Item name="isActive" label="نشط" valuePropName="checked"><Switch /></Form.Item></Col>
+            <Col span={6}><Form.Item name="isGroup" label={tx("حساب تجميعي")} valuePropName="checked"><Switch /></Form.Item></Col>
+            <Col span={6}><Form.Item name="isActive" label={tx("نشط")} valuePropName="checked"><Switch /></Form.Item></Col>
           </Row>
-          <Text type="secondary" style={{ fontSize: 12 }}>الحساب التجميعي لا يقبل قيوداً؛ القيود تُرحّل على الحسابات الفرعية فقط.</Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>{tx("الحساب التجميعي لا يقبل قيوداً؛ القيود تُرحّل على الحسابات الفرعية فقط.")}</Text>
         </Form>
       </Modal>
     </div>

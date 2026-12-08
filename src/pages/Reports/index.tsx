@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { useGlobalFilters } from '../../context/GlobalFilters';
 import { MeterStatusTag, CalibrationTag, CALIBRATION_STATE, meterStatusStyle } from '../Meters/meterStatus';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -21,21 +22,21 @@ type ReportKey = 'consumption' | 'collections' | 'aging' | 'occupancy' | 'meters
 interface Col { key: string; title: string; money?: boolean; num?: boolean; render?: (r: any) => React.ReactNode; csv?: (r: any) => string | number }
 
 const REPORTS: { key: ReportKey; title: string; icon: React.ReactNode; desc: string; dates?: boolean; building?: boolean; groups?: { value: string; label: string }[] }[] = [
-  { key: 'consumption', title: 'استهلاك الغاز', icon: <FireOutlined />, desc: 'استهلاك عدادات المستأجرين (م³)', dates: true, building: true,
-    groups: [{ value: 'building', label: 'حسب المبنى' }, { value: 'month', label: 'حسب الشهر' }, { value: 'unit', label: 'حسب الوحدة' }] },
-  { key: 'collections', title: 'التحصيل', icon: <DollarOutlined />, desc: 'المدفوعات المستلمة من العملاء', dates: true,
-    groups: [{ value: 'month', label: 'حسب الشهر' }, { value: 'method', label: 'حسب طريقة الدفع' }, { value: 'building', label: 'حسب المبنى' }] },
-  { key: 'aging', title: 'أعمار الديون', icon: <WarningOutlined />, desc: 'المستحقات حسب أيام التأخير لكل عميل', building: true },
-  { key: 'occupancy', title: 'الإشغال', icon: <HomeOutlined />, desc: 'الوحدات المشغولة والشاغرة لكل مبنى' },
-  { key: 'meters', title: 'حالة العدادات', icon: <DashboardOutlined />, desc: 'العدادات حسب الحالة (سليم، عطل، تالف…) وصلاحية المعايرة لكل مبنى', building: true,
-    groups: [{ value: 'building', label: 'حسب المبنى' }, { value: 'list', label: 'قائمة العدادات' }, { value: 'attention', label: 'تحتاج متابعة' }] },
-  { key: 'meter-stock', title: 'مخزون العدادات', icon: <InboxOutlined />, desc: 'قيمة العدادات في المخزون والمركّبة حسب الموديل، ومطابقتها مع حساب المخزون' },
-  { key: 'refills', title: 'تعبئة الخزانات', icon: <DatabaseOutlined />, desc: 'الكميات المسلّمة وتكلفة الشراء لكل مبنى', dates: true },
-  { key: 'vendor-balances', title: 'أرصدة الموردين', icon: <ShopOutlined />, desc: 'المفوتر والمدفوع والمستحق لكل مورد' },
-  { key: 'vat', title: 'ضريبة القيمة المضافة', icon: <PercentageOutlined />, desc: 'ضريبة المخرجات مقابل المدخلات للفترة', dates: true },
+  { key: 'consumption', title: tx("استهلاك الغاز"), icon: <FireOutlined />, desc: tx("استهلاك عدادات المستأجرين (م³)"), dates: true, building: true,
+    groups: [{ value: 'building', label: tx("حسب المبنى") }, { value: 'month', label: tx("حسب الشهر") }, { value: 'unit', label: tx("حسب الوحدة") }] },
+  { key: 'collections', title: tx("التحصيل"), icon: <DollarOutlined />, desc: tx("المدفوعات المستلمة من العملاء"), dates: true,
+    groups: [{ value: 'month', label: tx("حسب الشهر") }, { value: 'method', label: tx("حسب طريقة الدفع") }, { value: 'building', label: tx("حسب المبنى") }] },
+  { key: 'aging', title: tx("أعمار الديون"), icon: <WarningOutlined />, desc: tx("المستحقات حسب أيام التأخير لكل عميل"), building: true },
+  { key: 'occupancy', title: tx("الإشغال"), icon: <HomeOutlined />, desc: tx("الوحدات المشغولة والشاغرة لكل مبنى") },
+  { key: 'meters', title: tx("حالة العدادات"), icon: <DashboardOutlined />, desc: tx("العدادات حسب الحالة (سليم، عطل، تالف…) وصلاحية المعايرة لكل مبنى"), building: true,
+    groups: [{ value: 'building', label: tx("حسب المبنى") }, { value: 'list', label: tx("قائمة العدادات") }, { value: 'attention', label: tx("تحتاج متابعة") }] },
+  { key: 'meter-stock', title: tx("مخزون العدادات"), icon: <InboxOutlined />, desc: tx("قيمة العدادات في المخزون والمركّبة حسب الموديل، ومطابقتها مع حساب المخزون") },
+  { key: 'refills', title: tx("تعبئة الخزانات"), icon: <DatabaseOutlined />, desc: tx("الكميات المسلّمة وتكلفة الشراء لكل مبنى"), dates: true },
+  { key: 'vendor-balances', title: tx("أرصدة الموردين"), icon: <ShopOutlined />, desc: tx("المفوتر والمدفوع والمستحق لكل مورد") },
+  { key: 'vat', title: tx("ضريبة القيمة المضافة"), icon: <PercentageOutlined />, desc: tx("ضريبة المخرجات مقابل المدخلات للفترة"), dates: true },
 ];
 
-const METHOD: Record<string, string> = { cash: 'نقداً', bank_transfer: 'تحويل بنكي', cheque: 'شيك', online: 'إلكتروني', card: 'بطاقة' };
+const METHOD: Record<string, string> = { cash: tx("نقداً"), bank_transfer: tx("تحويل بنكي"), cheque: tx("شيك"), online: tx("إلكتروني"), card: tx("بطاقة") };
 
 /** rows, columns, totals and chart for each report */
 function shape(key: ReportKey, groupBy: string, data: any): { rows: any[]; cols: Col[]; totals?: { label: string; value: number; money?: boolean; color?: string }[]; chart?: { labels: string[]; series: { name: string; data: number[] }[]; type: 'bar' | 'area' | 'donut' } } {
@@ -44,38 +45,38 @@ function shape(key: ReportKey, groupBy: string, data: any): { rows: any[]; cols:
     case 'consumption': {
       const rows = data.rows ?? [];
       const cols: Col[] = groupBy === 'month'
-        ? [{ key: 'month', title: 'الشهر' }, { key: 'readings', title: 'عدد القراءات', num: true }, { key: 'm3', title: 'الاستهلاك م³', num: true }]
+        ? [{ key: 'month', title: tx("الشهر") }, { key: 'readings', title: tx("عدد القراءات"), num: true }, { key: 'm3', title: tx("الاستهلاك م³"), num: true }]
         : groupBy === 'unit'
-          ? [{ key: 'code', title: 'المبنى' }, { key: 'unitNo', title: 'الوحدة' }, { key: 'readings', title: 'عدد القراءات', num: true }, { key: 'm3', title: 'الاستهلاك م³', num: true, render: r => n2(r.m3 ?? r.M3), csv: r => r.m3 ?? r.M3 }]
-          : [{ key: 'code', title: 'الرمز' }, { key: 'building', title: 'المبنى' }, { key: 'readings', title: 'عدد القراءات', num: true }, { key: 'm3', title: 'الاستهلاك م³', num: true }];
+          ? [{ key: 'code', title: tx("المبنى") }, { key: 'unitNo', title: tx("الوحدة") }, { key: 'readings', title: tx("عدد القراءات"), num: true }, { key: 'm3', title: tx("الاستهلاك م³"), num: true, render: r => n2(r.m3 ?? r.M3), csv: r => r.m3 ?? r.M3 }]
+          : [{ key: 'code', title: tx("الرمز") }, { key: 'building', title: tx("المبنى") }, { key: 'readings', title: tx("عدد القراءات"), num: true }, { key: 'm3', title: tx("الاستهلاك م³"), num: true }];
       const lbl = (r: any) => (groupBy === 'month' ? r.month : groupBy === 'unit' ? `${r.code} / ${r.unitNo}` : r.code ?? r.building);
-      return { rows, cols, totals: [{ label: 'إجمالي الاستهلاك م³', value: data.total }, { label: 'عدد البنود', value: rows.length }],
-        chart: { labels: rows.slice(0, 20).map(lbl), series: [{ name: 'م³', data: rows.slice(0, 20).map((r: any) => Number(r.m3 ?? r.M3 ?? 0)) }], type: groupBy === 'month' ? 'area' : 'bar' } };
+      return { rows, cols, totals: [{ label: tx("إجمالي الاستهلاك م³"), value: data.total }, { label: tx("عدد البنود"), value: rows.length }],
+        chart: { labels: rows.slice(0, 20).map(lbl), series: [{ name: tx("م³"), data: rows.slice(0, 20).map((r: any) => Number(r.m3 ?? r.M3 ?? 0)) }], type: groupBy === 'month' ? 'area' : 'bar' } };
     }
     case 'collections': {
       const rows = data.rows ?? [];
       const cols: Col[] = groupBy === 'method'
-        ? [{ key: 'label', title: 'طريقة الدفع', render: r => r.label ?? METHOD[r.method] ?? r.method, csv: r => r.label ?? METHOD[r.method] ?? r.method }, { key: 'count', title: 'عدد السندات', num: true }, { key: 'amount', title: 'المبلغ', money: true }]
+        ? [{ key: 'label', title: tx("طريقة الدفع"), render: r => r.label ?? METHOD[r.method] ?? r.method, csv: r => r.label ?? METHOD[r.method] ?? r.method }, { key: 'count', title: tx("عدد السندات"), num: true }, { key: 'amount', title: tx("المبلغ"), money: true }]
         : groupBy === 'building'
-          ? [{ key: 'code', title: 'الرمز' }, { key: 'building', title: 'المبنى' }, { key: 'amount', title: 'المبلغ المحصّل', money: true }]
-          : [{ key: 'month', title: 'الشهر' }, { key: 'count', title: 'عدد السندات', num: true }, { key: 'amount', title: 'المبلغ', money: true }];
+          ? [{ key: 'code', title: tx("الرمز") }, { key: 'building', title: tx("المبنى") }, { key: 'amount', title: tx("المبلغ المحصّل"), money: true }]
+          : [{ key: 'month', title: tx("الشهر") }, { key: 'count', title: tx("عدد السندات"), num: true }, { key: 'amount', title: tx("المبلغ"), money: true }];
       const lbl = (r: any) => (groupBy === 'method' ? r.label ?? METHOD[r.method] ?? r.method : groupBy === 'building' ? r.code ?? r.building : r.month);
-      return { rows, cols, totals: [{ label: 'إجمالي المحصّل', value: data.total, money: true, color: '#52c41a' }],
-        chart: { labels: rows.map(lbl), series: [{ name: 'المحصّل', data: rows.map((r: any) => Number(r.amount ?? 0)) }], type: groupBy === 'method' ? 'donut' : groupBy === 'month' ? 'area' : 'bar' } };
+      return { rows, cols, totals: [{ label: tx("إجمالي المحصّل"), value: data.total, money: true, color: '#52c41a' }],
+        chart: { labels: rows.map(lbl), series: [{ name: tx("المحصّل"), data: rows.map((r: any) => Number(r.amount ?? 0)) }], type: groupBy === 'method' ? 'donut' : groupBy === 'month' ? 'area' : 'bar' } };
     }
     case 'aging': {
       const rows = data.rows ?? [];
       const t = data.totals ?? {};
       return {
         rows,
-        cols: [{ key: 'tenant', title: 'العميل' }, { key: 'phone', title: 'الهاتف' }, { key: 'current', title: 'غير مستحق بعد', money: true }, { key: 'd30', title: '1-30 يوم', money: true },
-          { key: 'd60', title: '31-60 يوم', money: true }, { key: 'd90', title: '61-90 يوم', money: true }, { key: 'over90', title: 'أكثر من 90', money: true }, { key: 'total', title: 'إجمالي الفواتير', money: true },
-          { key: 'credit', title: 'رصيد دائن غير مخصص', money: true, render: r => (Number(r.credit ?? 0) ? <span style={{ color: '#389e0d' }}>({n2(r.credit)})</span> : '—'), csv: r => -Number(r.credit ?? 0) },
-          { key: 'net', title: 'الصافي المستحق', money: true, render: r => <b style={{ color: Number(r.net) < 0 ? '#389e0d' : undefined }}>{n2(r.net)}</b>, csv: r => r.net }],
-        totals: [{ label: 'إجمالي الفواتير المستحقة', value: t.total, money: true, color: '#d4380d' }, { label: '1-30 يوم', value: t.d30, money: true }, { label: '31-60 يوم', value: t.d60, money: true },
-          { label: '61-90 يوم', value: t.d90, money: true }, { label: 'أكثر من 90 يوم', value: t.over90, money: true, color: '#ff4d4f' },
-          { label: 'دفعات / إشعارات دائنة غير مخصصة', value: t.credit, money: true, color: '#389e0d' }, { label: 'الصافي (= حساب العملاء)', value: t.net, money: true, color: PRIMARY }],
-        chart: { labels: ['غير مستحق', '1-30', '31-60', '61-90', '+90'], series: [{ name: 'المبلغ', data: [t.current, t.d30, t.d60, t.d90, t.over90].map(Number) }], type: 'bar' },
+        cols: [{ key: 'tenant', title: tx("العميل") }, { key: 'phone', title: tx("الهاتف") }, { key: 'current', title: tx("غير مستحق بعد"), money: true }, { key: 'd30', title: tx("1-30 يوم"), money: true },
+          { key: 'd60', title: tx("31-60 يوم"), money: true }, { key: 'd90', title: tx("61-90 يوم"), money: true }, { key: 'over90', title: tx("أكثر من 90"), money: true }, { key: 'total', title: tx("إجمالي الفواتير"), money: true },
+          { key: 'credit', title: tx("رصيد دائن غير مخصص"), money: true, render: r => (Number(r.credit ?? 0) ? <span style={{ color: '#389e0d' }}>({n2(r.credit)})</span> : '—'), csv: r => -Number(r.credit ?? 0) },
+          { key: 'net', title: tx("الصافي المستحق"), money: true, render: r => <b style={{ color: Number(r.net) < 0 ? '#389e0d' : undefined }}>{n2(r.net)}</b>, csv: r => r.net }],
+        totals: [{ label: tx("إجمالي الفواتير المستحقة"), value: t.total, money: true, color: '#d4380d' }, { label: tx("1-30 يوم"), value: t.d30, money: true }, { label: tx("31-60 يوم"), value: t.d60, money: true },
+          { label: tx("61-90 يوم"), value: t.d90, money: true }, { label: tx("أكثر من 90 يوم"), value: t.over90, money: true, color: '#ff4d4f' },
+          { label: tx("دفعات / إشعارات دائنة غير مخصصة"), value: t.credit, money: true, color: '#389e0d' }, { label: tx("الصافي (= حساب العملاء)"), value: t.net, money: true, color: PRIMARY }],
+        chart: { labels: [tx("غير مستحق"), '1-30', '31-60', '61-90', '+90'], series: [{ name: tx("المبلغ"), data: [t.current, t.d30, t.d60, t.d90, t.over90].map(Number) }], type: 'bar' },
       };
     }
     case 'occupancy': {
@@ -83,39 +84,39 @@ function shape(key: ReportKey, groupBy: string, data: any): { rows: any[]; cols:
       const units = rows.reduce((s: number, r: any) => s + r.units, 0), occ = rows.reduce((s: number, r: any) => s + r.occupied, 0);
       return {
         rows,
-        cols: [{ key: 'code', title: 'الرمز' }, { key: 'building', title: 'المبنى' }, { key: 'branch', title: 'الفرع' }, { key: 'units', title: 'الوحدات', num: true },
-          { key: 'occupied', title: 'مشغولة', num: true }, { key: 'vacant', title: 'شاغرة', num: true }, { key: 'rate', title: 'نسبة الإشغال %', render: r => <Tag color={r.rate >= 80 ? 'success' : r.rate >= 50 ? 'gold' : 'error'}>{r.rate}%</Tag>, csv: r => r.rate }],
-        totals: [{ label: 'إجمالي الوحدات', value: units }, { label: 'مشغولة', value: occ, color: '#52c41a' }, { label: 'شاغرة', value: units - occ, color: '#ff4d4f' },
-          { label: 'نسبة الإشغال %', value: units ? Math.round(occ * 1000 / units) / 10 : 0 }],
-        chart: { labels: rows.map((r: any) => r.code), series: [{ name: 'مشغولة', data: rows.map((r: any) => r.occupied) }, { name: 'شاغرة', data: rows.map((r: any) => r.vacant) }], type: 'bar' },
+        cols: [{ key: 'code', title: tx("الرمز") }, { key: 'building', title: tx("المبنى") }, { key: 'branch', title: tx("الفرع") }, { key: 'units', title: tx("الوحدات"), num: true },
+          { key: 'occupied', title: tx("مشغولة"), num: true }, { key: 'vacant', title: tx("شاغرة"), num: true }, { key: 'rate', title: tx("نسبة الإشغال %"), render: r => <Tag color={r.rate >= 80 ? 'success' : r.rate >= 50 ? 'gold' : 'error'}>{r.rate}%</Tag>, csv: r => r.rate }],
+        totals: [{ label: tx("إجمالي الوحدات"), value: units }, { label: tx("مشغولة"), value: occ, color: '#52c41a' }, { label: tx("شاغرة"), value: units - occ, color: '#ff4d4f' },
+          { label: tx("نسبة الإشغال %"), value: units ? Math.round(occ * 1000 / units) / 10 : 0 }],
+        chart: { labels: rows.map((r: any) => r.code), series: [{ name: tx("مشغولة"), data: rows.map((r: any) => r.occupied) }, { name: tx("شاغرة"), data: rows.map((r: any) => r.vacant) }], type: 'bar' },
       };
     }
     case 'meters': {
       const st: any[] = (data.statuses ?? []).filter((x: any) => x.count > 0);
       const t = data.totals ?? {};
-      const totals = [{ label: 'إجمالي العدادات', value: t.total }, { label: 'مركّبة', value: t.installed }, { label: 'في المخزون', value: t.inStock },
+      const totals = [{ label: tx("إجمالي العدادات"), value: t.total }, { label: tx("مركّبة"), value: t.installed }, { label: tx("في المخزون"), value: t.inStock },
         ...st.map(x => ({ label: x.label, value: x.count, color: meterStatusStyle(x.status).color })),
         { label: CALIBRATION_STATE.valid.label, value: t.calibrationValid, color: '#52c41a' }, { label: CALIBRATION_STATE.due_soon.label, value: t.calibrationDueSoon, color: '#d48806' },
         { label: CALIBRATION_STATE.expired.label, value: t.calibrationExpired, color: '#cf1322' }];
-      const chart = { labels: st.map(x => x.label), series: [{ name: 'العدادات', data: st.map(x => x.count) }], type: 'donut' as const };
+      const chart = { labels: st.map(x => x.label), series: [{ name: tx("العدادات"), data: st.map(x => x.count) }], type: 'donut' as const };
       if (groupBy === 'building') {
         const rows = data.byBuilding ?? [];
-        const cols: Col[] = [{ key: 'code', title: 'الرمز' }, { key: 'building', title: 'المبنى' }, { key: 'total', title: 'العدادات', num: true },
+        const cols: Col[] = [{ key: 'code', title: tx("الرمز") }, { key: 'building', title: tx("المبنى") }, { key: 'total', title: tx("العدادات"), num: true },
           ...st.map(x => ({ key: `s_${x.status}`, title: x.label, num: true, render: (r: any) => r.counts?.[x.status] ?? 0, csv: (r: any) => r.counts?.[x.status] ?? 0 })),
-          { key: 'calibrationDueSoon', title: 'معايرة قريبة', num: true }, { key: 'calibrationExpired', title: 'معايرة منتهية', num: true }];
+          { key: 'calibrationDueSoon', title: tx("معايرة قريبة"), num: true }, { key: 'calibrationExpired', title: tx("معايرة منتهية"), num: true }];
         return { rows, cols, totals, chart };
       }
       const all: any[] = data.rows ?? [];
       const rows = groupBy === 'attention'
         ? all.filter(r => ['fault', 'damaged', 'maintenance', 'disconnected', 'lost'].includes(r.status) || (r.status !== 'retired' && r.status !== 'lost' && (r.calibrationState === 'expired' || r.calibrationState === 'due_soon')))
         : all;
-      const cols: Col[] = [{ key: 'meterNo', title: 'رقم العداد' }, { key: 'serial', title: 'التسلسلي' }, { key: 'buildingCode', title: 'المبنى', render: r => r.building ? `${r.buildingCode ?? ''} — ${r.building}` : 'في المخزون', csv: r => r.building ?? 'in stock' },
-        { key: 'unit', title: 'الوحدة', render: r => r.unit ?? '—', csv: r => r.unit ?? '' },
-        { key: 'status', title: 'الحالة', render: r => <MeterStatusTag status={r.status} label={r.statusLabel} />, csv: r => r.statusLabel },
-        { key: 'calibrationDate', title: 'تاريخ المعايرة', render: r => r.calibrationDate ?? '—', csv: r => r.calibrationDate ?? '' },
-        { key: 'calibrationState', title: 'صلاحية المعايرة', render: r => <CalibrationTag state={r.calibrationState} expiry={r.calibrationExpiry} />, csv: r => CALIBRATION_STATE[r.calibrationState]?.label ?? '' },
-        { key: 'calibrationExpiry', title: 'تنتهي في', render: r => r.calibrationExpiry ?? '—', csv: r => r.calibrationExpiry ?? '' },
-        { key: 'lastRead', title: 'آخر قراءة', render: r => (r.lastRead ? dayjs(r.lastRead).format('YYYY-MM-DD') : '—'), csv: r => (r.lastRead ? dayjs(r.lastRead).format('YYYY-MM-DD') : '') }];
+      const cols: Col[] = [{ key: 'meterNo', title: tx("رقم العداد") }, { key: 'serial', title: tx("التسلسلي") }, { key: 'buildingCode', title: tx("المبنى"), render: r => r.building ? `${r.buildingCode ?? ''} — ${r.building}` : tx("في المخزون"), csv: r => r.building ?? 'in stock' },
+        { key: 'unit', title: tx("الوحدة"), render: r => r.unit ?? '—', csv: r => r.unit ?? '' },
+        { key: 'status', title: tx("الحالة"), render: r => <MeterStatusTag status={r.status} label={r.statusLabel} />, csv: r => r.statusLabel },
+        { key: 'calibrationDate', title: tx("تاريخ المعايرة"), render: r => r.calibrationDate ?? '—', csv: r => r.calibrationDate ?? '' },
+        { key: 'calibrationState', title: tx("صلاحية المعايرة"), render: r => <CalibrationTag state={r.calibrationState} expiry={r.calibrationExpiry} />, csv: r => CALIBRATION_STATE[r.calibrationState]?.label ?? '' },
+        { key: 'calibrationExpiry', title: tx("تنتهي في"), render: r => r.calibrationExpiry ?? '—', csv: r => r.calibrationExpiry ?? '' },
+        { key: 'lastRead', title: tx("آخر قراءة"), render: r => (r.lastRead ? dayjs(r.lastRead).format('YYYY-MM-DD') : '—'), csv: r => (r.lastRead ? dayjs(r.lastRead).format('YYYY-MM-DD') : '') }];
       return { rows, cols, totals, chart };
     }
     case 'refills': {
@@ -123,9 +124,9 @@ function shape(key: ReportKey, groupBy: string, data: any): { rows: any[]; cols:
       const t = data.totals ?? {};
       return {
         rows,
-        cols: [{ key: 'code', title: 'الرمز' }, { key: 'building', title: 'المبنى' }, { key: 'refills', title: 'عدد التعبئات', num: true }, { key: 'litres', title: 'اللترات المسلّمة', num: true }, { key: 'cost', title: 'تكلفة الشراء', money: true }],
-        totals: [{ label: 'عدد التعبئات', value: t.refills }, { label: 'اللترات المسلّمة', value: t.litres }, { label: 'تكلفة الشراء', value: t.cost, money: true }],
-        chart: { labels: rows.map((r: any) => r.code), series: [{ name: 'لتر', data: rows.map((r: any) => Number(r.litres)) }], type: 'bar' },
+        cols: [{ key: 'code', title: tx("الرمز") }, { key: 'building', title: tx("المبنى") }, { key: 'refills', title: tx("عدد التعبئات"), num: true }, { key: 'litres', title: tx("اللترات المسلّمة"), num: true }, { key: 'cost', title: tx("تكلفة الشراء"), money: true }],
+        totals: [{ label: tx("عدد التعبئات"), value: t.refills }, { label: tx("اللترات المسلّمة"), value: t.litres }, { label: tx("تكلفة الشراء"), value: t.cost, money: true }],
+        chart: { labels: rows.map((r: any) => r.code), series: [{ name: tx("لتر"), data: rows.map((r: any) => Number(r.litres)) }], type: 'bar' },
       };
     }
     case 'vendor-balances': {
@@ -133,12 +134,12 @@ function shape(key: ReportKey, groupBy: string, data: any): { rows: any[]; cols:
       const sum = (f: string) => rows.reduce((s: number, r: any) => s + Number(r[f] ?? 0), 0);
       return {
         rows,
-        cols: [{ key: 'vendor', title: 'المورد' }, { key: 'billed', title: 'المفوتر', money: true }, { key: 'paid', title: 'المدفوع', money: true },
-          { key: 'advance', title: 'دفعات مقدمة غير مخصصة', money: true, render: r => (Number(r.advance ?? 0) ? <span style={{ color: '#389e0d' }}>({n2(r.advance)})</span> : '—'), csv: r => -Number(r.advance ?? 0) },
-          { key: 'outstanding', title: 'الصافي المستحق', money: true }],
-        totals: [{ label: 'المفوتر', value: sum('billed'), money: true }, { label: 'المدفوع', value: sum('paid'), money: true, color: '#52c41a' },
-          { label: 'دفعات مقدمة', value: sum('advance'), money: true, color: '#389e0d' }, { label: 'الصافي المستحق (= حساب الموردين)', value: sum('outstanding'), money: true, color: '#d4380d' }],
-        chart: { labels: rows.slice(0, 15).map((r: any) => r.vendor), series: [{ name: 'المستحق', data: rows.slice(0, 15).map((r: any) => Number(r.outstanding)) }], type: 'bar' },
+        cols: [{ key: 'vendor', title: tx("المورد") }, { key: 'billed', title: tx("المفوتر"), money: true }, { key: 'paid', title: tx("المدفوع"), money: true },
+          { key: 'advance', title: tx("دفعات مقدمة غير مخصصة"), money: true, render: r => (Number(r.advance ?? 0) ? <span style={{ color: '#389e0d' }}>({n2(r.advance)})</span> : '—'), csv: r => -Number(r.advance ?? 0) },
+          { key: 'outstanding', title: tx("الصافي المستحق"), money: true }],
+        totals: [{ label: tx("المفوتر"), value: sum('billed'), money: true }, { label: tx("المدفوع"), value: sum('paid'), money: true, color: '#52c41a' },
+          { label: tx("دفعات مقدمة"), value: sum('advance'), money: true, color: '#389e0d' }, { label: tx("الصافي المستحق (= حساب الموردين)"), value: sum('outstanding'), money: true, color: '#d4380d' }],
+        chart: { labels: rows.slice(0, 15).map((r: any) => r.vendor), series: [{ name: tx("المستحق"), data: rows.slice(0, 15).map((r: any) => Number(r.outstanding)) }], type: 'bar' },
       };
     }
     case 'meter-stock': {
@@ -147,32 +148,32 @@ function shape(key: ReportKey, groupBy: string, data: any): { rows: any[]; cols:
       const lg = data.ledger ?? {};
       return {
         rows,
-        cols: [{ key: 'brand', title: 'الشركة المصنعة', render: r => r.brand ?? '—', csv: r => r.brand ?? '' }, { key: 'model', title: 'الموديل', render: r => r.model ?? '—', csv: r => r.model ?? '' },
-          { key: 'total', title: 'العدادات', num: true }, { key: 'inStock', title: 'في المخزون', num: true }, { key: 'installed', title: 'مركّبة', num: true },
-          { key: 'stockValue', title: 'قيمة المخزون', money: true }, { key: 'installedValue', title: 'قيمة المركّبة', money: true }],
+        cols: [{ key: 'brand', title: tx("الشركة المصنعة"), render: r => r.brand ?? '—', csv: r => r.brand ?? '' }, { key: 'model', title: tx("الموديل"), render: r => r.model ?? '—', csv: r => r.model ?? '' },
+          { key: 'total', title: tx("العدادات"), num: true }, { key: 'inStock', title: tx("في المخزون"), num: true }, { key: 'installed', title: tx("مركّبة"), num: true },
+          { key: 'stockValue', title: tx("قيمة المخزون"), money: true }, { key: 'installedValue', title: tx("قيمة المركّبة"), money: true }],
         totals: [
-          { label: `في المخزون (${loc('stock').count})`, value: loc('stock').value, money: true },
-          { label: `مركّبة (${loc('installed').count})`, value: loc('installed').value, money: true, color: '#1677ff' },
-          { label: `مشطوبة (${loc('written_off').count})`, value: loc('written_off').value, money: true, color: '#8c8c8c' },
-          { label: 'عدادات بدون تكلفة (تُسجَّل من الأرصدة الافتتاحية)', value: loc('untracked').count, color: '#8c8c8c' },
-          { label: 'مشتراة ولم تُسجَّل بعد', value: lg.boughtNotRegistered, money: true, color: GOLD },
-          { label: 'رصيد حساب المخزون', value: lg.stockAccountBalance, money: true },
-          { label: Number(lg.difference ?? 0) === 0 ? 'الفرق مع الدفاتر ✓' : 'الفرق مع الدفاتر', value: lg.difference, money: true, color: Number(lg.difference ?? 0) === 0 ? '#389e0d' : '#ff4d4f' },
+          { label: tx("في المخزون ({0})", [loc('stock').count]), value: loc('stock').value, money: true },
+          { label: tx("مركّبة ({0})", [loc('installed').count]), value: loc('installed').value, money: true, color: '#1677ff' },
+          { label: tx("مشطوبة ({0})", [loc('written_off').count]), value: loc('written_off').value, money: true, color: '#8c8c8c' },
+          { label: tx("عدادات بدون تكلفة (تُسجَّل من الأرصدة الافتتاحية)"), value: loc('untracked').count, color: '#8c8c8c' },
+          { label: tx("مشتراة ولم تُسجَّل بعد"), value: lg.boughtNotRegistered, money: true, color: GOLD },
+          { label: tx("رصيد حساب المخزون"), value: lg.stockAccountBalance, money: true },
+          { label: Number(lg.difference ?? 0) === 0 ? tx("الفرق مع الدفاتر ✓") : tx("الفرق مع الدفاتر"), value: lg.difference, money: true, color: Number(lg.difference ?? 0) === 0 ? '#389e0d' : '#ff4d4f' },
         ],
-        chart: { labels: ['في المخزون', 'مركّبة', 'مشطوبة'], series: [{ name: 'القيمة', data: [loc('stock').value, loc('installed').value, loc('written_off').value].map(Number) }], type: 'donut' },
+        chart: { labels: [tx("في المخزون"), tx("مركّبة"), tx("مشطوبة")], series: [{ name: tx("القيمة"), data: [loc('stock').value, loc('installed').value, loc('written_off').value].map(Number) }], type: 'donut' },
       };
     }
     case 'vat': {
       const rows = [
-        { item: 'المبيعات (فواتير العملاء)', net: data.sales?.net, vat: data.sales?.vat },
-        { item: 'المشتريات (فواتير الموردين)', net: data.purchases?.net, vat: data.purchases?.vat },
-        { item: 'صافي الضريبة المستحقة', net: null, vat: data.payable },
+        { item: tx("المبيعات (فواتير العملاء)"), net: data.sales?.net, vat: data.sales?.vat },
+        { item: tx("المشتريات (فواتير الموردين)"), net: data.purchases?.net, vat: data.purchases?.vat },
+        { item: tx("صافي الضريبة المستحقة"), net: null, vat: data.payable },
       ];
       return {
         rows,
-        cols: [{ key: 'item', title: 'البند' }, { key: 'net', title: 'المبلغ قبل الضريبة', money: true }, { key: 'vat', title: 'الضريبة', money: true }],
-        totals: [{ label: 'ضريبة المخرجات', value: data.sales?.vat, money: true }, { label: 'ضريبة المدخلات', value: data.purchases?.vat, money: true },
-          { label: data.payable >= 0 ? 'ضريبة مستحقة الدفع' : 'ضريبة مستردة', value: Math.abs(data.payable ?? 0), money: true, color: data.payable >= 0 ? '#d4380d' : '#52c41a' }],
+        cols: [{ key: 'item', title: tx("البند") }, { key: 'net', title: tx("المبلغ قبل الضريبة"), money: true }, { key: 'vat', title: tx("الضريبة"), money: true }],
+        totals: [{ label: tx("ضريبة المخرجات"), value: data.sales?.vat, money: true }, { label: tx("ضريبة المدخلات"), value: data.purchases?.vat, money: true },
+          { label: data.payable >= 0 ? tx("ضريبة مستحقة الدفع") : tx("ضريبة مستردة"), value: Math.abs(data.payable ?? 0), money: true, color: data.payable >= 0 ? '#d4380d' : '#52c41a' }],
       };
     }
   }
@@ -222,7 +223,7 @@ const ReportsPage: React.FC = () => {
   const s = useMemo(() => shape(report, groupBy, data), [report, groupBy, data]);
 
   const exportCsv = () => {
-    if (!s.rows.length) { message.info('لا توجد بيانات للتصدير'); return; }
+    if (!s.rows.length) { message.info(tx("لا توجد بيانات للتصدير")); return; }
     const blob = new Blob([toCsv(s.cols, s.rows)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -252,8 +253,8 @@ const ReportsPage: React.FC = () => {
       <div className="reports-no-print" style={{ background: `linear-gradient(135deg, ${PRIMARY} 0%, #0b2e18 100%)`, borderBottom: `3px solid ${GOLD}`, borderRadius: 14, padding: '16px 20px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
         <span style={{ width: 46, height: 46, borderRadius: 12, background: 'rgba(201,168,76,.18)', color: GOLD, fontSize: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><BarChartOutlined /></span>
         <div>
-          <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>التقارير</div>
-          <div style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>تقارير الاستهلاك والتحصيل والمستحقات والإشغال والتعبئة والضريبة</div>
+          <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>{tx("التقارير")}</div>
+          <div style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>{tx("تقارير الاستهلاك والتحصيل والمستحقات والإشغال والتعبئة والضريبة")}</div>
         </div>
       </div>
 
@@ -275,19 +276,19 @@ const ReportsPage: React.FC = () => {
           {def.dates && <DatePicker.RangePicker allowClear={false} value={range} onChange={v => v && v[0] && v[1] && setRange([v[0], v[1]])} />}
           {def.groups && <Segmented value={groupBy} onChange={v => setGroupBy(String(v))} options={def.groups} />}
           {def.building && (
-            <Select allowClear showSearch optionFilterProp="label" placeholder="كل المباني" style={{ width: 220 }} value={buildingId} onChange={setBuildingId}
+            <Select allowClear showSearch optionFilterProp="label" placeholder={tx("كل المباني")} style={{ width: 220 }} value={buildingId} onChange={setBuildingId}
               options={buildings.map(b => ({ value: b.id, label: `${b.code} — ${b.name ?? ''}` }))} />
           )}
-          <Button icon={<ReloadOutlined />} onClick={() => setKey(x => x + 1)}>تحديث</Button>
-          <Button icon={<DownloadOutlined />} onClick={exportCsv}>تصدير Excel (CSV)</Button>
-          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>طباعة</Button>
+          <Button icon={<ReloadOutlined />} onClick={() => setKey(x => x + 1)}>{tx("تحديث")}</Button>
+          <Button icon={<DownloadOutlined />} onClick={exportCsv}>{tx("تصدير Excel (CSV)")}</Button>
+          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{tx("طباعة")}</Button>
         </Space>
       </Card>
 
       <div style={{ marginBottom: 10 }}>
         <Text strong style={{ fontSize: 16, color: PRIMARY }}>{def.title}</Text>
         <Text type="secondary" style={{ fontSize: 12, marginInlineStart: 8 }}>
-          {def.dates ? `${range[0].format('YYYY-MM-DD')} → ${range[1].format('YYYY-MM-DD')}` : report === 'aging' && data?.asOf ? `حتى ${data.asOf}` : ''}
+          {def.dates ? `${range[0].format('YYYY-MM-DD')} → ${range[1].format('YYYY-MM-DD')}` : report === 'aging' && data?.asOf ? tx("حتى {0}", [data.asOf]) : ''}
           {def.groups ? ` · ${def.groups.find(g => g.value === groupBy)?.label ?? ''}` : ''}
           {buildingId && def.building ? ` · ${buildings.find(b => b.id === buildingId)?.code ?? ''}` : ''}
         </Text>
@@ -300,7 +301,7 @@ const ReportsPage: React.FC = () => {
               <Col key={t.label} xs={12} md={8} xl={Math.max(4, Math.floor(24 / s.totals!.length))}>
                 <Card size="small" bordered={false} style={{ borderRadius: 10, background: '#fafafa' }}>
                   <Statistic title={<span style={{ fontSize: 12 }}>{t.label}</span>} value={Number(t.value ?? 0)} precision={t.money ? 2 : 0}
-                    valueStyle={{ color: t.color ?? PRIMARY, fontSize: 20, fontWeight: 700 }} suffix={t.money ? <span style={{ fontSize: 12 }}>د.إ</span> : undefined} />
+                    valueStyle={{ color: t.color ?? PRIMARY, fontSize: 20, fontWeight: 700 }} suffix={t.money ? <span style={{ fontSize: 12 }}>{tx("د.إ")}</span> : undefined} />
                 </Card>
               </Col>
             ))}
@@ -310,7 +311,7 @@ const ReportsPage: React.FC = () => {
         <Card bordered={false} style={{ borderRadius: 12 }} styles={{ body: { padding: 0 } }}>
           <Table size="small" rowKey={(_, i) => String(i)} dataSource={s.rows} columns={columns} scroll={{ x: 700 }}
             pagination={s.rows.length > 50 ? { pageSize: 50, showSizeChanger: false } : false}
-            locale={{ emptyText: <Empty description="لا توجد بيانات للفترة / الفلاتر المحددة" /> }} />
+            locale={{ emptyText: <Empty description={tx("لا توجد بيانات للفترة / الفلاتر المحددة")} /> }} />
         </Card>
       </Spin>
     </div>

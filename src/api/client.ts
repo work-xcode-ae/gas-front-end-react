@@ -1,4 +1,5 @@
 import i18n from '../i18n';
+import { tx } from '../utils/tx';
 
 /**
  * Thin fetch wrapper for the Sedra Petrol API.
@@ -118,7 +119,8 @@ export interface Paged<T> {
 }
 
 function buildUrl(path: string, query?: Query) {
-  const url = new URL(API_BASE + (path.startsWith('/') ? path : '/' + path));
+  // API_BASE may be absolute (http://host:5080/api) or relative to the portal (/api behind a proxy)
+  const url = new URL(API_BASE + (path.startsWith('/') ? path : '/' + path), window.location.origin);
   if (query) {
     Object.entries(query).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
@@ -139,10 +141,10 @@ async function parseError(res: Response): Promise<ApiError> {
   }
   if (!message) {
     message = res.status === 403
-      ? (isArabic() ? 'ليس لديك صلاحية لهذا الإجراء.' : 'You do not have permission for this action.')
+      ? (isArabic() ? tx("ليس لديك صلاحية لهذا الإجراء.") : 'You do not have permission for this action.')
       : res.status === 404
-        ? (isArabic() ? 'السجل غير موجود.' : 'Record not found.')
-        : body?.title ?? res.statusText ?? (isArabic() ? 'حدث خطأ غير متوقع.' : 'Unexpected error.');
+        ? (isArabic() ? tx("السجل غير موجود.") : 'Record not found.')
+        : body?.title ?? res.statusText ?? (isArabic() ? tx("حدث خطأ غير متوقع.") : 'Unexpected error.');
   }
   return new ApiError(message ?? 'Error', res.status, body?.code);
 }
@@ -161,7 +163,7 @@ async function send<T>(path: string, init: RequestInit, opts: RequestOptions, re
     res = await fetch(buildUrl(path, opts.query), { ...init, headers, signal: opts.signal });
   } catch (e: any) {
     if (e?.name === 'AbortError') throw e;
-    throw new ApiError(isArabic() ? 'تعذّر الاتصال بالخادم. تأكد من تشغيل الـ API.' : 'Cannot reach the server. Is the API running?', 0, 'network');
+    throw new ApiError(isArabic() ? tx("تعذّر الاتصال بالخادم. تأكد من تشغيل الـ API.") : 'Cannot reach the server. Is the API running?', 0, 'network');
   }
 
   if (res.status === 401 && !opts.skipAuthRedirect) {

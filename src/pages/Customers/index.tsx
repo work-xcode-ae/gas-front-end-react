@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { PageBanner, Kpi, money, PRIMARY, GOLD, PAY_STATUS } from './shared';
 import CustomerDrawer from './CustomerDrawer';
 import { CustomerFormModal, RecordPaymentModal } from './CustomerModals';
+import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
 
@@ -48,52 +49,52 @@ export default function CustomersPage() {
 
   return (
     <div>
-      <PageBanner icon={<TeamOutlined />} title="العملاء" subtitle="حسابات العملاء: المستأجرون وملاك المباني — العقود والفواتير والمدفوعات والأرصدة"
+      <PageBanner icon={<TeamOutlined />} title={tx("العملاء")} subtitle={tx("حسابات العملاء: المستأجرون وملاك المباني — العقود والفواتير والمدفوعات والأرصدة")}
         extra={<Space>
           <Button icon={<ReloadOutlined />} onClick={refresh} style={{ background: 'rgba(255,255,255,.15)', color: '#fff', borderColor: 'transparent' }} />
           {can('tenants.manage') && <Button icon={<PlusOutlined />} style={{ background: GOLD, borderColor: GOLD, color: '#0b2e18', fontWeight: 600 }}
-            onClick={() => { setEditing(null); setFormOpen(true); }}>عميل جديد</Button>}
+            onClick={() => { setEditing(null); setFormOpen(true); }}>{tx("عميل جديد")}</Button>}
         </Space>} />
 
       <Row gutter={[10, 10]} style={{ marginBottom: 14 }}>
-        <Col xs={12} md={8} xl={4}><Kpi label="إجمالي العملاء" value={summary?.total ?? '—'} color={PRIMARY} bg="#e8f5e9" icon={<TeamOutlined />} onClick={() => { setActive('all'); setPayStatus(undefined); }} /></Col>
-        <Col xs={12} md={8} xl={4}><Kpi label="نشطون" value={summary?.active ?? '—'} color="#1677ff" bg="#e6f4ff" icon={<CheckCircleOutlined />} active={active === 'true'} onClick={() => setActive('true')} /></Col>
-        <Col xs={12} md={8} xl={4}><Kpi label="لديهم عقد نشط" value={summary?.withContract ?? '—'} color="#13c2c2" bg="#e6fffb" icon={<UserOutlined />} /></Col>
-        <Col xs={12} md={8} xl={4}><Kpi label={`عليهم رصيد (${summary?.withBalance ?? 0})`} value={money(summary?.outstanding)} color="#fa8c16" bg="#fff7e6" icon={<DollarOutlined />}
+        <Col xs={12} md={8} xl={4}><Kpi label={tx("إجمالي العملاء")} value={summary?.total ?? '—'} color={PRIMARY} bg="#e8f5e9" icon={<TeamOutlined />} onClick={() => { setActive('all'); setPayStatus(undefined); }} /></Col>
+        <Col xs={12} md={8} xl={4}><Kpi label={tx("نشطون")} value={summary?.active ?? '—'} color="#1677ff" bg="#e6f4ff" icon={<CheckCircleOutlined />} active={active === 'true'} onClick={() => setActive('true')} /></Col>
+        <Col xs={12} md={8} xl={4}><Kpi label={tx("لديهم عقد نشط")} value={summary?.withContract ?? '—'} color="#13c2c2" bg="#e6fffb" icon={<UserOutlined />} /></Col>
+        <Col xs={12} md={8} xl={4}><Kpi label={tx("عليهم رصيد ({0})", [summary?.withBalance ?? 0])} value={money(summary?.outstanding)} color="#fa8c16" bg="#fff7e6" icon={<DollarOutlined />}
           active={payStatus === 'pending'} onClick={() => setPayStatus(payStatus === 'pending' ? undefined : 'pending')} /></Col>
-        <Col xs={12} md={8} xl={4}><Kpi label={`متأخرون (${summary?.overdueCount ?? 0})`} value={money(summary?.overdue)} color="#ff4d4f" bg="#fff1f0" icon={<WarningOutlined />}
+        <Col xs={12} md={8} xl={4}><Kpi label={tx("متأخرون ({0})", [summary?.overdueCount ?? 0])} value={money(summary?.overdue)} color="#ff4d4f" bg="#fff1f0" icon={<WarningOutlined />}
           active={payStatus === 'overdue'} onClick={() => setPayStatus(payStatus === 'overdue' ? undefined : 'overdue')} /></Col>
-        <Col xs={12} md={8} xl={4}><Kpi label="موقوفون" value={summary?.inactive ?? '—'} color="#8c8c8c" bg="#fafafa" icon={<StopOutlined />} active={active === 'false'} onClick={() => setActive('false')} /></Col>
+        <Col xs={12} md={8} xl={4}><Kpi label={tx("موقوفون")} value={summary?.inactive ?? '—'} color="#8c8c8c" bg="#fafafa" icon={<StopOutlined />} active={active === 'false'} onClick={() => setActive('false')} /></Col>
       </Row>
 
       <Card bordered={false} style={{ borderRadius: 12 }}>
         <Space wrap style={{ marginBottom: 12 }}>
-          <Input.Search allowClear placeholder="بحث: الاسم، الرمز، الهاتف، الهوية، البريد…" style={{ width: 300 }} onSearch={v => setSearch(v || undefined)} />
-          <Segmented value={active} onChange={v => setActive(v as any)} options={[{ value: 'true', label: 'النشطون' }, { value: 'false', label: 'الموقوفون' }, { value: 'all', label: 'الكل' }]} />
-          <Select allowClear placeholder="الفرع" style={{ width: 160 }} value={branchId} onChange={setBranchId}
+          <Input.Search allowClear placeholder={tx("بحث: الاسم، الرمز، الهاتف، الهوية، البريد…")} style={{ width: 300 }} onSearch={v => setSearch(v || undefined)} />
+          <Segmented value={active} onChange={v => setActive(v as any)} options={[{ value: 'true', label: tx("النشطون") }, { value: 'false', label: tx("الموقوفون") }, { value: 'all', label: tx("الكل") }]} />
+          <Select allowClear placeholder={tx("الفرع")} style={{ width: 160 }} value={branchId} onChange={setBranchId}
             options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) }))} />
-          <Select allowClear placeholder="حالة السداد" style={{ width: 150 }} value={payStatus} onChange={setPayStatus}
+          <Select allowClear placeholder={tx("حالة السداد")} style={{ width: 150 }} value={payStatus} onChange={setPayStatus}
             options={Object.entries(PAY_STATUS).map(([k, v]) => ({ value: k, label: v.label }))} />
         </Space>
         <Table rowKey="id" size="middle" loading={loading} dataSource={rows} scroll={{ x: 1000 }}
           onRow={r => ({ onClick: () => setOpenId(r.id), style: { cursor: 'pointer', opacity: r.isActive ? 1 : 0.55 } })}
-          pagination={{ current: page, pageSize: 20, total, showSizeChanger: false, onChange: load, showTotal: t => `${t} عميل` }}
+          pagination={{ current: page, pageSize: 20, total, showSizeChanger: false, onChange: load, showTotal: t => tx("{0} عميل", [t]) }}
           columns={[
-            { title: 'العميل', key: 'name', render: (_, r) => (
+            { title: tx("العميل"), key: 'name', render: (_, r) => (
               <Space><Avatar style={{ background: PRIMARY }}>{r.avatar}</Avatar>
                 <div><Text strong>{r.nameAr ?? r.name}</Text><div style={{ fontSize: 11, color: '#888', fontFamily: 'monospace' }}>{r.code}</div></div></Space>) },
-            { title: 'الهاتف', dataIndex: 'phone', render: v => <span dir="ltr">{v ?? '—'}</span> },
-            { title: 'الهوية', dataIndex: 'emiratesId', render: v => <span dir="ltr" style={{ fontFamily: 'monospace', fontSize: 12 }}>{v ?? '—'}</span> },
-            { title: 'المبنى / الوحدة', key: 'unit', render: (_, r) => r.building ? <div>{r.building}<div style={{ fontSize: 11, color: '#888' }}>وحدة {r.unit}{r.meterNo ? ` · ${r.meterNo}` : ''}</div></div> : <Text type="secondary">—</Text> },
-            { title: 'العقد', dataIndex: 'contractNo', render: v => v ? <Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text> : <Text type="secondary">—</Text> },
-            { title: 'الرصيد', dataIndex: 'balance', render: (v, r) => <div><Text strong style={{ color: Number(v) > 0 ? '#d4380d' : '#52c41a' }}>{money(v)}</Text>
-              {Number(r.overdue) > 0 && <div style={{ fontSize: 11, color: '#ff4d4f' }}>متأخر {money(r.overdue)}</div>}</div> },
-            { title: 'السداد', dataIndex: 'paymentStatus', render: s => <Tag color={PAY_STATUS[s]?.color}>{PAY_STATUS[s]?.label ?? s}</Tag> },
+            { title: tx("الهاتف"), dataIndex: 'phone', render: v => <span dir="ltr">{v ?? '—'}</span> },
+            { title: tx("الهوية"), dataIndex: 'emiratesId', render: v => <span dir="ltr" style={{ fontFamily: 'monospace', fontSize: 12 }}>{v ?? '—'}</span> },
+            { title: tx("المبنى / الوحدة"), key: 'unit', render: (_, r) => r.building ? <div>{r.building}<div style={{ fontSize: 11, color: '#888' }}>{tx("وحدة")} {r.unit}{r.meterNo ? ` · ${r.meterNo}` : ''}</div></div> : <Text type="secondary">—</Text> },
+            { title: tx("العقد"), dataIndex: 'contractNo', render: v => v ? <Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text> : <Text type="secondary">—</Text> },
+            { title: tx("الرصيد"), dataIndex: 'balance', render: (v, r) => <div><Text strong style={{ color: Number(v) > 0 ? '#d4380d' : '#52c41a' }}>{money(v)}</Text>
+              {Number(r.overdue) > 0 && <div style={{ fontSize: 11, color: '#ff4d4f' }}>{tx("متأخر")} {money(r.overdue)}</div>}</div> },
+            { title: tx("السداد"), dataIndex: 'paymentStatus', render: s => <Tag color={PAY_STATUS[s]?.color}>{PAY_STATUS[s]?.label ?? s}</Tag> },
             { title: '', key: 'a', width: 120, render: (_, r) => (
               <Space size={0} onClick={e => e.stopPropagation()}>
-                <Tooltip title="الملف"><Button type="text" size="small" icon={<EyeOutlined />} onClick={() => setOpenId(r.id)} /></Tooltip>
-                {can('tenants.manage') && <Tooltip title="تعديل"><Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(r.id)} /></Tooltip>}
-                {can('payments.manage') && <Tooltip title="تسجيل دفعة"><Button type="text" size="small" icon={<DollarOutlined style={{ color: PRIMARY }} />} onClick={() => setPayFor(r)} /></Tooltip>}
+                <Tooltip title={tx("الملف")}><Button type="text" size="small" icon={<EyeOutlined />} onClick={() => setOpenId(r.id)} /></Tooltip>
+                {can('tenants.manage') && <Tooltip title={tx("تعديل")}><Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(r.id)} /></Tooltip>}
+                {can('payments.manage') && <Tooltip title={tx("تسجيل دفعة")}><Button type="text" size="small" icon={<DollarOutlined style={{ color: PRIMARY }} />} onClick={() => setPayFor(r)} /></Tooltip>}
               </Space>) },
           ]} />
       </Card>
