@@ -30,6 +30,7 @@ import AssetsPage from './pages/Assets';
 import AccountingPage from './pages/Accounting';
 import RestaurantsPage from './pages/Premises/RestaurantsPage';
 import VillasPage from './pages/Premises/VillasPage';
+import RefillingRequestsPage from './pages/RefillingRequests';
 
 /** Sends signed-out users to /login (and back to the page they wanted afterwards). */
 const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -76,6 +77,7 @@ const AppContent: React.FC = () => {
             <Route path="/gas-contracts" element={<GasContractsPage />} />
             <Route path="/maintenance-contracts" element={<MaintenanceContractsPage />} />
             <Route path="/meters" element={<MetersPage />} />
+            <Route path="/refilling-requests" element={<RefillingRequestsPage />} />
             <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/overdue" element={<OverduePage />} />

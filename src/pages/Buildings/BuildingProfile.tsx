@@ -3145,6 +3145,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
       <NewRefillRequestModal
         open={newRefillOpen}
         onClose={() => setNewRefillOpen(false)}
+        allowThirdParty={!!buildingId}
         onCreate={buildingId ? async (v) => {
           const r = await api<{ id: number }>('/refill-requests', { method: 'POST', body: v });
           const fresh = mapLiveRefill(await api<any>(`/refill-requests/${(r as any).id}`));

@@ -6,7 +6,7 @@ import {
   DollarOutlined, WarningOutlined, CustomerServiceOutlined, ThunderboltOutlined,
   BarChartOutlined, UserOutlined, SettingOutlined,
   GlobalOutlined, PlusOutlined, CalendarOutlined, RightOutlined
-, CalculatorOutlined, ShopOutlined } from '@ant-design/icons';
+, CalculatorOutlined, ShopOutlined, FireOutlined } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
@@ -115,6 +115,7 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
     { key: '/gas-contracts', icon: <FileTextOutlined />, label: t('nav.gasContracts') },
     { key: '/maintenance-contracts', icon: <ToolOutlined />, label: t('nav.maintenanceContracts') },
     { key: '/meters', icon: <DashboardOutlined />, label: t('nav.meters') },
+    { key: '/refilling-requests', icon: <FireOutlined />, label: tx("طلبات التعبئة") },
     { key: '/invoices', icon: <FileDoneOutlined />, label: t('nav.invoices') },
     { key: '/payments', icon: <DollarOutlined />, label: t('nav.payments') },
     { key: '/accounting', icon: <CalculatorOutlined />, label: i18n.language === 'ar' ? tx("المحاسبة") : 'Accounting' },

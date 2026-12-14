@@ -11,7 +11,7 @@ import OpeningBalances from './OpeningBalances';
 import Periods from './Periods';
 import Settings from './Settings';
 import TaxRates from './TaxRates';
-import { tx } from '../../utils/tx';
+import { tx, currentLang } from '../../utils/tx';
 
 /** Accounting module: chart of accounts, journals (with approval), financial reports, opening balances, fiscal periods. */
 export default function AccountingPage() {
@@ -30,7 +30,7 @@ export default function AccountingPage() {
     ...(can('accounting.manage') ? [{ key: 'settings', label: <span><SettingOutlined /> {tx("الإعدادات")}</span>, children: <Settings /> }] : []),
   ];
   return (
-    <div dir="rtl">
+    <div dir={currentLang() === 'en' ? 'ltr' : 'rtl'}>
       <div className="no-print" style={{ background: `linear-gradient(135deg, ${PRIMARY}, ${DARK})`, borderRadius: 14, padding: '16px 20px', marginBottom: 12, color: '#fff', borderBottom: `3px solid ${GOLD}` }}>
         <div style={{ fontSize: 20, fontWeight: 800 }}>{tx("المحاسبة العامة")}</div>
         <div style={{ fontSize: 12, opacity: 0.8 }}>{tx("دليل الحسابات · القيود والاعتماد · ميزان المراجعة · القوائم المالية · الأرصدة الافتتاحية · إقفال الفترات")}</div>

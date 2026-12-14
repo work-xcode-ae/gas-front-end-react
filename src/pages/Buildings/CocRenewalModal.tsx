@@ -184,7 +184,8 @@ export default function CocRenewalModal({ open, mode, coc, buildingId, onClose, 
           <Row gutter={12}>
             <Col span={12}><Form.Item name="certType" label={tx("نوع الشهادة")}><Select options={[
               { value: 'gas_installation', label: tx("تمديدات الغاز") }, { value: 'fire_safety', label: tx("السلامة من الحريق") },
-              { value: 'completion', label: tx("إنجاز") }, { value: 'other', label: tx("أخرى") }]} /></Form.Item></Col>
+              { value: 'completion', label: tx("إنجاز") }, { value: 'other', label: tx("أخرى") },
+              { value: 'noc', label: tx("شهادة عدم ممانعة (NOC)") }, { value: 'istifa', label: tx("استيفاء") }]} /></Form.Item></Col>
             <Col span={12}><Form.Item name="issuedBy" label={tx("جهة الإصدار")}><Input /></Form.Item></Col>
             <Col span={12}><Form.Item name="startedAt" label={tx("تاريخ تقديم الطلب")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker style={{ width: '100%' }} disabledDate={x => x.isAfter(dayjs(), 'day')} /></Form.Item></Col>
             <Col span={12}><Form.Item name="scope" label={tx("النطاق")}><Input placeholder={tx("مثال: تمديدات الغاز المركزي للمبنى")} /></Form.Item></Col>
@@ -198,7 +199,8 @@ export default function CocRenewalModal({ open, mode, coc, buildingId, onClose, 
             <Col span={12}><Form.Item name="certificateNo" label={tx("رقم الشهادة")} rules={[{ required: true, message: tx("مطلوب") }]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="certType" label={tx("النوع")}><Select options={[
               { value: 'gas_installation', label: tx("تمديدات الغاز") }, { value: 'fire_safety', label: tx("السلامة من الحريق") },
-              { value: 'completion', label: tx("إنجاز") }, { value: 'other', label: tx("أخرى") }]} /></Form.Item></Col>
+              { value: 'completion', label: tx("إنجاز") }, { value: 'other', label: tx("أخرى") },
+              { value: 'noc', label: tx("شهادة عدم ممانعة (NOC)") }, { value: 'istifa', label: tx("استيفاء") }]} /></Form.Item></Col>
             <Col span={12}><Form.Item name="licenseNo" label={tx("رقم الرخصة")}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="issuedBy" label={tx("جهة الإصدار")}><Input /></Form.Item></Col>
             <Col span={12}><Form.Item name="issueDate" label={tx("تاريخ الإصدار")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>

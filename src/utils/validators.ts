@@ -11,7 +11,8 @@ import { tx } from '../utils/tx';
 const blank = (v: unknown) => v == null || String(v).trim() === '';
 
 /** Phone: digits only (spaces, dashes, dots and brackets allowed as separators, optional leading +).
- *  UAE numbers: +971 / 00971 / 971 followed by 8–9 digits, or local 0 followed by 8–9 digits (05X XXX XXXX, 04 XXX XXXX).
+ *  UAE mobiles (5X): exactly 9 digits after +971 / 00971 / 971, or exactly 10 digits locally (05X XXX XXXX) — UAT R2-01.
+ *  UAE landlines: 8–9 digits after the country code, or local 0 followed by 8–9 digits (04 XXX XXXX).
  *  Other international numbers (+ or 00 prefix): 8–15 digits. */
 export function phoneError(value: unknown): string | null {
   if (blank(value)) return null;
@@ -22,12 +23,14 @@ export function phoneError(value: unknown): string | null {
   const uae = plus ? d.startsWith('971') : d.startsWith('00971') || d.startsWith('971');
   if (uae) {
     const rest = d.replace(/^(00)?971/, '');
+    if (rest.startsWith('5')) return /^5\d{8}$/.test(rest) ? null : tx("رقم الجوال الإماراتي غير صحيح — 9 أرقام بعد +971، مثال: +971 50 123 4567");
     return /^[1-9]\d{7,8}$/.test(rest) ? null : tx("رقم إماراتي غير صحيح — مثال: +971 50 123 4567");
   }
   if (plus || d.startsWith('00')) {
     const n = d.replace(/^00/, '');
     return n.length >= 8 && n.length <= 15 ? null : tx("رقم دولي غير صحيح (8–15 رقماً بعد رمز الدولة)");
   }
+  if (d.startsWith('05')) return /^05\d{8}$/.test(d) ? null : tx("رقم الجوال الإماراتي يجب أن يكون 10 أرقام — مثال: 050 123 4567");
   return /^0[1-9]\d{7,8}$/.test(d) ? null : tx("رقم غير صحيح — مثال: 050 123 4567 أو +971 50 123 4567");
 }
 

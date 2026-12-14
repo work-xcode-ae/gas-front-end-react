@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { api, errorMessage } from '../../api/client';
 import {
   Drawer, Form, Input, InputNumber, Select, Button, Space, Typography,
-  Tag, Row, Col, Card, Switch, Descriptions, Modal, message, Tooltip, Steps, Alert,
+  Tag, Row, Col, Card, Switch, Descriptions, Modal, message, Tooltip, Steps, Alert, Radio,
 } from 'antd';
 import {
   FileTextOutlined, ShoppingOutlined, DollarOutlined, CarOutlined,
@@ -43,6 +43,7 @@ export function mapLiveRefill(x: any): RefillRequestItem {
     requestedQty: n(x.requestedQty), quantityUnit: tx("لتر"), currentLevel: n(x.currentLevel), capacity: n(x.capacity), levelPct: n(x.levelPct), notes: x.notes ?? undefined,
     completedDate: x.completedDate ? d10(x.completedDate) : undefined, deliveredQty: x.deliveredQty ?? undefined,
     newTankLevel: x.newTankLevel ?? undefined, newLevelPct: x.newLevelPct ?? undefined,
+    requestType: x.requestType ?? 'building', site: x.gasStation ?? x.building ?? undefined,
     stageData: {
       po: sd.po ? { supplierId: sd.po.supplierId ?? undefined, supplier: sd.po.supplier ?? '', poNumber: sd.po.poNumber ?? '', poDate: d10(sd.po.poDate), poQty: n(sd.po.poQty), unitPrice: n(sd.po.unitPrice), totalAmount: n(sd.po.totalAmount), supplierContact: sd.po.supplierContact } : undefined,
       payment: sd.payment ? { amount: n(sd.payment.amount), date: d10(sd.payment.date), method: sd.payment.method ?? '', reference: sd.payment.reference ?? '' } : undefined,
@@ -72,6 +73,10 @@ export interface RefillRequestItem {
   currentLevel: number; capacity: number; levelPct: number; notes?: string;
   stageData: RefillStageData;
   completedDate?: string; deliveredQty?: number; newTankLevel?: number; newLevelPct?: number;
+  /** UAT R2-04: building (Bin Sidra) | third_party (third-party company) | supplier (gas station). */
+  requestType?: 'building' | 'third_party' | 'supplier';
+  /** Building or gas station name. */
+  site?: string;
 }
 
 const STAGES = [
@@ -85,6 +90,20 @@ const STAGES = [
   { title: tx("موافقة الإدارة"), icon: <SafetyCertificateOutlined />, desc: tx("الاعتماد النهائي من الإدارة"),             color: '#fa541c' },
   { title: tx("مكتمل"),           icon: <CheckOutlined />,             desc: tx("تم تحديث مستوى الخزان"),                   color: '#52c41a' },
 ];
+
+/** UAT R2-04: the same steps for every workflow; a third-party request selects the company instead of the supplier. */
+const stagesFor = (type?: string) => type === 'third_party'
+  ? STAGES.map((s, i) => i === 1 ? { ...s, title: tx("الشركة المنفذة"), desc: tx("اختيار شركة التعبئة (طرف ثالث) وإصدار أمر الشراء") }
+    : i === 2 ? { ...s, title: tx("الدفع للشركة"), desc: tx("تسجيل عملية الدفع لشركة التعبئة") }
+    : i === 3 ? { ...s, desc: tx("صهريج الشركة يستلم الغاز + قراءات العداد") } : s)
+  : type === 'supplier'
+    ? STAGES.map((s, i) => i === 6 ? { ...s, desc: tx("قراءة خزان المحطة قبل وبعد التعبئة") } : s)
+    : STAGES;
+const TYPE_TAG: Record<string, { label: string; color: string }> = {
+  building: { label: tx("مبنى — بن سدرة"), color: 'green' },
+  third_party: { label: tx("مبنى — شركة طرف ثالث"), color: 'purple' },
+  supplier: { label: tx("محطة غاز — طلب مورد"), color: 'blue' },
+};
 
 const STATUS_MAP: Record<number, string> = {
   0: 'requested', 1: 'po_issued', 2: 'paid', 3: 'collecting',
@@ -110,22 +129,26 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
   const [newVendorOpen, setNewVendorOpen] = useState(false);
   const [vendorForm] = Form.useForm();
   const [tankerOwner, setTankerOwner] = useState<'supplier' | 'own'>('supplier');
+  const isCompany = request?.requestType === 'third_party';
   useEffect(() => {
     if (!live || !open) return;
     // gas suppliers are third parties: never our own company or the Civil Defense payee
     const third = (r: any[]) => r.filter(v => v.code !== 'OWN-COMPANY' && v.code !== 'CIVIL-DEFENSE');
-    api<any[]>('/vendors/options', { query: { type: 'gas_supplier' } })
-      .then(r => (third(r).length ? third(r) : api<any[]>('/vendors/options').then(third)))
+    // UAT R2-04.2: a third-party request lists the third-party refill companies; the other requests the gas suppliers (never those companies)
+    (isCompany
+      ? api<any[]>('/vendors/options', { query: { type: 'refill_contractor' } }).then(third)
+      : api<any[]>('/vendors/options', { query: { type: 'gas_supplier' } })
+          .then(r => (third(r).length ? third(r) : api<any[]>('/vendors/options', { query: { excludeType: 'refill_contractor' } }).then(third))))
       .then(setVendors).catch(() => setVendors([]));
     api<{ items: any[] }>('/vehicles', { query: { pageSize: 0 } }).then(r => setVehicles(r.items)).catch(() => setVehicles([]));
-  }, [live, open, vendorKey]);
+  }, [live, open, vendorKey, isCompany]);
 
   const addVendor = async () => {
     const v = await vendorForm.validateFields();
     try {
       const types = await api<{ id: number; code: string }[]>('/lookups/VENDOR_TYPE');
-      const created = await api<any>('/vendors', { method: 'POST', body: { nameAr: v.nameAr, nameEn: v.nameEn || null, phone: v.phone || null, email: v.email || null, trn: v.trn || null, isActive: true, vendorTypeId: types.find(t => t.code === 'gas_supplier')?.id ?? types[0]?.id } });
-      message.success(tx("تمت إضافة المورد"));
+      const created = await api<any>('/vendors', { method: 'POST', body: { nameAr: v.nameAr, nameEn: v.nameEn || null, phone: v.phone || null, email: v.email || null, trn: v.trn || null, isActive: true, vendorTypeId: types.find(t => t.code === (isCompany ? 'refill_contractor' : 'gas_supplier'))?.id ?? types[0]?.id } });
+      message.success(isCompany ? tx("تمت إضافة الشركة") : tx("تمت إضافة المورد"));
       setNewVendorOpen(false);
       setVendorKey(k => k + 1);
       if (created?.id) form.setFieldsValue({ vendorId: created.id, supplierContact: v.phone });
@@ -135,6 +158,8 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
   if (!request) return null;
   const cur = request.stage;
   const sd  = request.stageData;
+  const STAGE_LIST = stagesFor(request.requestType);
+  const partyLabel = isCompany ? tx("الشركة المنفذة") : tx("المورد");
 
   const handleComplete = async () => {
     try {
@@ -215,6 +240,8 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
   const summary = (idx: number) => {
     if (idx === 0) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
+        {request.requestType && TYPE_TAG[request.requestType] && <Descriptions.Item label={tx("نوع الطلب")}><Tag color={TYPE_TAG[request.requestType].color}>{TYPE_TAG[request.requestType].label}</Tag></Descriptions.Item>}
+        {request.site && <Descriptions.Item label={request.requestType === 'supplier' ? tx("محطة الغاز") : tx("المبنى")}>{request.site}</Descriptions.Item>}
         <Descriptions.Item label={tx("الخزان")}>{request.tankLabel}</Descriptions.Item>
         <Descriptions.Item label={tx("الكمية المطلوبة")}>{request.requestedQty.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
         <Descriptions.Item label={tx("تاريخ الطلب")}>{request.requestDate}</Descriptions.Item>
@@ -224,7 +251,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
     );
     if (idx === 1 && sd.po) return (
       <Descriptions size="small" column={2} style={{ direction: 'rtl' }}>
-        <Descriptions.Item label={tx("المورد")}>{sd.po.supplier}</Descriptions.Item>
+        <Descriptions.Item label={partyLabel}>{sd.po.supplier}</Descriptions.Item>
         <Descriptions.Item label={tx("رقم أمر الشراء")}>{sd.po.poNumber}</Descriptions.Item>
         <Descriptions.Item label={tx("تاريخ الطلب")}>{sd.po.poDate}</Descriptions.Item>
         <Descriptions.Item label={tx("الكمية")}>{sd.po.poQty.toLocaleString()} {request.quantityUnit}</Descriptions.Item>
@@ -323,7 +350,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
         {summary(0)}
         <div style={{ marginTop: 14 }}>
           <Button type="primary" onClick={handleComplete} loading={completing} style={{ background: PRIMARY }}>
-            {tx("الانتقال إلى مرحلة أمر الشراء ←")}
+            {isCompany ? tx("الانتقال إلى مرحلة الشركة المنفذة ←") : tx("الانتقال إلى مرحلة أمر الشراء ←")}
           </Button>
         </div>
       </>
@@ -332,12 +359,13 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
       <Form form={form} layout="vertical" size="small">
         <Row gutter={12}>
           <Col span={12}>{live ? (
-            <Form.Item name="vendorId" label={tx("المورد")} rules={[{ required: true, message: tx("اختر المورد") }]}>
-              <Select showSearch optionFilterProp="label" placeholder={tx("اختر المورد (طرف ثالث)...")} notFoundContent={tx("لا يوجد موردون — أضف مورداً")}
+            <Form.Item name="vendorId" label={partyLabel} rules={[{ required: true, message: isCompany ? tx("اختر الشركة") : tx("اختر المورد") }]}>
+              <Select showSearch optionFilterProp="label" placeholder={isCompany ? tx("اختر شركة التعبئة (طرف ثالث)...") : tx("اختر المورد (طرف ثالث)...")}
+                notFoundContent={isCompany ? tx("لا توجد شركات — أضف شركة") : tx("لا يوجد موردون — أضف مورداً")}
                 options={vendors.map(v => ({ value: v.id, label: v.name }))}
                 onChange={(id: number) => form.setFieldsValue({ supplierContact: vendors.find(v => v.id === id)?.phone })}
                 dropdownRender={menu => (<>{menu}<div style={{ borderTop: '1px solid #f0f0f0', padding: 6 }}>
-                  <Button type="link" size="small" onClick={() => { vendorForm.resetFields(); setNewVendorOpen(true); }}>{tx("+ إضافة مورد جديد")}</Button></div></>)} />
+                  <Button type="link" size="small" onClick={() => { vendorForm.resetFields(); setNewVendorOpen(true); }}>{isCompany ? tx("+ إضافة شركة جديدة") : tx("+ إضافة مورد جديد")}</Button></div></>)} />
             </Form.Item>
           ) : <Form.Item name="supplier" label={tx("اسم المورد")} rules={[{ required: true, message: '' }]}><Input placeholder={tx("مثال: EMGAS")} /></Form.Item>}</Col>
           <Col span={12}><Form.Item name="poNumber" label={tx("رقم أمر الشراء")} rules={[{ required: true, message: '' }]}><Input placeholder="PO-2026-XXXX" /></Form.Item></Col>
@@ -345,7 +373,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
           <Col span={12}><Form.Item name="poQty" label={tx("الكمية ({0})", [request.quantityUnit])} initialValue={request.requestedQty} rules={[{ required: true, message: tx("الكمية مطلوبة") }]}><InputNumber min={1} style={{ width: '100%' }} /></Form.Item></Col>
           <Col span={12}><Form.Item name="unitPrice" label={tx("سعر الوحدة (درهم)")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
           {!live && <Col span={12}><Form.Item name="totalAmount" label={tx("المبلغ الإجمالي (درهم)")} rules={[{ required: true, message: '' }]}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>}
-          <Col span={24}><Form.Item name="supplierContact" label={tx("جهة الاتصال بالمورد")}><Input placeholder={tx("اختياري")} /></Form.Item></Col>
+          <Col span={24}><Form.Item name="supplierContact" label={isCompany ? tx("جهة الاتصال بالشركة") : tx("جهة الاتصال بالمورد")}><Input placeholder={tx("اختياري")} /></Form.Item></Col>
         </Row>
       </Form>
     );
@@ -369,7 +397,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
               <>
                 <Form.Item label={tx("الصهريج تابع لـ")} style={{ marginBottom: 8 }}>
                   <Select value={tankerOwner} onChange={(v: 'supplier' | 'own') => { setTankerOwner(v); form.setFieldsValue({ vehicleId: undefined, tankerPlate: undefined }); }}
-                    options={[{ value: 'supplier', label: tx("المورد (طرف ثالث){0}", [sd.po?.supplier ? ` — ${sd.po.supplier}` : '']) }, { value: 'own', label: tx("أسطول الشركة") }]} />
+                    options={[{ value: 'supplier', label: isCompany ? tx("الشركة المنفذة{0}", [sd.po?.supplier ? ` — ${sd.po.supplier}` : '']) : tx("المورد (طرف ثالث){0}", [sd.po?.supplier ? ` — ${sd.po.supplier}` : '']) }, { value: 'own', label: tx("أسطول الشركة") }]} />
                 </Form.Item>
                 <Form.Item name="vehicleId" label={tx("اختر الصهريج / المركبة")}>
                   <Select allowClear placeholder={tankerOwner === 'own' ? tx("اختر من أسطول الشركة…") : tx("اختر من صهاريج المورد أو اكتب اللوحة أدناه…")}
@@ -488,7 +516,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
 
   const progressBar = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}>
-      {STAGES.map((s, i) => {
+      {STAGE_LIST.map((s, i) => {
         const done = i < cur;
         const active = i === cur;
         return (
@@ -505,7 +533,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
                 {done ? <CheckOutlined style={{ fontSize: 12 }} /> : i + 1}
               </div>
             </Tooltip>
-            {i < STAGES.length - 1 && (
+            {i < STAGE_LIST.length - 1 && (
               <div style={{ flex: 1, height: 3, minWidth: 8, background: i < cur ? '#52c41a' : '#e8e8e8', borderRadius: 2 }} />
             )}
           </React.Fragment>
@@ -537,6 +565,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
             <FireOutlined style={{ color: '#fa8c16' }} />
             <span style={{ fontWeight: 700 }}>{tx("طلب تعبئة")}</span>
             <Tag style={{ fontFamily: 'monospace', fontSize: 12 }}>{request.requestNo ?? request.id}</Tag>
+            {request.requestType && request.requestType !== 'building' && TYPE_TAG[request.requestType] && <Tag color={TYPE_TAG[request.requestType].color}>{TYPE_TAG[request.requestType].label}</Tag>}
             <Tag color={statusColors[request.status]}>{statusLabels[request.status]}</Tag>
             <Tag color={priorityColors[request.priority]}>{priorityLabels[request.priority]}</Tag>
           </Space>
@@ -558,11 +587,11 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
       >
         {progressBar}
         <div style={{ marginBottom: 12, fontSize: 12, color: '#888' }}>
-          {tx("المرحلة الحالية:")} <Text strong style={{ color: PRIMARY }}>{STAGES[Math.min(cur, 8)].title}</Text>
-          {' '}({Math.min(cur + 1, 9)} / {STAGES.length})
+          {tx("المرحلة الحالية:")} <Text strong style={{ color: PRIMARY }}>{STAGE_LIST[Math.min(cur, 8)].title}</Text>
+          {' '}({Math.min(cur + 1, 9)} / {STAGE_LIST.length})
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {STAGES.map((stage, idx) => {
+          {STAGE_LIST.map((stage, idx) => {
             const done   = idx < cur;
             const active = idx === cur;
             const future = idx > cur;
@@ -604,9 +633,9 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
           })}
         </div>
       </Drawer>
-      <Modal open={newVendorOpen} title={tx("مورد غاز جديد (طرف ثالث)")} okText={tx("إضافة")} cancelText={tx("إلغاء")} onOk={addVendor} onCancel={() => setNewVendorOpen(false)} destroyOnClose>
+      <Modal open={newVendorOpen} title={isCompany ? tx("شركة تعبئة جديدة (طرف ثالث)") : tx("مورد غاز جديد (طرف ثالث)")} okText={tx("إضافة")} cancelText={tx("إلغاء")} onOk={addVendor} onCancel={() => setNewVendorOpen(false)} destroyOnClose>
         <Form form={vendorForm} layout="vertical">
-          <Form.Item name="nameAr" label={tx("اسم المورد")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
+          <Form.Item name="nameAr" label={isCompany ? tx("اسم الشركة") : tx("اسم المورد")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
           <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item>
           <Row gutter={12}>
             <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>
@@ -638,11 +667,14 @@ interface NewRefillModalProps {
   onSave: (r: RefillRequestItem) => void;
   tanks: Array<{ id: string; label: string; currentLevel: number; capacity: number; levelPct: number; unit?: string; }>;
   /** Live mode: create the request through the API (POST /refill-requests) instead of a local record. */
-  onCreate?: (v: { tankId: number; requestedQty: number; priority: string; requestDate?: string; notes?: string }) => Promise<void>;
+  onCreate?: (v: { tankId: number; requestedQty: number; priority: string; requestDate?: string; notes?: string; type?: 'building' | 'third_party' }) => Promise<void>;
+  /** UAT R2-04.2: building tanks can be refilled by Bin Sidra (gas supplier) or by a third-party company on its behalf. */
+  allowThirdParty?: boolean;
 }
 
-export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onClose, onSave, tanks, onCreate }) => {
+export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onClose, onSave, tanks, onCreate, allowThirdParty }) => {
   const [form] = Form.useForm();
+  const refillBy: 'building' | 'third_party' = Form.useWatch('refillBy', form) ?? 'building';
   const [submitting, setSubmitting] = useState(false);
 
   const handleOk = async () => {
@@ -651,7 +683,8 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
       setSubmitting(true);
       if (onCreate) {
         try {
-          await onCreate({ tankId: Number(vals.tank), requestedQty: vals.requestedQty, priority: vals.priority, requestDate: vals.requestDate || undefined, notes: vals.notes || undefined });
+          await onCreate({ tankId: Number(vals.tank), requestedQty: vals.requestedQty, priority: vals.priority, requestDate: vals.requestDate || undefined, notes: vals.notes || undefined,
+            ...(allowThirdParty ? { type: vals.refillBy ?? 'building' } : {}) });
           form.resetFields();
           message.success(tx("تم إنشاء طلب التعبئة بنجاح"));
         } catch (e) { message.error(errorMessage(e), 6); }
@@ -696,12 +729,22 @@ export const NewRefillRequestModal: React.FC<NewRefillModalProps> = ({ open, onC
     >
       <div style={{ background: '#f6faf7', border: '1px solid #e3efe6', borderRadius: 10, padding: '14px 6px 6px', marginTop: 12 }}>
         <Steps size="small" labelPlacement="vertical" current={0}
-          items={STAGES.map(s => ({ title: <span style={{ fontSize: 10.5, whiteSpace: 'nowrap' }}>{s.title}</span> }))} />
+          items={stagesFor(refillBy).map(s => ({ title: <span style={{ fontSize: 10.5, whiteSpace: 'nowrap' }}>{s.title}</span> }))} />
       </div>
       <Alert type="info" showIcon style={{ margin: '12px 0 0', fontSize: 12 }}
-        message={<span><Text strong>{tx("المرحلة 1 — طلب التعبئة:")}</Text> {tx("اختر الخزان والكمية. بعد الإنشاء تُفتح مراحل الطلب لمتابعتها: أمر الشراء ← الدفع للمورد ← استلام الغاز ← فاتورة الشراء ← جدولة التوصيل ← تعبئة الخزان ← موافقة الإدارة.")}</span>} />
+        message={<span><Text strong>{tx("المرحلة 1 — طلب التعبئة:")}</Text> {refillBy === 'third_party'
+          ? tx("اختر الخزان والكمية. بعد الإنشاء تُفتح مراحل الطلب لمتابعتها: الشركة المنفذة ← الدفع للشركة ← استلام الغاز ← فاتورة الشراء ← جدولة التوصيل ← تعبئة الخزان ← موافقة الإدارة.")
+          : tx("اختر الخزان والكمية. بعد الإنشاء تُفتح مراحل الطلب لمتابعتها: أمر الشراء ← الدفع للمورد ← استلام الغاز ← فاتورة الشراء ← جدولة التوصيل ← تعبئة الخزان ← موافقة الإدارة.")}</span>} />
       <Form form={form} layout="vertical" size="small" style={{ marginTop: 16 }}
-        initialValues={{ priority: 'medium', requestDate: dayjs().format('YYYY-MM-DD') }}>
+        initialValues={{ priority: 'medium', requestDate: dayjs().format('YYYY-MM-DD'), refillBy: 'building' }}>
+        {allowThirdParty && (
+          <Form.Item name="refillBy" label={tx("جهة التعبئة")}>
+            <Radio.Group optionType="button" buttonStyle="solid" options={[
+              { value: 'building', label: tx("بن سدرة — عبر مورد غاز") },
+              { value: 'third_party', label: tx("شركة طرف ثالث نيابة عن بن سدرة") },
+            ]} />
+          </Form.Item>
+        )}
         <Form.Item name="tank" label={tx("الخزان")} rules={[{ required: true, message: tx("اختر الخزان") }]}>
           <Select placeholder={tx("اختر الخزان...")} notFoundContent={onCreate ? tx("لا توجد خزانات لهذا المبنى — أضف خزاناً أولاً") : undefined}
             onChange={(id: string) => { const t = tanks.find(x => x.id === id); if (t && onCreate && !form.getFieldValue('requestedQty')) form.setFieldsValue({ requestedQty: Math.max(0, Math.round(t.capacity - t.currentLevel)) }); }}>

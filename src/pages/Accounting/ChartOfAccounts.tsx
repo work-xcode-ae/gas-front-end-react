@@ -92,7 +92,9 @@ export default function ChartOfAccounts({ onOpenLedger }: { onOpenLedger: (accou
           { title: tx("رقم الحساب"), dataIndex: 'accountCode', width: 200, render: (v, n) => <Space>{n.isGroup ? <FolderOutlined style={{ color: '#c9a84c' }} /> : <FileTextOutlined style={{ color: '#888' }} />}<Text strong={n.isGroup} style={{ fontFamily: 'monospace' }}>{v}</Text></Space> },
           { title: tx("اسم الحساب"), dataIndex: 'name', render: (v, n) => <Text strong={n.isGroup} type={n.isActive ? undefined : 'secondary'}>{v}</Text> },
           { title: tx("النوع"), dataIndex: 'type', width: 110, render: t => t ? <Tag color={ACCOUNT_TYPES[t]?.color}>{ACCOUNT_TYPES[t]?.label ?? t}</Tag> : '—' },
-          { title: tx("الحالة"), key: 'st', width: 130, render: (_, n) => <Space size={4}>{n.isGroup ? <Tag>{tx("تجميعي")}</Tag> : <Tag color="geekblue">{tx("قابل للترحيل")}</Tag>}
+          // UAT R2-02: fixed-width tag so every switch lines up whatever the label length
+          { title: tx("الحالة"), key: 'st', width: 160, render: (_, n) => <Space size={6}>
+            <Tag color={n.isGroup ? undefined : 'geekblue'} style={{ width: 96, textAlign: 'center', marginInlineEnd: 0 }}>{n.isGroup ? tx("تجميعي") : tx("قابل للترحيل")}</Tag>
             {manage ? <Switch size="small" checked={n.isActive} onChange={c => toggleActive(n, c)} /> : !n.isActive && <Tag>{tx("موقوف")}</Tag>}</Space> },
           { title: '', key: 'a', width: 150, render: (_, n) => (
             <Space size={2}>
