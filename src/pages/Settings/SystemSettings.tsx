@@ -12,7 +12,7 @@ import { refreshBranding } from '../../api/branding';
 import { clearReferenceCache, locName, useReference } from '../../api/reference';
 import { useAuth } from '../../auth/AuthContext';
 import LookupListSettings from './LookupListSettings';
-import { phoneRule } from '../../utils/validators';
+import { phoneRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 /** Lookup lists hidden from settings for now (not relevant to gas/petrol work). Still in the API. */
@@ -60,8 +60,8 @@ function CompanySection({ canManage }: { canManage: boolean }) {
           extra={canManage && <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={save}>{tx("حفظ")}</Button>}>
           <Form form={form} layout="vertical" disabled={!canManage}>
             <Row gutter={12}>
-              <Col span={12}><Form.Item name="nameAr" label={tx("اسم الشركة بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-              <Col span={12}><Form.Item name="nameEn" label={tx("اسم الشركة بالإنجليزية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input dir="ltr" /></Form.Item></Col>
+              <Col span={12}><Form.Item name="nameAr" label={tx("اسم الشركة بالعربية")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+              <Col span={12}><Form.Item name="nameEn" label={tx("اسم الشركة بالإنجليزية")} rules={[englishRule, { required: true, message: tx("مطلوب") }]}><Input dir="ltr" /></Form.Item></Col>
               <Col span={8}><Form.Item name="code" label={tx("الرمز")} rules={[{ required: true, message: tx("مطلوب") }]}><Input dir="ltr" /></Form.Item></Col>
               <Col span={8}><Form.Item name="trn" label={tx("الرقم الضريبي (TRN)")}><Input dir="ltr" /></Form.Item></Col>
               <Col span={8}><Form.Item name="baseCurrencyId" label={tx("العملة الأساسية")}>
@@ -79,10 +79,10 @@ function CompanySection({ canManage }: { canManage: boolean }) {
               <Col span={12}><Form.Item name="cashContactName" label={tx("مسؤول التحصيل النقدي — الاسم")} extra={tx("يظهر في الفاتورة: For paying your invoice by Cash please contact")}><Input dir="ltr" /></Form.Item></Col>
               <Col span={12}><Form.Item name="cashContactMobile" label={tx("مسؤول التحصيل النقدي — الجوال")}><Input dir="ltr" /></Form.Item></Col>
               <Col span={24}><Form.Item name="invoicePaymentNote" label={tx("طرق الدفع (Mode of Payment)")}><Input.TextArea rows={2} dir="ltr" /></Form.Item></Col>
-              <Col span={12}><Form.Item name="signatoryNameEn" label={tx("المفوض بالتوقيع (إنجليزي)")}><Input dir="ltr" /></Form.Item></Col>
-              <Col span={12}><Form.Item name="signatoryNameAr" label={tx("المفوض بالتوقيع (عربي)")}><Input /></Form.Item></Col>
-              <Col span={12}><Form.Item name="signatoryTitleEn" label={tx("صفته (إنجليزي)")}><Input dir="ltr" placeholder="General Manager" /></Form.Item></Col>
-              <Col span={12}><Form.Item name="signatoryTitleAr" label={tx("صفته (عربي)")}><Input placeholder={tx("مدير عام المؤسسة")} /></Form.Item></Col>
+              <Col span={12}><Form.Item name="signatoryNameEn" label={tx("المفوض بالتوقيع (إنجليزي)")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
+              <Col span={12}><Form.Item name="signatoryNameAr" label={tx("المفوض بالتوقيع (عربي)")} rules={[arabicRule]}><Input /></Form.Item></Col>
+              <Col span={12}><Form.Item name="signatoryTitleEn" label={tx("صفته (إنجليزي)")} rules={[englishRule]}><Input dir="ltr" placeholder="General Manager" /></Form.Item></Col>
+              <Col span={12}><Form.Item name="signatoryTitleAr" label={tx("صفته (عربي)")} rules={[arabicRule]}><Input placeholder={tx("مدير عام المؤسسة")} /></Form.Item></Col>
             </Row>
           </Form>
         </Card>

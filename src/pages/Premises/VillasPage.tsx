@@ -78,7 +78,7 @@ export default function VillasPage() {
     premisesApi.get(id).then(d => setOpen({ id, buildingId: d.building?.id ?? d.buildingId })).catch(() => undefined);
   }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openVilla = (r: { id: number; buildingId: number }, tab?: string) => { setOpen({ id: r.id, buildingId: r.buildingId, tab }); window.scrollTo({ top: 0 }); };
+  const openVilla = (r: { id: number; buildingId: number | null }, tab?: string) => { setOpen({ id: r.id, buildingId: r.buildingId!, tab }); window.scrollTo({ top: 0 }); };
   const closeVilla = () => { setOpen(null); if (params.get('id')) { params.delete('id'); setParams(params, { replace: true }); } reload(); };
 
   const kpiCards = [

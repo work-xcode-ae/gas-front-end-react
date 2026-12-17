@@ -12,7 +12,9 @@ import { premisesApi, type PremisesType } from '../../api/premises';
 import { PartySelect, ContractFields, PRIMARY, blank, iso, tanksOf, signatoryOf, contractOf } from './forms';
 import { AmcFields, amcBody, amcDefaults } from './premisesAmc';
 import type { ContractTermItem } from '../../api/terms';
-import { phoneRule, emiratesIdRule, dupContactRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
+import AreaSelect from '../../components/AreaSelect';
+import { CylinderListFields, cylindersOf } from './Cylinders';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -34,7 +36,7 @@ const RESTAURANT_STEPS = [
   { title: tx("معلومات المطعم"), icon: <ShopOutlined /> },
   { title: tx("معلومات المالك"), icon: <UserOutlined /> },
   { title: tx("المخولون بالتوقيع"), icon: <SafetyCertificateOutlined /> },
-  { title: tx("معلومات الخزانات"), icon: <DatabaseOutlined /> },
+  { title: tx("الخزانات / الأسطوانات"), icon: <DatabaseOutlined /> },
   { title: tx("العقود والملاحظات"), icon: <FileProtectOutlined /> },
 ];
 
@@ -84,13 +86,19 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
   const ownerMode = Form.useWatch('ownerMode', { form, preserve: true }) ?? 'new';
   const ownerType = Form.useWatch(['owner', 'partyType'], { form, preserve: true });
   const signatories = Form.useWatch('signatories', { form, preserve: true }) as any[] | undefined;
+  // M-10: a restaurant in a building or standalone; gas from a tank or in cylinders
+  const place = Form.useWatch('place', { form, preserve: true });
+  const supplyMode = Form.useWatch('supplyMode', { form, preserve: true });
+  const standalone = !isVilla && !buildingId && place === 'standalone';
+  const byCylinder = !isVilla && supplyMode === 'cylinder';
+  const gasOn = withGas && !byCylinder, amcOn = withAmc && !standalone;
 
   const reset = () => {
     setStep(0); setCreated(null); setDefaultPhone(0); setDefaultEmail(0); setAmcTerms(undefined); setWithGas(false); setWithAmc(false); setContractTab('gas');
     form.resetFields();
     form.setFieldsValue({
       buildingId, branchId: ref?.branches?.[0]?.id, ownerMode: 'new', owner: { partyType: isVilla ? 'individual' : 'company', phones: [''], emails: [''] },
-      amc: amcDefaults(), tanks: [{ gasType: 'LPG' }], signatories: isVilla ? undefined : [{ canSignContracts: true }],
+      place: 'building', supplyMode: 'tank', cylinders: [{ openingQty: 0 }], amc: amcDefaults(), tanks: [{ gasType: 'LPG' }], signatories: isVilla ? undefined : [{ canSignContracts: true }],
     });
   };
   useEffect(() => { if (open) { reset(); setAnyCreated(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -139,19 +147,21 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
         } as any);
       } else {
         r = await premisesApi.createRestaurant({
-          buildingId: v.buildingId ?? buildingId, unitId: null, nameAr: blank(v.nameAr), nameEn: blank(v.nameEn), owner,
+          buildingId: standalone ? null : v.buildingId ?? buildingId, branchId: standalone ? v.branchId : null, supplyMode: byCylinder ? 'cylinder' : 'tank',
+          ...(standalone ? { cityId: v.cityId ?? null, area: blank(v.area), street: blank(v.street), address: blank(v.address) } : {}), cylinders: byCylinder ? cylindersOf(v.cylinders) : undefined,
+          unitId: null, nameAr: blank(v.nameAr), nameEn: blank(v.nameEn), owner,
           tradeName: blank(v.tradeName), tradeLicenseNo: blank(v.tradeLicenseNo), tradeLicenseExpiry: iso(v.tradeLicenseExpiry),
           seatingCapacity: v.seatingCapacity ?? null, burnersCount: v.burnersCount ?? null, kitchenType: v.kitchenType ?? null,
           cuisine: blank(v.cuisine), operatingHours: blank(v.operatingHours), notes: blank(v.notes),
-          signatories: (v.signatories ?? []).filter(Boolean).map(signatoryOf), tanks: tanksOf(v),
-          contract: withGas ? contractOf(v.contract, { index: v.contract?.signatory }) : null,
+          signatories: (v.signatories ?? []).filter(Boolean).map(signatoryOf), tanks: byCylinder ? [] : tanksOf(v),
+          contract: gasOn ? contractOf(v.contract, { index: v.contract?.signatory }) : null,
         } as any);
       }
       setAnyCreated(true);
       // service & maintenance contract: villa → its own building; restaurant → linked to the restaurant (premisesId)
       const warnings: string[] = [];
       const contracts: string[] = [r.contractId ? tx("عقد توريد الغاز ← «عقود توريد الغاز»") : ''].filter(Boolean);
-      if (withAmc) {
+      if (amcOn) {
         try {
           const a = await api<{ contractNo: string; invoiceWarning?: string }>('/amc-contracts', { body: {
             ...amcBody(v.amc, amcTerms), buildingId: isVilla ? r.buildingId : (v.buildingId ?? buildingId), premisesId: r.id } });
@@ -173,17 +183,17 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
     <div>
       {hint(tx("أدخل المعلومات الأساسية للفيلا"))}
       <Alert type="info" showIcon icon={<NumberOutlined />} style={{ marginBottom: 16, borderRadius: 8 }} message={tx("رقم الفيلا في النظام يُولَّد تلقائياً عند الحفظ")} />
-      <Form.Item name="nameAr" label={tx("اسم الفيلا (عربي)")} rules={[{ required: true, message: tx("الرجاء إدخال اسم الفيلا بالعربي") }]}>
+      <Form.Item name="nameAr" label={tx("اسم الفيلا (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال اسم الفيلا بالعربي") }]}>
         <Input prefix={<HomeOutlined style={{ color: '#bbb' }} />} placeholder={tx("اسم الفيلا بالعربي")} style={inputStyle} />
       </Form.Item>
-      <Form.Item name="nameEn" label="Villa Name (English)">
+      <Form.Item name="nameEn" label="Villa Name (English)" rules={[englishRule]}>
         <Input prefix={<HomeOutlined style={{ color: '#bbb' }} />} placeholder="e.g. Al Barsha Villa 12" style={{ ...inputStyle, direction: 'ltr' }} />
       </Form.Item>
       <Form.Item name="branchId" label={tx("الفرع")} rules={[{ required: true, message: tx("الرجاء اختيار الفرع") }]}>
         <Select placeholder={tx("اختر الفرع")} style={inputStyle} options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) }))} />
       </Form.Item>
       <Row gutter={12}>
-        <Col xs={24} md={12}><Form.Item name="community" label={tx("المنطقة / المجمع")}><Input style={inputStyle} /></Form.Item></Col>
+        <Col xs={24} md={12}><Form.Item name="community" label={tx("المنطقة / المجمع")}><AreaSelect style={inputStyle} /></Form.Item></Col>
         <Col xs={24} md={12}><Form.Item name="villaNo" label={tx("رقم الفيلا")}><Input style={inputStyle} /></Form.Item></Col>
         <Col xs={12} md={12}><Form.Item name="plotNo" label={tx("رقم القطعة")}><Input style={inputStyle} /></Form.Item></Col>
         <Col xs={12} md={12}><Form.Item name="makaniNo" label={tx("رقم مكاني")}><Input dir="ltr" style={inputStyle} /></Form.Item></Col>
@@ -191,19 +201,34 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
     </div>
   ) : (
     <div>
-      {hint(tx("أدخل المعلومات الأساسية للمطعم والمبنى الذي يقع فيه"))}
+      {hint(tx("أدخل المعلومات الأساسية للمطعم وموقعه وطريقة تزويده بالغاز"))}
       <Alert type="info" showIcon icon={<NumberOutlined />} style={{ marginBottom: 16, borderRadius: 8 }} message={tx("رقم المطعم في النظام يُولَّد تلقائياً عند الحفظ")} />
       <Row gutter={12}>
         {!buildingId && (
+          <Col xs={24} md={12}><Form.Item name="place" label={tx("موقع المطعم")}>
+            <Segmented block options={[{ value: 'building', label: tx("داخل مبنى") }, { value: 'standalone', label: tx("مستقل (بدون مبنى)") }]}
+              onChange={v => { if (v === 'standalone') form.setFieldValue('supplyMode', 'cylinder'); }} /></Form.Item></Col>
+        )}
+        <Col xs={24} md={12}><Form.Item name="supplyMode" label={tx("طريقة تزويد الغاز")}>
+          <Segmented block options={[{ value: 'tank', label: tx("خزان (باللتر)") }, { value: 'cylinder', label: tx("أسطوانات غاز") }]} /></Form.Item></Col>
+        {standalone && <>
+          <Col xs={24} md={12}><Form.Item name="branchId" label={tx("الفرع")} rules={[{ required: true, message: tx("الرجاء اختيار الفرع") }]}>
+            <Select placeholder={tx("اختر الفرع")} style={inputStyle} options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) }))} /></Form.Item></Col>
+          <Col xs={24} md={12}><Form.Item name="cityId" label={tx("المدينة")}><Select allowClear showSearch optionFilterProp="label" placeholder={tx("اختر المدينة")} style={inputStyle}
+            options={(ref?.cities ?? []).map(c => ({ value: c.id, label: locName(c, isAr) }))} /></Form.Item></Col>
+          <Col xs={24} md={12}><Form.Item noStyle shouldUpdate={(a, b) => a.cityId !== b.cityId}>{({ getFieldValue }) => <Form.Item name="area" label={tx("المنطقة")}><AreaSelect cityId={getFieldValue('cityId')} style={inputStyle} /></Form.Item>}</Form.Item></Col>
+          <Col xs={24} md={12}><Form.Item name="street" label={tx("الشارع")}><Input style={inputStyle} /></Form.Item></Col>
+          <Col xs={24}><Form.Item name="address" label={tx("العنوان التفصيلي")}><Input prefix={<EnvironmentOutlined style={{ color: '#bbb' }} />} style={inputStyle} /></Form.Item></Col></>}
+        {!buildingId && !standalone && (
           <Col xs={24}><Form.Item name="buildingId" label={tx("المبنى")} rules={[{ required: true, message: tx("الرجاء اختيار المبنى") }]}>
             <Select showSearch optionFilterProp="label" placeholder={tx("المبنى الذي يقع فيه المطعم")} style={inputStyle} suffixIcon={<BankOutlined />}
               options={buildings.map(b => ({ value: b.id, label: `${b.code} — ${b.name ?? b.nameAr ?? ''}` }))} /></Form.Item></Col>
         )}
       </Row>
-      <Form.Item name="nameAr" label={tx("اسم المطعم (عربي)")} rules={[{ required: true, message: tx("الرجاء إدخال اسم المطعم بالعربي") }]}>
+      <Form.Item name="nameAr" label={tx("اسم المطعم (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال اسم المطعم بالعربي") }]}>
         <Input prefix={<ShopOutlined style={{ color: '#bbb' }} />} placeholder={tx("اسم المطعم بالعربي")} style={inputStyle} />
       </Form.Item>
-      <Form.Item name="nameEn" label="Restaurant Name (English)">
+      <Form.Item name="nameEn" label="Restaurant Name (English)" rules={[englishRule]}>
         <Input prefix={<ShopOutlined style={{ color: '#bbb' }} />} placeholder="e.g. Al Sedra Grill" style={{ ...inputStyle, direction: 'ltr' }} />
       </Form.Item>
       <Row gutter={12}>
@@ -265,9 +290,9 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
                 { value: 'company', label: <span><BankOutlined style={{ marginInlineEnd: 6 }} />{tx("شركة")}</span> }]} />
             </Form.Item>
             <Row gutter={12}>
-              <Col xs={24} md={12}><Form.Item name={['owner', 'nameAr']} label={ownerType === 'company' ? tx("اسم الشركة (عربي)") : tx("اسم المالك (عربي)")} rules={[{ required: true, message: tx("الرجاء إدخال الاسم بالعربي") }]}>
+              <Col xs={24} md={12}><Form.Item name={['owner', 'nameAr']} label={ownerType === 'company' ? tx("اسم الشركة (عربي)") : tx("اسم المالك (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال الاسم بالعربي") }]}>
                 <Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder={tx("الاسم الكامل بالعربي")} style={inputStyle} /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name={['owner', 'nameEn']} label="Name (English)">
+              <Col xs={24} md={12}><Form.Item name={['owner', 'nameEn']} label="Name (English)" rules={[englishRule]}>
                 <Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder="Full name in English" style={{ ...inputStyle, direction: 'ltr' }} /></Form.Item></Col>
               <Col xs={24} md={12}>{contactList('phones', tx("أرقام الهاتف"), tx("إضافة رقم هاتف"), <PhoneOutlined style={{ color: '#bbb' }} />, '+971 50 000 0000', defaultPhone, setDefaultPhone, true)}</Col>
               <Col xs={24} md={12}>{contactList('emails', tx("البريد الإلكتروني"), tx("إضافة بريد إلكتروني"), <MailOutlined style={{ color: '#bbb' }} />, 'example@email.com', defaultEmail, setDefaultEmail, false)}</Col>
@@ -295,7 +320,7 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
                   <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => remove(f.name)}>{tx("حذف")}</Button>
                 </div>}>
                 <Row gutter={12}>
-                  <Col xs={24} md={12}><Form.Item name={[f.name, 'nameAr']} label={tx("الاسم")} rules={[{ required: true, message: tx("الرجاء إدخال الاسم") }]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} style={inputStyle} /></Form.Item></Col>
+                  <Col xs={24} md={12}><Form.Item name={[f.name, 'nameAr']} label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال الاسم") }]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} style={inputStyle} /></Form.Item></Col>
                   <Col xs={24} md={12}><Form.Item name={[f.name, 'position']} label={tx("المنصب")}><Input placeholder={tx("مدير المطعم")} style={inputStyle} /></Form.Item></Col>
                   <Col xs={24} md={8}><Form.Item name={[f.name, 'emiratesId']} label={tx("رقم الهوية")} rules={[emiratesIdRule]}><Input dir="ltr" style={inputStyle} /></Form.Item></Col>
                   <Col xs={24} md={8}><Form.Item name={[f.name, 'phone']} label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" style={inputStyle} /></Form.Item></Col>
@@ -310,7 +335,12 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
     </div>
   );
 
-  const tanksStep = (
+  const tanksStep = byCylinder ? (
+    <div>
+      {hint(tx("أضف أحجام الأسطوانات التي يستخدمها المطعم وسعر كل أسطوانة. تُصدر الفاتورة لكل توصيل."))}
+      <Card size="small" style={tankCard}><div style={{ padding: 8 }}><CylinderListFields /></div></Card>
+    </div>
+  ) : (
     <div>
       {hint(tx("أضف الخزانات المثبتة في {0}. يمكنك إضافة أكثر من خزان.", [noun]))}
       <Form.List name="tanks">
@@ -355,15 +385,20 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
   const tabLabel = (icon: React.ReactNode, title: string, on: boolean) => (
     <span>{icon} {title} <Tag color={on ? 'green' : 'default'} style={{ marginInlineStart: 6, fontSize: 11 }}>{on ? tx("سيُضاف") : tx("بدون")}</Tag></span>
   );
-  const contractStepBody = (
+  const contractStepBody = byCylinder && standalone ? (
+    <div>
+      <Alert type="info" showIcon style={{ marginBottom: 16, borderRadius: 8 }} message={tx("مطعم مستقل بالأسطوانات: لا يحتاج إلى عقد سعر اللتر. عقود الصيانة وطلبات الخدمة متاحة للمطاعم المرتبطة بمبنى.")} />
+      <Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={3} placeholder={tx("أي معلومات إضافية عن المطعم")} style={inputStyle} /></Form.Item>
+    </div>
+  ) : (
     <div>
       {hint(tx("العقود اختيارية: أضف عقد توريد الغاز أو عقد الخدمة والصيانة أو كليهما. كل عقد مُفعّل يُسجَّل مباشرةً في النظام عند حفظ {0}.", [noun]))}
-      <Tabs activeKey={contractTab} onChange={k => setContractTab(k as 'gas' | 'amc')} type="card" items={[
+      <Tabs activeKey={byCylinder ? 'amc' : standalone ? 'gas' : contractTab} onChange={k => setContractTab(k as 'gas' | 'amc')} type="card" items={[
         { key: 'gas', forceRender: true, label: tabLabel(<FileProtectOutlined />, tx("عقد توريد الغاز"), withGas), children: (
           <div style={contractCard}>
             <div style={{ padding: 14 }}>
               {contractSwitch(withGas, setWithGas, tx("إضافة عقد توريد الغاز (سعر اللتر)"))}
-              {withGas
+              {gasOn
                 ? <ContractFields prefix={['contract']} signers={isVilla ? undefined : signerOptions}
                     signerHint={isVilla ? undefined : tx("يجب أن يكون الموقّع من طاقم المطعم المخولين بالتوقيع (الخطوة السابقة)")} />
                 : <Text type="secondary">{tx("لن يُضاف عقد توريد غاز. يظهر العقد عند إضافته في «عقود توريد الغاز».")}</Text>}
@@ -373,7 +408,7 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
           <div style={amcCard}>
             <div style={{ padding: 14 }}>
               {contractSwitch(withAmc, setWithAmc, tx("إضافة عقد الخدمة والصيانة (AMC)"))}
-              {withAmc
+              {amcOn
                 ? <>
                     {!isVilla && <Alert type="info" showIcon style={{ marginBottom: 12, borderRadius: 8 }} message={tx("عقد الصيانة خاص بهذا المطعم فقط — لا يُحسب كعقد للمبنى الذي يقع فيه.")} />}
                     <AmcFields prefix={['amc']} terms={amcTerms} onTermsChange={setAmcTerms} />
@@ -381,7 +416,7 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
                 : <Text type="secondary">{tx("لن يُضاف عقد صيانة. بدون عقد صيانة ساري لا يمكن فتح طلبات الخدمة لـ")}{noun}.</Text>}
             </div>
           </div>) },
-      ]} />
+      ].filter(t => (t.key === 'gas' ? !byCylinder : !standalone))} />
       {!isVilla && (
         <Form.Item name="notes" label={tx("ملاحظات")}>
           <Input.TextArea rows={3} placeholder={tx("أي معلومات إضافية عن المطعم")} style={inputStyle} />
@@ -396,7 +431,7 @@ export default function PremisesWizard({ type, open, buildingId, onClose, onSave
       <Row gutter={12}>
         <Col xs={24} md={12}><Form.Item name="cityId" label={tx("المدينة")}><Select allowClear showSearch optionFilterProp="label" placeholder={tx("اختر المدينة")} style={inputStyle}
           options={(ref?.cities ?? []).map(c => ({ value: c.id, label: locName(c, isAr) }))} /></Form.Item></Col>
-        <Col xs={24} md={12}><Form.Item name="zone" label={tx("المنطقة")}><Input style={inputStyle} /></Form.Item></Col>
+        <Col xs={24} md={12}><Form.Item noStyle shouldUpdate={(a, b) => a.cityId !== b.cityId}>{({ getFieldValue }) => <Form.Item name="zone" label={tx("المنطقة")}><AreaSelect cityId={getFieldValue('cityId')} style={inputStyle} /></Form.Item>}</Form.Item></Col>
         <Col xs={24} md={12}><Form.Item name="street" label={tx("الشارع")}><Input style={inputStyle} /></Form.Item></Col>
         <Col xs={24} md={12}><Form.Item name="poBox" label={tx("صندوق البريد")}><Input dir="ltr" style={inputStyle} /></Form.Item></Col>
         <Col xs={24}><Form.Item name="address" label={tx("العنوان التفصيلي")}><Input prefix={<EnvironmentOutlined style={{ color: '#bbb' }} />} style={inputStyle} /></Form.Item></Col>

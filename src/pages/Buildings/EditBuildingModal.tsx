@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { buildingsApi, type BuildingInput } from '../../api/buildings';
 import { useReference, locName } from '../../api/reference';
 import { errorMessage } from '../../api/client';
+import { arabicRule, englishRule } from '../../utils/validators';
+import AreaSelect from '../../components/AreaSelect';
 import { tx } from '../../utils/tx';
 
 const PRIMARY = '#1a5c2a';
@@ -78,8 +80,8 @@ const EditBuildingModal: React.FC<{ buildingId: number | null; onClose: () => vo
           <Form form={form} layout="vertical" requiredMark="optional">
             <div style={{ fontWeight: 700, color: PRIMARY, margin: '4px 0 10px' }}><InfoCircleOutlined /> {tx("البيانات الأساسية")}</div>
             <Row gutter={12}>
-              <Col xs={24} md={12}><Form.Item name="nameAr" label={tx("اسم المبنى (عربي)")} rules={[{ required: true, whitespace: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-              <Col xs={24} md={12}><Form.Item name="nameEn" label={tx("اسم المبنى (إنجليزي)")}><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="nameAr" label={tx("اسم المبنى (عربي)")} rules={[arabicRule, { required: true, whitespace: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+              <Col xs={24} md={12}><Form.Item name="nameEn" label={tx("اسم المبنى (إنجليزي)")} rules={[englishRule]}><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
               <Col xs={24} md={8}><Form.Item name="buildingType" label={tx("نوع المبنى")}><Select allowClear options={lk('BUILDING_TYPE')} /></Form.Item></Col>
               <Col xs={24} md={8}><Form.Item name="status" label={tx("الحالة")} extra={tx("«غير نشط» يوقف المبنى دون حذفه")}><Select options={lk('BUILDING_STATUS')} /></Form.Item></Col>
               <Col xs={24} md={8}><Form.Item name="totalFloors" label={tx("عدد الطوابق")}><InputNumber min={0} max={200} style={{ width: '100%' }} /></Form.Item></Col>
@@ -97,7 +99,7 @@ const EditBuildingModal: React.FC<{ buildingId: number | null; onClose: () => vo
                 </Form.Item>
               </Col>
               <Col xs={24} md={8}><Form.Item name="cityId" label={tx("المدينة")}><Select allowClear showSearch optionFilterProp="label" options={cities.map(c => ({ value: c.id, label: locName(c, isAr) }))} /></Form.Item></Col>
-              <Col xs={24} md={8}><Form.Item name="zone" label={tx("المنطقة")}><Input /></Form.Item></Col>
+              <Col xs={24} md={8}><Form.Item noStyle shouldUpdate={(a, b) => a.emirateId !== b.emirateId || a.cityId !== b.cityId}>{({ getFieldValue }) => <Form.Item name="zone" label={tx("المنطقة")}><AreaSelect emirateId={getFieldValue('emirateId')} cityId={getFieldValue('cityId')} /></Form.Item>}</Form.Item></Col>
               <Col xs={24} md={12}><Form.Item name="street" label={tx("الشارع")}><Input /></Form.Item></Col>
               <Col xs={24} md={12}><Form.Item name="poBox" label={tx("صندوق البريد")}><Input style={{ direction: 'ltr' }} /></Form.Item></Col>
               <Col span={24}><Form.Item name="address" label={tx("العنوان")}><Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} /></Form.Item></Col>

@@ -5,12 +5,12 @@ import {
   Drawer, Form, Input, InputNumber, Select, Button, Space, Typography,
   Tag, Row, Col, Card, Switch, Descriptions, Modal, message, Tooltip, Steps, Alert, Radio,
 } from 'antd';
-import {
+import { EditOutlined,
   FileTextOutlined, ShoppingOutlined, DollarOutlined, CarOutlined,
   FileProtectOutlined, CalendarOutlined, FireOutlined, SafetyCertificateOutlined,
   LockOutlined, CheckOutlined, ExclamationCircleOutlined,
 } from '@ant-design/icons';
-import { phoneRule } from '../../utils/validators';
+import { phoneRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
@@ -39,10 +39,11 @@ export function mapLiveRefill(x: any): RefillRequestItem {
   const stage = x.status === 'cancelled' ? 0 : uiStage(Number(x.stage ?? 0));
   return {
     id: String(x.id), requestNo: x.requestNo, stage, status: x.status === 'cancelled' ? 'cancelled' : STATUS_BY_UI[stage] ?? x.status, priority: x.priority ?? 'medium',
-    requestDate: d10(x.requestDate), requestedBy: x.requestedBy ?? '—', tank: String(x.tankId), tankLabel: x.tankLabel ?? x.tank ?? '—',
+    requestDate: d10(x.requestDate), requestedBy: x.requestedBy ?? (x.isAuto ? tx("النظام (تلقائي)") : '—'), tank: String(x.tankId), tankLabel: x.tankLabel ?? x.tank ?? '—',
     requestedQty: n(x.requestedQty), quantityUnit: tx("لتر"), currentLevel: n(x.currentLevel), capacity: n(x.capacity), levelPct: n(x.levelPct), notes: x.notes ?? undefined,
     completedDate: x.completedDate ? d10(x.completedDate) : undefined, deliveredQty: x.deliveredQty ?? undefined,
     newTankLevel: x.newTankLevel ?? undefined, newLevelPct: x.newLevelPct ?? undefined,
+    isAuto: !!x.isAuto, onHold: !!x.onHold, holdReason: x.holdReasonText ?? undefined,
     requestType: x.requestType ?? 'building', site: x.gasStation ?? x.building ?? undefined,
     stageData: {
       po: sd.po ? { supplierId: sd.po.supplierId ?? undefined, supplier: sd.po.supplier ?? '', poNumber: sd.po.poNumber ?? '', poDate: d10(sd.po.poDate), poQty: n(sd.po.poQty), unitPrice: n(sd.po.unitPrice), totalAmount: n(sd.po.totalAmount), supplierContact: sd.po.supplierContact } : undefined,
@@ -75,6 +76,8 @@ export interface RefillRequestItem {
   completedDate?: string; deliveredQty?: number; newTankLevel?: number; newLevelPct?: number;
   /** UAT R2-04: building (Bin Sidra) | third_party (third-party company) | supplier (gas station). */
   requestType?: 'building' | 'third_party' | 'supplier';
+  /** M-03: created by the system at the refill level; on hold until NOC and Istifa are valid. */
+  isAuto?: boolean; onHold?: boolean; holdReason?: string;
   /** Building or gas station name. */
   site?: string;
 }
@@ -153,6 +156,20 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
       setVendorKey(k => k + 1);
       if (created?.id) form.setFieldsValue({ vendorId: created.id, supplierContact: v.phone });
     } catch (e) { message.error(errorMessage(e), 6); }
+  };
+
+  // M-03: quantity, priority and who refills can be changed before the purchase order
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editForm] = Form.useForm();
+  const openEdit = () => { editForm.setFieldsValue({ requestedQty: request?.requestedQty, priority: request?.priority, type: request?.requestType, notes: request?.notes }); setEditOpen(true); };
+  const saveEdit = async () => {
+    const v = await editForm.validateFields();
+    setEditSaving(true);
+    try {
+      onUpdate(mapLiveRefill(await api<any>(`/refill-requests/${request!.id}`, { method: 'PUT', body: { requestedQty: v.requestedQty, priority: v.priority, notes: v.notes || null, type: v.type } })));
+      message.success(tx("تم الحفظ")); setEditOpen(false);
+    } catch (e) { message.error(errorMessage(e), 6); } finally { setEditSaving(false); }
   };
 
   if (!request) return null;
@@ -567,6 +584,8 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
             <Tag style={{ fontFamily: 'monospace', fontSize: 12 }}>{request.requestNo ?? request.id}</Tag>
             {request.requestType && request.requestType !== 'building' && TYPE_TAG[request.requestType] && <Tag color={TYPE_TAG[request.requestType].color}>{TYPE_TAG[request.requestType].label}</Tag>}
             <Tag color={statusColors[request.status]}>{statusLabels[request.status]}</Tag>
+            {request.isAuto && <Tag color="geekblue">{tx("تلقائي")}</Tag>}
+            {request.onHold && <Tag color="warning">{tx("معلّق")}</Tag>}
             <Tag color={priorityColors[request.priority]}>{priorityLabels[request.priority]}</Tag>
           </Space>
         }
@@ -575,7 +594,7 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
         footer={
           cur < 9 && cur > 0 ? (
             <Space>
-              <Button type="primary" onClick={handleComplete} loading={completing} style={{ background: PRIMARY }}>
+              <Button type="primary" disabled={request.onHold} onClick={handleComplete} loading={completing} style={{ background: PRIMARY }}>
                 {cur === 7 ? tx("✓ اعتماد واكتمال الطلب") : tx("إتمام هذه المرحلة ←")}
               </Button>
               <Button onClick={() => setExitConfirm(true)}>{tx("إغلاق")}</Button>
@@ -585,6 +604,11 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
           )
         }
       >
+        {/* M-03: the request is saved at API stage 0 = step 1 here (purchase order not issued yet) */}
+        {request.onHold && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={tx("الطلب معلّق حتى تصبح شهادة عدم الممانعة (NOC) والاستيفاء ساريتين")}
+          description={<>{request.holdReason}<div>{tx("جدّد المستندات من ملف المبنى ← الدفاع المدني، ويُفعَّل الطلب تلقائياً.")}</div></>} />}
+        {request.isAuto && !request.onHold && cur === 1 && <Alert type="info" showIcon style={{ marginBottom: 12 }} message={tx("أنشأ النظام هذا الطلب تلقائياً عند وصول الخزان إلى مستوى التعبئة. راجع الكمية قبل المتابعة.")} />}
+        {live && cur === 1 && request.status !== 'cancelled' && <Button size="small" icon={<EditOutlined />} style={{ marginBottom: 12 }} onClick={openEdit}>{tx("تعديل الطلب")}</Button>}
         {progressBar}
         <div style={{ marginBottom: 12, fontSize: 12, color: '#888' }}>
           {tx("المرحلة الحالية:")} <Text strong style={{ color: PRIMARY }}>{STAGE_LIST[Math.min(cur, 8)].title}</Text>
@@ -635,13 +659,22 @@ export const RefillRequestDrawer: React.FC<Props> = ({ open, request, onClose, o
       </Drawer>
       <Modal open={newVendorOpen} title={isCompany ? tx("شركة تعبئة جديدة (طرف ثالث)") : tx("مورد غاز جديد (طرف ثالث)")} okText={tx("إضافة")} cancelText={tx("إلغاء")} onOk={addVendor} onCancel={() => setNewVendorOpen(false)} destroyOnClose>
         <Form form={vendorForm} layout="vertical">
-          <Form.Item name="nameAr" label={isCompany ? tx("اسم الشركة") : tx("اسم المورد")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
-          <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item>
+          <Form.Item name="nameAr" label={isCompany ? tx("اسم الشركة (عربي)") : tx("اسم المورد (عربي)")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
+          <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item>
           <Row gutter={12}>
             <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="email" label={tx("البريد")}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="trn" label={tx("الرقم الضريبي")}><Input dir="ltr" /></Form.Item></Col>
           </Row>
+        </Form>
+      </Modal>
+      <Modal open={editOpen} title={tx("تعديل الطلب")} onOk={saveEdit} confirmLoading={editSaving} okText={tx("حفظ")} cancelText={tx("إلغاء")} onCancel={() => setEditOpen(false)}>
+        <Form form={editForm} layout="vertical">
+          {request.requestType !== 'supplier' && request.site && <Form.Item name="type" label={tx("التعبئة بواسطة")}><Select options={[
+            { value: 'building', label: TYPE_TAG.building.label }, { value: 'third_party', label: TYPE_TAG.third_party.label }]} /></Form.Item>}
+          <Form.Item name="requestedQty" label={tx("الكمية ({0})", [request.quantityUnit])} rules={[{ required: true, message: tx("الكمية مطلوبة") }]}><InputNumber min={1} max={request.capacity || undefined} style={{ width: '100%' }} /></Form.Item>
+          <Form.Item name="priority" label={tx("الأولوية")}><Select options={Object.keys(priorityLabels).map(k => ({ value: k, label: priorityLabels[k] }))} /></Form.Item>
+          <Form.Item name="notes" label={tx("ملاحظات")}><Input.TextArea rows={2} /></Form.Item>
         </Form>
       </Modal>
       <Modal open={exitConfirm} onCancel={() => setExitConfirm(false)} footer={null} width={380} centered closable={false}>

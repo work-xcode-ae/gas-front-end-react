@@ -14,7 +14,7 @@ import { api, errorMessage, type Paged } from '../../api/client';
 import { useReference, locName } from '../../api/reference';
 import { useAuth } from '../../auth/AuthContext';
 import { RefillRequestDrawer, mapLiveRefill, type RefillRequestItem } from '../Buildings/RefillRequestDrawer';
-import { phoneRule } from '../../utils/validators';
+import { phoneRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Title, Text } = Typography;
@@ -179,8 +179,10 @@ function RequestsTab({ reloadKey, onOpen }: { reloadKey: number; onOpen: (r: any
     { title: tx("الخزان"), dataIndex: 'tank', width: 90 },
     { title: tx("الشركة / المورد"), dataIndex: 'company', render: (v: string) => v ?? <Text type="secondary">{tx("لم يُحدد بعد")}</Text> },
     { title: tx("الكمية (لتر)"), dataIndex: 'requestedQty', width: 110, render: (v: number) => num(v) },
-    { title: tx("الحالة"), key: 'st', width: 170, render: (_: any, r: any) => (
-        <Tag color={r.status === 'completed' ? 'success' : r.status === 'cancelled' ? 'default' : r.status === 'pending_approval' ? 'orange' : 'processing'}>{r.statusLabel ?? r.status}</Tag>) },
+    { title: tx("الحالة"), key: 'st', width: 190, render: (_: any, r: any) => (<>
+        <Tag color={r.status === 'completed' ? 'success' : r.status === 'cancelled' ? 'default' : r.status === 'pending_approval' ? 'orange' : 'processing'}>{r.statusLabel ?? r.status}</Tag>
+          {r.onHold && <Tooltip title={r.holdReasonText}><Tag color="warning" icon={<StopOutlined />}>{tx("معلّق")}</Tag></Tooltip>}
+          {r.isAuto && <Tag color="geekblue">{tx("تلقائي")}</Tag>}</>) },
     { title: tx("تاريخ الطلب"), dataIndex: 'requestDate', width: 110, render: d10 },
   ];
 
@@ -221,8 +223,8 @@ function AlertsTab({ reloadKey, onChanged }: { reloadKey: number; onChanged: () 
   const check = async () => {
     setChecking(true);
     try {
-      const r = await api<{ checked: number; sent: number; withheld: number; resolved: number }>('/refill-alerts/check', { method: 'POST' });
-      message.success(tx("تم الفحص: {0} خزان — {1} تنبيه أُرسل، {2} محجوب", [r.checked, r.sent, r.withheld]));
+      const r = await api<{ checked: number; sent: number; withheld: number; resolved: number; created?: number }>('/refill-alerts/check', { method: 'POST' });
+      message.success(tx("تم الفحص: {0} خزان — {1} تنبيه أُرسل، {2} محجوب، {3} طلب أُنشئ", [r.checked, r.sent, r.withheld, r.created ?? 0]));
       onChanged(); load();
     } catch (e) { message.error(errorMessage(e)); }
     setChecking(false);
@@ -256,6 +258,8 @@ function AlertsTab({ reloadKey, onChanged }: { reloadKey: number; onChanged: () 
       <Alert type="info" showIcon icon={<SafetyCertificateOutlined />} style={{ marginBottom: 12 }}
         message={tx("يُرسل تنبيه التعبئة (البوابة وتطبيق الجوال) فقط عندما يحتاج خزان المبنى إلى تعبئة وتكون شهادة عدم الممانعة (NOC) والاستيفاء ساريتين كلتاهما في تاريخ التنبيه. إذا كانت إحداهما غير موجودة أو منتهية يُحجب التنبيه.")}
         description={tx("أضف الشهادتين من ملف المبنى ← الدفاع المدني (نوع الشهادة: NOC أو استيفاء). يُعاد الفحص كل 15 دقيقة، وبعد كل قراءة مستوى، وبعد أي تعديل على الشهادتين.")} />
+      <Alert type="info" showIcon icon={<FireOutlined />} style={{ marginBottom: 12 }}
+        message={tx("عند وصول خزان المبنى إلى مستوى التعبئة ينشئ النظام طلب التعبئة تلقائياً (حتى 80% من السعة ويمكن تعديل الكمية). إذا لم تكن المستندات سارية يُنشأ الطلب معلّقاً ويُفعَّل تلقائياً عند تجديدها.")} />
       <Space wrap style={{ marginBottom: 12 }}>
         <Segmented value={status} onChange={v => setStatus(v as any)}
           options={[{ value: 'all', label: tx("الكل") }, { value: 'sent', label: tx("مرسلة") }, { value: 'withheld', label: tx("محجوبة") }]} />
@@ -396,8 +400,8 @@ function StationsTab({ reloadKey, canManage, isAr, onChanged, onNewRequest, onOp
         okText={tx("حفظ")} cancelText={tx("إلغاء")} onCancel={() => setEditing(null)} destroyOnClose width={620}>
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="nameAr" label={tx("اسم المحطة")} rules={[{ required: true, whitespace: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("اسم المحطة (عربي)")} rules={[arabicRule, { required: true, whitespace: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}>
               <Form.Item name="branchId" label={tx("الفرع")} rules={[{ required: true, message: tx("الرجاء اختيار الفرع") }]}>
                 <Select options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) || b.code }))} />

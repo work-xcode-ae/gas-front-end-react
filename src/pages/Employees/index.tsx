@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Button, Card, Col, DatePicker, Drawer, Empty, Form, Input, Modal, Popconfirm, Row, Select, Space, Switch, Table, Tag, Typography, message, Descriptions, Avatar,
+  Button, Card, Col, DatePicker, Drawer, Empty, Form, Input, Modal, Popconfirm, Row, Select, Space, Switch, Table, Tag, Typography, message, Descriptions, Avatar, Tabs,
 } from 'antd';
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, TeamOutlined, UserOutlined, LinkOutlined, ToolOutlined, IdcardOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { useReference, locName } from '../../api/reference';
-import { phoneRule, emiratesIdRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, arabicRule, englishRule } from '../../utils/validators';
+import EmployeeHr from './EmployeeHr';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -166,8 +167,8 @@ const EmployeesPage: React.FC = () => {
         confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnClose width={680}>
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="employeeNo" label={tx("الرقم الوظيفي")} extra={editing === 'new' ? tx("يُولَّد تلقائياً إن تُرك فارغاً") : undefined}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="jobTitle" label={tx("المسمى الوظيفي")}><Input /></Form.Item></Col>
             <Col span={12}><Form.Item name="departmentId" label={tx("القسم")}><Select allowClear options={departments.map(d => ({ value: d.id, label: d.label }))} /></Form.Item></Col>
@@ -185,10 +186,10 @@ const EmployeesPage: React.FC = () => {
         </Form>
       </Modal>
 
-      <Drawer open={!!viewing} width={560} onClose={() => setViewing(null)} title={<Space><IdcardOutlined style={{ color: PRIMARY }} />{eName(viewing)}</Space>}
+      <Drawer open={!!viewing} width={can('payroll.view') ? Math.min(window.innerWidth - 24, 820) : 560} onClose={() => setViewing(null)} title={<Space><IdcardOutlined style={{ color: PRIMARY }} />{eName(viewing)}</Space>}
         extra={canManage && viewing && <Button size="small" icon={<EditOutlined />} onClick={() => { const v = viewing; setViewing(null); open(v); }}>{tx("تعديل")}</Button>}>
         {viewing && (
-          <>
+          <Tabs items={[{ key: 'info', label: tx("البيانات"), children: <>
             <Descriptions column={1} size="small" bordered labelStyle={{ width: 150 }}>
               <Descriptions.Item label={tx("الرقم الوظيفي")}>{viewing.employeeNo ?? '—'}</Descriptions.Item>
               <Descriptions.Item label={tx("الاسم بالإنجليزية")}>{viewing.nameEn ?? '—'}</Descriptions.Item>
@@ -209,7 +210,7 @@ const EmployeesPage: React.FC = () => {
                 { title: tx("الأصل"), key: 'n', render: (_, a) => a.nameAr ?? a.nameEn },
                 { title: tx("الرقم التسلسلي"), dataIndex: 'serialNo', render: v => v ?? '—' },
               ]} />
-          </>
+          </> }, ...(can('payroll.view') ? [{ key: 'hr', label: tx("الراتب والإجازات والسجلات"), children: <EmployeeHr employeeId={viewing.id} /> }] : [])]} />
         )}
       </Drawer>
     </div>

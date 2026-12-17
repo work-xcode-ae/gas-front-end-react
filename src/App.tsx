@@ -25,6 +25,8 @@ import ReportsPage from './pages/Reports';
 import UsersPage from './pages/Users';
 import SettingsPage from './pages/Settings';
 import VehiclesPage from './pages/Vehicles';
+import TestBanner from './components/layout/TestBanner';
+import TankersPage from './pages/Tankers';
 import EmployeesPage from './pages/Employees';
 import AssetsPage from './pages/Assets';
 import AccountingPage from './pages/Accounting';
@@ -61,6 +63,7 @@ const AppContent: React.FC = () => {
       }}
     >
       <BrowserRouter>
+        <TestBanner />
         <AuthProvider>
         <Routes>
         <Route path="/login" element={<LoginPage />} />
@@ -87,6 +90,7 @@ const AppContent: React.FC = () => {
             <Route path="/users" element={<UsersPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/vehicles" element={<VehiclesPage />} />
+            <Route path="/tankers" element={<TankersPage />} />
             <Route path="/employees" element={<EmployeesPage />} />
             <Route path="/assets" element={<AssetsPage />} />
             <Route path="/accounting" element={<AccountingPage />} />

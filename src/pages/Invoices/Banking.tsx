@@ -15,7 +15,7 @@ import { api, errorMessage } from '../../api/client';
 import { useReference } from '../../api/reference';
 import { useAuth } from '../../auth/AuthContext';
 import { PRIMARY, DARK, GOLD } from './shared';
-import { ibanRule } from '../../utils/validators';
+import { ibanRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 dayjs.extend(customParseFormat);
@@ -85,8 +85,8 @@ function AccountModal({ open, row, onClose, onSaved }: { open: boolean; row: Ban
         <Row gutter={12}>
           <Col span={8}><Form.Item name="accountType" label={tx("النوع")} rules={[{ required: true }]}>
             <Select options={Object.entries(TYPE).map(([k, t]) => ({ value: k, label: t.label }))} /></Form.Item></Col>
-          <Col span={8}><Form.Item name="nameAr" label={tx("الاسم")} rules={[{ required: true, message: tx("مطلوب") }]}><Input placeholder={tx("مثال: بنك الإمارات دبي الوطني — جاري")} /></Form.Item></Col>
-          <Col span={8}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+          <Col span={8}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input placeholder={tx("مثال: بنك الإمارات دبي الوطني — جاري")} /></Form.Item></Col>
+          <Col span={8}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
           {type === 'bank' && (
             <>
               <Col span={8}><Form.Item name="bankName" label={tx("البنك")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>

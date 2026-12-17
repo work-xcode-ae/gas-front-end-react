@@ -4,6 +4,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { clearReferenceCache } from '../../api/reference';
 import { useAuth } from '../../auth/AuthContext';
+import { arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -104,8 +105,8 @@ export default function LookupListSettings({ typeCode, title, hint }: Props) {
       <Modal open={editing != null} title={editing === 'new' ? tx("بند جديد") : tx("تعديل البند")} okText={tx("حفظ")} cancelText={tx("إلغاء")}
         onOk={save} confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnClose>
         <Form form={form} layout="vertical">
-          <Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
-          <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item>
+          <Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item>
+          <Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item>
           {editing === 'new' && <Form.Item name="code" label={tx("الرمز (اختياري)")}><Input dir="ltr" placeholder="auto" /></Form.Item>}
           <Space>
             <Form.Item name="sortOrder" label={tx("الترتيب")}><InputNumber min={0} /></Form.Item>

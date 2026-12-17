@@ -124,6 +124,7 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
     { key: '/maintenance', icon: <ThunderboltOutlined />, label: t('nav.maintenance') },
     { key: '/reports', icon: <BarChartOutlined />, label: t('nav.reports') },
     { key: '/users', icon: <UserOutlined />, label: t('nav.users') },
+    { key: '/tankers', icon: <CarOutlined />, label: tx("صهاريج الغاز") },
     { key: '/vehicles', icon: <CarOutlined />, label: tx("إدارة المركبات") },
     { key: '/employees', icon: <TeamOutlined />, label: tx("الموظفون") },
     { key: '/assets', icon: <AppstoreOutlined />, label: tx("إدارة الأصول") },

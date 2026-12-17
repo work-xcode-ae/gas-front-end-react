@@ -28,16 +28,6 @@ export const JOURNAL_STATUS: Record<string, { label: string; color: string }> = 
   draft: { label: tx("مسودة"), color: 'default' }, posted: { label: tx("مرحّل"), color: 'success' }, reversed: { label: tx("معكوس"), color: 'volcano' },
 };
 
-/** Print only the element with class «print-sheet». */
-export const PRINT_CSS = `
-@media print {
-  body * { visibility: hidden !important; }
-  .print-sheet, .print-sheet * { visibility: visible !important; }
-  .print-sheet { position: absolute; inset: 0 0 auto 0; width: 100%; padding: 16px; background: #fff; direction: rtl; }
-  .no-print { display: none !important; }
-  @page { size: A4; margin: 10mm; }
-}`;
-
 /** Download rows as a UTF-8 CSV that Excel opens with Arabic text. */
 export function downloadCsv(fileName: string, head: string[], rows: (string | number | null | undefined)[][]) {
   const csv = '﻿' + [head, ...rows].map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');

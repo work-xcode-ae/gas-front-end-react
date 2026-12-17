@@ -15,6 +15,7 @@ import BuildingProfile from '../Buildings/BuildingProfile';
 import { InvoiceRefillModal, PRIMARY, money, litres, d10 } from './forms';
 import RestaurantProfile from './RestaurantProfile';
 import PremisesWizard from './PremisesWizard';
+import { ReadyCylinders } from './Cylinders';
 import { tx } from '../../utils/tx';
 
 const { Title, Text } = Typography;
@@ -45,7 +46,7 @@ export default function RestaurantsPage() {
   const [branchId, setBranchId] = useState<number>();
   const [buildingId, setBuildingId] = useState<number>();
   const [active, setActive] = useState<'all' | 'true' | 'false'>('true');
-  const [view, setView] = useState<'list' | 'ready'>('list');
+  const [view, setView] = useState<'list' | 'ready' | 'cylinders'>('list');
   const [ready, setReady] = useState<PremisesRefillRow[]>([]);
   const [readyLoading, setReadyLoading] = useState(false);
   const [invoiceRow, setInvoiceRow] = useState<PremisesRefillRow | null>(null);
@@ -77,8 +78,8 @@ export default function RestaurantsPage() {
   const closeRestaurant = () => { setOpen(null); if (params.get('id')) { params.delete('id'); setParams(params, { replace: true }); } reload(); };
 
   const kpiCards = [
-    { title: tx("إجمالي المطاعم"), value: kpis?.total ?? 0, sub: tx("{0} نشطة · في {1} مبنى", [kpis?.active ?? 0, buildings.length]), color: PRIMARY, bg: PRIMARY_LIGHT, icon: <ShopOutlined /> },
-    { title: tx("مطاعم لديها عقد نشط"), value: kpis?.withContract ?? 0, sub: tx("{0} نشطة بلا عقد", [Math.max(0, (kpis?.active ?? 0) - (kpis?.withContract ?? 0))]), color: '#13c2c2', bg: '#e6fffb', icon: <FileProtectOutlined /> },
+    { title: tx("إجمالي المطاعم"), value: kpis?.total ?? 0, sub: tx("{0} نشطة · في {1} مبنى · {2} مستقلة", [kpis?.active ?? 0, buildings.length, kpis?.standalone ?? 0]), color: PRIMARY, bg: PRIMARY_LIGHT, icon: <ShopOutlined /> },
+    { title: tx("مطاعم لديها عقد نشط"), value: kpis?.withContract ?? 0, sub: tx("{0} نشطة بلا عقد", [Math.max(0, (kpis?.active ?? 0) - (kpis?.withContract ?? 0) - (kpis?.cylinder ?? 0))]), color: '#13c2c2', bg: '#e6fffb', icon: <FileProtectOutlined /> },
     { title: tx("خزانات منخفضة"), value: kpis?.lowTanks ?? 0, sub: tx("من أصل {0} خزان", [kpis?.tanks ?? 0]), color: '#ff4d4f', bg: '#fff1f0', icon: <WarningOutlined /> },
     { title: tx("تعبئات جاهزة للفوترة"), value: kpis?.readyToInvoice ?? 0, sub: tx("{0} · مفوتر هذا الشهر {1}", [litres(kpis?.readyLitres), money(kpis?.invoicedThisMonth)]), color: '#fa8c16', bg: '#fff7e6', icon: <FireOutlined />, onClick: () => setView('ready') },
   ];
@@ -98,7 +99,9 @@ export default function RestaurantsPage() {
       count: withTanks.length,
     };
   }, [chartRows]);
-  const withContract = chartRows.filter(r => r.contractNo).length;
+  // the price-per-litre contract does not apply to restaurants supplied by cylinders
+  const contractRows = chartRows.filter(r => r.supplyMode !== 'cylinder');
+  const withContract = contractRows.filter(r => r.contractNo).length;
 
   if (hostBuilding) {
     return (
@@ -125,7 +128,7 @@ export default function RestaurantsPage() {
           </div>
           <div>
             <Title level={4} style={{ margin: 0, color: '#1a1a2e' }}>{tx("المطاعم")}</Title>
-            <Text type="secondary" style={{ fontSize: 13 }}>{tx("مطاعم داخل المباني: المالك والمخولون بالتوقيع — خزان خاص لكل مطعم والفاتورة لكل تعبئة حسب سعر اللتر")}</Text>
+            <Text type="secondary" style={{ fontSize: 13 }}>{tx("المطاعم داخل المباني والمستقلة: المالك والمخولون بالتوقيع — خزان خاص أو أسطوانات والفاتورة لكل تعبئة حسب سعر اللتر")}</Text>
           </div>
         </div>
         <Space>
@@ -168,8 +171,8 @@ export default function RestaurantsPage() {
         </Col>
         <Col xs={24} md={9}>
           <Card title={<Text strong style={{ fontSize: 14 }}>{tx("تغطية عقود التوريد")}</Text>} style={{ ...cardStyle, height: '100%' }} styles={{ body: { paddingTop: 8 } }}>
-            {chartRows.length > 0
-              ? <ReactApexChart type="donut" height={220} series={[withContract, chartRows.length - withContract]}
+            {contractRows.length > 0
+              ? <ReactApexChart type="donut" height={220} series={[withContract, contractRows.length - withContract]}
                   options={{ labels: [tx("لديها عقد"), tx("بلا عقد")], colors: [PRIMARY, '#ff4d4f'], legend: { position: 'bottom' }, chart: { fontFamily: 'inherit' },
                     plotOptions: { pie: { donut: { size: '68%', labels: { show: true, total: { show: true, label: tx("المطاعم") } } } } } } as any} />
               : <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Text type="secondary">{tx("لا توجد مطاعم بعد")}</Text></div>}
@@ -183,6 +186,7 @@ export default function RestaurantsPage() {
           <Segmented value={view} onChange={v => setView(v as any)} options={[
             { value: 'list', label: tx("قائمة المطاعم") },
             { value: 'ready', label: <span><FireOutlined /> {tx("جاهزة للفوترة")} {kpis?.readyToInvoice ? `(${kpis.readyToInvoice})` : ''}</span> },
+            { value: 'cylinders', label: <span><FileDoneOutlined /> {tx("أسطوانات للفوترة")}</span> },
           ]} />
           <span style={{ marginInlineEnd: 'auto' }} />
           {view === 'list' && <>
@@ -209,9 +213,10 @@ export default function RestaurantsPage() {
                   <a onClick={e => { e.stopPropagation(); openRestaurant(r.id); }} style={{ fontWeight: 600, color: PRIMARY }}>{r.name}</a>
                   {r.branch && <div style={{ fontSize: 11, color: '#999' }}>{r.branch}</div>}
                 </div>) },
-              { title: tx("المبنى / الوحدة"), key: 'building', render: (_, r) => (
+              { title: tx("المبنى / الوحدة"), key: 'building', render: (_, r) => !r.buildingId
+                ? <div><Tag color="geekblue">{tx("مستقل")}</Tag>{r.zone && <div style={{ fontSize: 11, color: '#999' }}>{r.zone}</div>}</div> : (
                 <div>
-                  <a onClick={e => { e.stopPropagation(); setHostBuilding(r.buildingId); }} style={{ color: '#555' }}><BankOutlined /> {r.buildingCode}</a>
+                  <a onClick={e => { e.stopPropagation(); setHostBuilding(r.buildingId!); }} style={{ color: '#555' }}><BankOutlined /> {r.buildingCode}</a>
                   <div style={{ fontSize: 11, color: '#999' }}>{r.building}{r.unitNo ? tx(" · وحدة {0}", [r.unitNo]) : ''}</div>
                 </div>) },
               { title: tx("المالك"), key: 'owner', render: (_, r) => <div>{r.owner ?? '—'}{r.ownerPhone && <div dir="ltr" style={{ fontSize: 11, color: '#999', textAlign: 'start' }}>{r.ownerPhone}</div>}</div> },
@@ -222,17 +227,18 @@ export default function RestaurantsPage() {
                     <Progress percent={Number(r.levelPct ?? 0)} size="small" status={Number(r.levelPct) < 25 ? 'exception' : 'normal'} strokeColor={Number(r.levelPct) < 25 ? undefined : PRIMARY} />
                     <div style={{ fontSize: 11, color: '#999' }}><DatabaseOutlined /> {r.tanks} · {litres(r.levelLitres)} / {litres(r.capacityLitres)}</div>
                   </div>
+                : r.supplyMode === 'cylinder' ? <a onClick={e => { e.stopPropagation(); openRestaurant(r.id, 'cylinders'); }}>{tx("{0} أسطوانة لديه", [r.cylindersHeld ?? 0])}</a>
                 : <Text type="secondary">—</Text> },
               { title: tx("العقد / سعر اللتر"), key: 'contract', render: (_, r) => r.contractNo
                 ? <div><Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{r.contractNo}</Text><div style={{ fontSize: 12 }}><Text strong>{Number(r.pricePerLitre).toLocaleString()}</Text> {tx("د.إ/لتر")}</div></div>
-                : <Tag color="red">{tx("بلا عقد")}</Tag> },
+                : r.supplyMode === 'cylinder' ? <Tag color="blue">{tx("أسطوانات غاز")}</Tag> : <Tag color="red">{tx("بلا عقد")}</Tag> },
               { title: tx("جاهزة للفوترة"), dataIndex: 'readyToInvoice', width: 110, align: 'center' as const, render: v => v > 0 ? <Tag color="orange">{v}</Tag> : '—' },
               { title: tx("المفوتر"), dataIndex: 'invoicedTotal', render: v => money(v) },
               { title: tx("الحالة"), dataIndex: 'isActive', width: 90, render: v => v ? <Tag color="green" icon={<CheckCircleOutlined />}>{tx("نشط")}</Tag> : <Tag>{tx("موقوف")}</Tag> },
               { title: '', key: 'act', width: 50, render: (_, r) => <Tooltip title={tx("عرض الملف الكامل")}><Button size="small" type="text" icon={<EyeOutlined />} style={{ color: PRIMARY }}
                   onClick={e => { e.stopPropagation(); openRestaurant(r.id); }} /></Tooltip> },
             ]} />
-        ) : (
+        ) : view === 'cylinders' ? <ReadyCylinders onOpen={id => openRestaurant(id, 'cylinders')} onChanged={reload} /> : (
           <Table<PremisesRefillRow> rowKey="refillRequestId" loading={readyLoading} dataSource={ready} scroll={{ x: 1000 }} style={{ padding: '0 4px' }}
             locale={{ emptyText: <Empty description={tx("لا توجد تعبئات مُسلَّمة بانتظار الفاتورة")} /> }}
             columns={[

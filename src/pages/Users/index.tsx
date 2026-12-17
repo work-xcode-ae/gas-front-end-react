@@ -12,7 +12,7 @@ import { api, errorMessage, type Paged } from '../../api/client';
 import SessionsModal from '../../components/SessionsModal';
 import { useReference, locName } from '../../api/reference';
 import { useAuth } from '../../auth/AuthContext';
-import { phoneRule } from '../../utils/validators';
+import { phoneRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -174,8 +174,8 @@ function UsersTab({ roles, canManage }: { roles: RoleRow[]; canManage: boolean }
         confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnClose width={640}>
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="email" label={tx("البريد الإلكتروني (اسم الدخول)")} rules={[{ required: true, message: tx("مطلوب") }, { type: 'email', message: tx("بريد غير صحيح") }]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>
             {editing === 'new' && (
@@ -287,8 +287,8 @@ function RolesTab({ roles, reload, canManage }: { roles: RoleRow[]; reload: () =
               <Row gutter={12}>
                 <Col span={8}><Form.Item name="code" label={tx("الرمز")} rules={[{ required: true, message: tx("مطلوب") }, { pattern: /^[A-Za-z0-9_]+$/, message: tx("حروف إنجليزية وأرقام فقط") }]}>
                   <Input dir="ltr" disabled={isAdminRole} style={{ textTransform: 'uppercase' }} /></Form.Item></Col>
-                <Col span={8}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-                <Col span={8}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+                <Col span={8}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+                <Col span={8}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
               </Row>
             </Form>
             {groups.length === 0 ? <Spin /> : (

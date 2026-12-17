@@ -59,6 +59,7 @@ import type { SupplyContractRecord } from './GasContractDrawer';
 import type { MeterServiceType } from './MeterServiceModal';
 import type { MeterRecord } from './meterTypes';
 import { HistoryButton, useTrackView } from '../../components/history/RecordHistory';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
 import { tx } from '../../utils/tx';
 
 const { Title, Text, Paragraph } = Typography;
@@ -1454,6 +1455,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
                       )}
                       <Button size="small" block icon={<PrinterOutlined />} style={{ borderRadius: 6, fontSize: 11, marginTop: 8 }}
                         onClick={() => printAmcContract(openPrintWindow(), Number(c.id))}>{tx("طباعة العقد")}</Button>
+                      {buildingId && <div style={{ marginTop: 6, textAlign: 'center' }}><SignedTag contract={c} /> <ContractSignButton size="small" contract={{ ...c, id: Number(c.id) }} canManage={can('amc.manage')} onChanged={() => setLiveKey(k => k + 1)} /></div>}
                       <Divider style={{ margin: '8px 0' }} />
                       {isExpired ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -3127,7 +3129,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
                 <Form.Item name="startDate" label={tx("بداية العقد الجديد")} rules={[{ required: true }]}><DatePicker /></Form.Item>
                 <Form.Item name="endDate" label={tx("نهاية العقد الجديد")} rules={[{ required: true }]}><DatePicker /></Form.Item>
               </Space>
-              <Form.Item name="annualValue" label={tx("القيمة السنوية (د.إ)")}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+              <Form.Item name="annualValue" label={tx("القيمة السنوية (د.إ)")}><InputNumber min={0} disabled={!can('contracts.price')} style={{ width: '100%' }} /></Form.Item>
             </>
           )}
         </Form>

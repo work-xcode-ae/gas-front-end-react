@@ -6,7 +6,7 @@ import { api, errorMessage, type Paged } from '../../api/client';
 import { postReceipt } from '../../api/receipts';
 import { useReference, locName } from '../../api/reference';
 import { METHODS, money } from './shared';
-import { phoneRule, dupContactRule } from '../../utils/validators';
+import { phoneRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -49,8 +49,8 @@ export function CustomerFormModal({ open, customer, onClose, onSaved }: { open: 
       {!customer && <Alert type="info" showIcon style={{ marginBottom: 12, fontSize: 12 }} message={tx("لربط العميل بوحدة وعقد توريد استخدم «عقد جديد» من صفحة عقود الغاز أو من ملف الوحدة.")} />}
       <Form form={form} layout="vertical">
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="nameAr" label={tx("الاسم")} rules={[{ required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
           <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule, dupContactRule('phone', customer?.id)]}><Input dir="ltr" placeholder="+971 5X XXX XXXX" /></Form.Item></Col>
           <Col span={12}><Form.Item name="email" label={tx("البريد")} rules={[{ type: 'email', message: tx("بريد غير صحيح") }, dupContactRule('email', customer?.id)]}><Input dir="ltr" /></Form.Item></Col>
           <Col span={12}><Form.Item name="emiratesId" label={tx("الهوية الإماراتية / الرخصة")}><Input dir="ltr" placeholder="784-XXXX-XXXXXXX-X" /></Form.Item></Col>

@@ -10,7 +10,7 @@ import {
 import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
-import { phoneRule } from '../../utils/validators';
+import { phoneRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -291,8 +291,8 @@ const VehiclesPage: React.FC = () => {
         <Form form={dForm} layout="vertical">
           {ownerFields(dForm)}
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="licenseNo" label={tx("رقم الرخصة")}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="licenseExpiry" label={tx("انتهاء الرخصة")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>

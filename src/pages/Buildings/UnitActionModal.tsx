@@ -17,7 +17,8 @@ import { openPrintWindow, printInvoice, printReceipt, printSupplyContract } from
 import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { serviceTypeOptions, toTermInputs, usageTypeOptions, type ContractTermItem } from '../../api/terms';
 import ServiceRequestTracker, { AssigneePicker, PRIORITY_STYLE, SR_FLOW_CSS, SrFlow, useAssignees } from './ServiceRequestTracker';
-import { phoneRule, emiratesIdRule, dupContactRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
+import SettlementAccountFields, { settlementAccount } from '../../components/SettlementAccountFields';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -353,7 +354,7 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
       }
       if (action === 'terminate') {
         const r = await api<{ invoiceId?: number | null }>(`/supply-contracts/${unit.contractId}/terminate`, { body: {
-          date: dateStr(v.date), reason: v.reason?.trim(), closingReading: unit.meterId ? v.closingReading : undefined, issueFinalInvoice: !!v.finalInvoice,
+          date: dateStr(v.date), reason: v.reason?.trim(), closingReading: unit.meterId ? v.closingReading : undefined, issueFinalInvoice: !!v.finalInvoice, ...settlementAccount(v),
         } });
         message.success(tx("تم إنهاء العقد {0} — الوحدة {1} أصبحت شاغرة", [unit.contractNo ?? '', unit.no]));
         if (r?.invoiceId) { if (printWin) printInvoice(printWin, r.invoiceId, ctx); }
@@ -548,8 +549,8 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                     <>
                       <Section icon={<UserOutlined />} title={tx("البيانات الشخصية")}>
                         <Row gutter={12}>
-                          <Col xs={24} md={12}><Form.Item name="nameAr" label={tx("الاسم الكامل (عربي)")} rules={[{ required: true, whitespace: true, message: tx("الرجاء إدخال الاسم") }]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder={tx("مثال: أحمد علي محمد")} /></Form.Item></Col>
-                          <Col xs={24} md={12}><Form.Item name="nameEn" label="Full name (English)"><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder="e.g. Ahmed Ali" style={{ direction: 'ltr' }} /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="nameAr" label={tx("الاسم الكامل (عربي)")} rules={[arabicRule, { required: true, whitespace: true, message: tx("الرجاء إدخال الاسم") }]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder={tx("مثال: أحمد علي محمد")} /></Form.Item></Col>
+                          <Col xs={24} md={12}><Form.Item name="nameEn" label="Full name (English)" rules={[englishRule]}><Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder="e.g. Ahmed Ali" style={{ direction: 'ltr' }} /></Form.Item></Col>
                           <Col xs={24} md={12}><Form.Item name="emiratesId" label={tx("رقم الهوية الإماراتية")} rules={[emiratesIdRule]}><Input prefix={<IdcardOutlined style={{ color: '#bbb' }} />} placeholder="784-YYYY-XXXXXXX-X" style={{ direction: 'ltr' }} /></Form.Item></Col>
                           <Col xs={24} md={12}><Form.Item name="nationality" label={tx("الجنسية")}><Select showSearch optionFilterProp="label" options={lk('NATIONALITY')} /></Form.Item></Col>
                         </Row>
@@ -980,6 +981,10 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                   </Form.Item>
                 </Section>
               )}
+              <Section icon={<DollarOutlined />} title={tx("حساب المستأجر للتسوية")} tone="#1565c0"
+                hint={tx("رقم الآيبان لإعادة باقي التأمين — اختياري هنا، ومطلوب عند التسوية بتحويل بنكي")}>
+                <SettlementAccountFields />
+              </Section>
               <Section icon={<StopOutlined />} title={tx("بيانات الإنهاء")} hint={tx("تصبح الوحدة شاغرة ويبقى العداد مركّباً فيها")} tone="#c62828">
                 <Row gutter={12}>
                   <Col xs={24} md={12}><Form.Item name="date" label={tx("تاريخ الإنهاء")} rules={[{ required: true, message: tx("مطلوب") }]}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>

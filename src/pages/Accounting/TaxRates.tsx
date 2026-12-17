@@ -7,6 +7,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { api, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { AccountSelect, useAccounts, money, PRIMARY } from './shared';
+import { arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -23,7 +24,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
 /** Tax codes with validity periods: each code has versions (rate valid from … to). */
 export default function TaxRates() {
   const { can } = useAuth();
-  const manage = can('accounting.manage');
+  const manage = can('accounting.manage') && can('contracts.price');   // M-05
   const accounts = useAccounts();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -197,8 +198,8 @@ export default function TaxRates() {
         <Form form={form} layout="vertical">
           <Row gutter={12}>
             <Col span={8}><Form.Item name="code" label={tx("الرمز")} rules={[{ required: true }]}><Input placeholder="VAT-STD" disabled={edit?.usedLines > 0} style={{ textTransform: 'uppercase' }} /></Form.Item></Col>
-            <Col span={8}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[{ required: true }]}><Input /></Form.Item></Col>
-            <Col span={8}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")}><Input /></Form.Item></Col>
+            <Col span={8}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true }]}><Input /></Form.Item></Col>
+            <Col span={8}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")} rules={[englishRule]}><Input /></Form.Item></Col>
             <Col span={8}><Form.Item name="category" label={tx("الفئة")} rules={[{ required: true }]}>
               <Select disabled={edit?.usedLines > 0} onChange={c => { if (c !== 'standard' && c !== 'reverse_charge') form.setFieldValue('rate', 0); }}
                 options={Object.entries(TAX_CATEGORIES).map(([value, x]) => ({ value, label: x.label }))} /></Form.Item></Col>

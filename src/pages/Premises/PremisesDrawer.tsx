@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
 import { Drawer, Tabs, Descriptions, Tag, Table, Button, Space, Typography, Spin, Row, Col, Popconfirm, Progress, Empty, Modal, Form, InputNumber, Input, DatePicker, Tooltip, message } from 'antd';
 import { EditOutlined, StopOutlined, PlayCircleOutlined, DeleteOutlined, PlusOutlined, FireOutlined, FileDoneOutlined, FileProtectOutlined, TeamOutlined,
   HomeOutlined, ShopOutlined, ReloadOutlined, DashboardOutlined, BankOutlined } from '@ant-design/icons';
@@ -165,9 +166,10 @@ export default function PremisesDrawer({ id, onClose, onChanged }: { id: number 
           { title: 'الضريبة', dataIndex: 'taxCode', render: v => v ?? 'افتراضي' },
           { title: 'الموقّع', dataIndex: 'signedByName', render: (v, c) => <span>{v ?? '—'}{c.signedDate && <div style={{ fontSize: 11, color: '#888' }}>{d10(c.signedDate)}</div>}</span> },
           { title: 'المفوتر', render: (_, c) => <span>{money(c.invoicedTotal)}<div style={{ fontSize: 11, color: '#888' }}>{litres(c.invoicedLitres)}</div></span> },
-          { title: 'الحالة', dataIndex: 'status', render: v => <Tag color={CONTRACT_STATUS[v]?.color}>{CONTRACT_STATUS[v]?.label ?? v}</Tag> },
+          { title: 'الحالة', dataIndex: 'status', render: (v, c) => <Space size={2} wrap><Tag color={CONTRACT_STATUS[v]?.color}>{CONTRACT_STATUS[v]?.label ?? v}</Tag><SignedTag contract={c} /></Space> },
           { title: '', render: (_, c) => canManage && c.status === 'active' ? <Space size={0}>
-            <Button type="text" size="small" icon={<EditOutlined />} onClick={() => { setEditContract(c); setContractOpen(true); }} />
+            <ContractSignButton iconOnly contract={c} canManage={canManage} onChanged={changed} />
+            <Button type="text" size="small" disabled={c.isSigned} icon={<EditOutlined />} onClick={() => { setEditContract(c); setContractOpen(true); }} />
             <Button type="text" size="small" danger icon={<StopOutlined />} onClick={() => terminate(c)} />
           </Space> : <HistoryButton entityType="DeliveryContract" id={c.id} label={null} type="text" /> },
         ]} />

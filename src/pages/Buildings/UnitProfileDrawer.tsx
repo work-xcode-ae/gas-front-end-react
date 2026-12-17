@@ -17,6 +17,8 @@ import UnitActionModal, { type UnitAction } from './UnitActionModal';
 import UnitMetersTab from './UnitMetersTab';
 import ContractTermsCard, { type ContractTermRow } from './ContractTermsCard';
 import { openPrintWindow, printInvoice, printReceipt, printSupplyContract } from '../../utils/printDocs';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
+import { useAuth } from '../../auth/AuthContext';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -29,7 +31,7 @@ const DANGER = '#ff4d4f';
 // ── API shapes (only the fields this window uses) ──
 interface ContractDetail {
   contract: {
-    id: number; contractNo: string; startDate: string; endDate?: string | null; status?: string; statusLabel?: string; isActive: boolean;
+    id: number; isSigned?: boolean; signedOn?: string | null; contractNo: string; startDate: string; endDate?: string | null; status?: string; statusLabel?: string; isActive: boolean;
     monthlyFee?: number; gasUnitPrice?: number | null; connectionFee?: number | null; disconnectionFee?: number | null; depositAmount?: number | null; depositPaid: boolean;
     balanceM3?: number; balanceAmount?: number; overdueAmount?: number; paymentStatus?: string; lastReading?: number | null; lastReadDate?: string | null;
   };
@@ -107,6 +109,7 @@ const READING_TYPE_TAG: Record<string, { label: string; color: string }> = {
 };
 
 const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onClose, onEdit, onDelete, onToggleActive, onChanged, openAction }) => {
+  const { can } = useAuth();
   const [action, setAction] = useState<UnitAction | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   /** number of meter installations (tab label) */
@@ -359,7 +362,11 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
             </Row>
           </Card>
           {c && contract && (
-            <ContractTermsCard contractId={c.id} contractNo={c.contractNo} terms={contract.terms ?? []} canManage={canManage}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Text code>{c.contractNo}</Text><SignedTag contract={c} />
+              <ContractSignButton size="small" contract={c} canManage={can('contracts.manage')} onChanged={() => setRefreshKey(k => k + 1)} /></div>
+          )}
+          {c && contract && (
+            <ContractTermsCard contractId={c.id} contractNo={c.contractNo} terms={contract.terms ?? []} canManage={canManage && !c.isSigned}
               onSaved={() => setRefreshKey(k => k + 1)} />
           )}
           <Row gutter={[12, 0]}>

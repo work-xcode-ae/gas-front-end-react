@@ -21,7 +21,8 @@ import EditBuildingModal from './EditBuildingModal';
 import { useGlobalFilters } from '../../context/GlobalFilters';
 import { useSearchParams } from 'react-router-dom';
 import { premisesApi } from '../../api/premises';
-import { phoneRule, emiratesIdRule, ibanRule, idDocError, ID_DOC_ACCEPT, dupContactRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, ibanRule, idDocError, ID_DOC_ACCEPT, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
+import AreaSelect from '../../components/AreaSelect';
 import { tx } from '../../utils/tx';
 
 const { Title, Text } = Typography;
@@ -660,10 +661,10 @@ const Buildings: React.FC = () => {
                   </Text>
                   <Alert type="info" showIcon icon={<NumberOutlined />} style={{ marginBottom: 16, borderRadius: 8 }}
                     message={tx("رقم المبنى يُولَّد تلقائياً عند الحفظ (مثال: B-007)")} />
-                  <Form.Item name="name" label={tx("اسم المبنى (عربي)")} rules={[{ required: true, message: tx("الرجاء إدخال اسم المبنى بالعربي") }]}>
+                  <Form.Item name="name" label={tx("اسم المبنى (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال اسم المبنى بالعربي") }]}>
                     <Input prefix={<BankOutlined style={{ color: '#bbb' }} />} placeholder={tx("اسم المبنى بالعربي")} size="large" style={{ borderRadius: 8 }} />
                   </Form.Item>
-                  <Form.Item name="nameEn" label="Building Name (English)" rules={[{ required: true, message: 'Please enter the building name in English' }]}>
+                  <Form.Item name="nameEn" label="Building Name (English)" rules={[englishRule, { required: true, message: 'Please enter the building name in English' }]}>
                     <Input prefix={<BankOutlined style={{ color: '#bbb' }} />} placeholder="e.g. Al Amal Tower" size="large" style={{ borderRadius: 8, direction: 'ltr' }} />
                   </Form.Item>
                   <Form.Item name="branch" label={tx("الفرع")} rules={[{ required: true, message: tx("الرجاء اختيار الفرع") }]}>
@@ -744,12 +745,12 @@ const Buildings: React.FC = () => {
                             {/* Owner Names */}
                             <Row gutter={12}>
                               <Col span={12}>
-                                <Form.Item name={[ownerField.name, 'ownerName']} label={tx("اسم المالك (عربي)")} rules={[{ required: true, message: tx("الرجاء إدخال الاسم بالعربي") }]}>
+                                <Form.Item name={[ownerField.name, 'ownerName']} label={tx("اسم المالك (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال الاسم بالعربي") }]}>
                                   <Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder={tx("الاسم الكامل بالعربي")} size="large" style={{ borderRadius: 8 }} />
                                 </Form.Item>
                               </Col>
                               <Col span={12}>
-                                <Form.Item name={[ownerField.name, 'ownerNameEn']} label="Owner Name (English)" rules={[{ required: true, message: 'Please enter name in English' }]}>
+                                <Form.Item name={[ownerField.name, 'ownerNameEn']} label="Owner Name (English)" rules={[englishRule, { required: true, message: 'Please enter name in English' }]}>
                                   <Input prefix={<UserOutlined style={{ color: '#bbb' }} />} placeholder="Full name in English" size="large" style={{ borderRadius: 8, direction: 'ltr' }} />
                                 </Form.Item>
                               </Col>
@@ -920,12 +921,12 @@ const Buildings: React.FC = () => {
                                     {/* Company Names */}
                                     <Row gutter={12}>
                                       <Col span={12}>
-                                        <Form.Item name={[ownerField.name, 'companyName']} label={tx("اسم الشركة (عربي)")} rules={[{ required: true, message: tx("الرجاء إدخال اسم الشركة بالعربي") }]}>
+                                        <Form.Item name={[ownerField.name, 'companyName']} label={tx("اسم الشركة (عربي)")} rules={[arabicRule, { required: true, message: tx("الرجاء إدخال اسم الشركة بالعربي") }]}>
                                           <Input prefix={<BuildOutlined style={{ color: '#bbb' }} />} placeholder={tx("الاسم الرسمي للشركة")} size="large" style={{ borderRadius: 8 }} />
                                         </Form.Item>
                                       </Col>
                                       <Col span={12}>
-                                        <Form.Item name={[ownerField.name, 'companyNameEn']} label="Company Name (English)" rules={[{ required: true, message: 'Please enter company name in English' }]}>
+                                        <Form.Item name={[ownerField.name, 'companyNameEn']} label="Company Name (English)" rules={[englishRule, { required: true, message: 'Please enter company name in English' }]}>
                                           <Input prefix={<BuildOutlined style={{ color: '#bbb' }} />} placeholder="Official company name" size="large" style={{ borderRadius: 8, direction: 'ltr' }} />
                                         </Form.Item>
                                       </Col>
@@ -1325,8 +1326,12 @@ const Buildings: React.FC = () => {
                       </Form.Item>
                     </Col>
                     <Col span={8}>
-                      <Form.Item name="zone" label={tx("المنطقة")}>
-                        <Input placeholder={tx("مثال: المنطقة 4")} size="large" style={{ borderRadius: 8 }} />
+                      <Form.Item noStyle shouldUpdate={(prev, cur) => prev.emirate !== cur.emirate || prev.city !== cur.city}>
+                        {({ getFieldValue }) => (
+                          <Form.Item name="zone" label={tx("المنطقة")}>
+                            <AreaSelect emirateId={getFieldValue('emirate')} cityId={getFieldValue('city')} size="large" style={{ borderRadius: 8 }} />
+                          </Form.Item>
+                        )}
                       </Form.Item>
                     </Col>
                     <Col span={8}>

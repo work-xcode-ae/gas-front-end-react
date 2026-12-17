@@ -4,6 +4,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, FolderOutlined, FileTextOut
 import { api, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { ACCOUNT_TYPES, downloadCsv, flattenTree, loadAccounts } from './shared';
+import { arabicTextRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -118,8 +119,8 @@ export default function ChartOfAccounts({ onOpenLedger }: { onOpenLedger: (accou
                 onChange={(pid?: number) => { const p = flat.find(a => a.id === pid); const t = types.find(x => x.code === p?.type); if (t) form.setFieldsValue({ accountTypeId: t.id }); }} />
             </Form.Item></Col>
             <Col span={12}><Form.Item name="accountCode" label={tx("رقم الحساب")} rules={[{ required: true, message: tx("مطلوب") }]}><Input dir="ltr" /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("الاسم بالعربية")} rules={[arabicTextRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="accountTypeId" label={tx("نوع الحساب")} rules={[{ required: true, message: tx("مطلوب") }]}>
               <Select options={types.map(t => ({ value: t.id, label: ACCOUNT_TYPES[t.code]?.label ?? t.label }))} />
             </Form.Item></Col>

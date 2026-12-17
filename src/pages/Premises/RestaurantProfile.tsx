@@ -12,6 +12,7 @@ import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { api, apiUpload, authFetch, API_BASE, errorMessage, type Paged } from '../../api/client';
 import { premisesApi } from '../../api/premises';
+import { cylindersApi } from '../../api/cylinders';
 import { useAuth } from '../../auth/AuthContext';
 import { HistoryButton, useTrackView } from '../../components/history/RecordHistory';
 import { RefillRequestDrawer, NewRefillRequestModal, mapLiveRefill, type RefillRequestItem } from '../Buildings/RefillRequestDrawer';
@@ -21,6 +22,8 @@ import { PremisesAmcModal } from './premisesAmc';
 import SiteContractsTab from './SiteContractsTab';
 import { RecordPaymentModal } from '../Invoices/shared';
 import { openPrintWindow, printInvoice, printDeliveryContract } from '../../utils/printDocs';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
+import { CylindersTab } from './Cylinders';
 import { tx } from '../../utils/tx';
 
 const { Title, Text } = Typography;
@@ -112,6 +115,11 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
       setRequests(reqs.flat().map(mapLiveRefill).sort((a, b) => b.requestDate.localeCompare(a.requestDate)));
       const contractIds: number[] = (d.contracts ?? []).map((c: any) => c.id);
       const inv = await Promise.all(contractIds.map(id => api<Paged<any>>('/invoices', { query: { contractId: id, pageSize: 0 } }).then(x => x.items).catch(() => [])));
+      // M-10: invoices of cylinder deliveries have no contract
+      if (d.restaurant?.supplyMode === 'cylinder' && d.owner?.id) {
+        const mine = new Set((await cylindersApi.deliveries({ premisesId: restaurantId, pageSize: 0 }).then(x => x.items).catch(() => [])).map(x => x.invoiceId).filter(Boolean));
+        if (mine.size) inv.push((await api<Paged<any>>('/invoices', { query: { tenantId: d.owner.id, type: 'gas_delivery', pageSize: 0 } }).then(x => x.items).catch(() => [])).filter((x: any) => mine.has(x.id)));
+      }
       setInvoices(inv.flat().sort((a: any, b: any) => String(b.date ?? b.issueDate).localeCompare(String(a.date ?? a.issueDate))));
       setDocs(await api<any[]>('/documents', { query: { entityType: 'restaurant', entityId: restaurantId } }).catch(() => []));
       // the restaurant's own service & maintenance contracts (not the host building's)
@@ -130,6 +138,8 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
   if (!s) return <Card style={cardStyle}><div style={{ textAlign: 'center', padding: 60 }}>{loading ? <Spin /> : <Empty />}</div></Card>;
 
   const r = s.restaurant ?? {};
+  const byCylinder = r.supplyMode === 'cylinder';
+  const cylinders = <CylindersTab premisesId={s.id} isActive={s.isActive} canManage={canManage} canInvoice={canInvoice} reloadKey={key} onChanged={changed} />;
   const cap = tanks.reduce((n, t) => n + Number(t.capacityLitres ?? 0), 0);
   const lvl = tanks.reduce((n, t) => n + Number(t.currentLevel ?? 0), 0);
   const pct = cap > 0 ? Math.round((lvl / cap) * 1000) / 10 : null;
@@ -199,7 +209,8 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
                 {[r.tradeName, s.code].filter(Boolean).join(' · ')}
                 {s.building && <> · <BankOutlined style={{ marginInlineEnd: 4 }} />
                   <a style={{ color: '#ffe58f' }} onClick={() => onOpenBuilding?.(s.building.id)}>{s.building.code} — {s.building.name}</a>{s.unit ? tx(" · وحدة {0}", [s.unit.unitNo]) : ''}</>}
-                {(s.building?.city || s.branch) && <> · <EnvironmentOutlined style={{ marginInlineEnd: 4 }} />{[s.building?.city, s.branch].filter(Boolean).join(tx("، "))}</>}
+                {!s.building && <> · {tx("مستقل")}</>}
+                {(s.building?.city || r.city || s.branch) && <> · <EnvironmentOutlined style={{ marginInlineEnd: 4 }} />{[s.building?.city ?? r.city, r.area, s.branch].filter(Boolean).join(tx("، "))}</>}
               </Text>
             </div>
           </div>
@@ -224,7 +235,7 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
           { label: tx("جاهزة للفوترة"), value: ready.length, icon: <FileDoneOutlined /> },
           { label: tx("المخولون بالتوقيع"), value: signers.length, icon: <TeamOutlined /> },
           { label: tx("سعر اللتر"), value: active ? Number(active.pricePerLitre).toLocaleString() : '—', icon: <FileProtectOutlined /> },
-        ].map((k, i) => (
+        ].filter((_, i) => !byCylinder || i === 4).map((k, i) => (
           <Col key={i} flex="1" style={{ textAlign: 'center', borderRight: i < 5 ? '1px solid rgba(255,255,255,0.15)' : undefined, padding: '2px 8px',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>{k.icon} {k.label}</span>
@@ -246,10 +257,11 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
         { title: tx("الضريبة"), dataIndex: 'taxCode', render: x => x ?? tx("افتراضي") },
         { title: tx("الموقّع"), dataIndex: 'signedByName', render: (x, c) => <span>{x ?? '—'}{c.signedDate && <div style={{ fontSize: 11, color: '#888' }}>{d10(c.signedDate)}</div>}</span> },
         { title: tx("المفوتر"), render: (_, c) => <span>{money(c.invoicedTotal)}<div style={{ fontSize: 11, color: '#888' }}>{litres(c.invoicedLitres)}</div></span> },
-        { title: tx("الحالة"), dataIndex: 'status', render: x => <Tag color={CONTRACT_STATUS[x]?.color}>{CONTRACT_STATUS[x]?.label ?? x}</Tag> },
+        { title: tx("الحالة"), dataIndex: 'status', render: (x, c) => <Space size={2} wrap><Tag color={CONTRACT_STATUS[x]?.color}>{CONTRACT_STATUS[x]?.label ?? x}</Tag><SignedTag contract={c} /></Space> },
         { title: '', render: (_, c) => canManage && c.status === 'active' ? <Space size={0}>
           <Tooltip title={tx("طباعة العقد")}><Button type="text" size="small" icon={<PrinterOutlined />} onClick={() => printDeliveryContract(openPrintWindow(), c.id)} /></Tooltip>
-          <Tooltip title={tx("تعديل")}><Button type="text" size="small" icon={<EditOutlined />} onClick={() => { setEditContract(c); setContractOpen(true); }} /></Tooltip>
+          <ContractSignButton iconOnly contract={c} canManage={canManage} onChanged={changed} />
+          <Tooltip title={c.isSigned ? tx("العقد موقّع — بياناته مقفلة") : tx("تعديل")}><Button type="text" size="small" disabled={c.isSigned} icon={<EditOutlined />} onClick={() => { setEditContract(c); setContractOpen(true); }} /></Tooltip>
           <Tooltip title={tx("إنهاء العقد")}><Button type="text" size="small" danger icon={<StopOutlined />} onClick={() => terminate(c)} /></Tooltip>
         </Space> : <Space size={0}><Tooltip title={tx("طباعة العقد")}><Button type="text" size="small" icon={<PrinterOutlined />} onClick={() => printDeliveryContract(openPrintWindow(), c.id)} /></Tooltip><HistoryButton entityType="DeliveryContract" id={c.id} label={null} type="text" /></Space> },
       ]} />
@@ -301,7 +313,7 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
 
   const siteTab = (
     <>
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 16, display: byCylinder ? 'none' : undefined }}>
         <Col xs={24} sm={12} lg={6}><MiniKpi title={tx("مستوى الخزان")} value={pct != null ? `${pct}%` : '—'} color={pct != null && pct < 25 ? '#ff4d4f' : PRIMARY} bg="#e8f5e9" icon={<DatabaseOutlined />}
           sub={tanks.length ? tx("{0} خزان · {1} من {2}", [tanks.length, litres(lvl), litres(cap)]) : tx("لا يوجد خزان")} onClick={() => setActiveTab('tanks')} /></Col>
         <Col xs={24} sm={12} lg={6}><MiniKpi title={tx("سعر اللتر (العقد النشط)")} value={active ? tx("{0} د.إ", [Number(active.pricePerLitre).toLocaleString()]) : '—'} color="#13c2c2" bg="#e6fffb" icon={<FileProtectOutlined />}
@@ -320,6 +332,7 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
               <Descriptions.Item label={tx("الاسم التجاري")}>{r.tradeName ?? '—'}</Descriptions.Item>
               <Descriptions.Item label={tx("المبنى")}>{s.building ? `${s.building.code} — ${s.building.name}` : '—'}</Descriptions.Item>
               <Descriptions.Item label={tx("الوحدة")}>{s.unit?.unitNo ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label={tx("طريقة تزويد الغاز")}>{byCylinder ? tx("أسطوانات غاز") : tx("خزان (باللتر)")}</Descriptions.Item>
               <Descriptions.Item label={tx("الرخصة التجارية")}>{r.tradeLicenseNo ?? '—'}</Descriptions.Item>
               <Descriptions.Item label={tx("انتهاء الرخصة")}>{r.tradeLicenseExpiry ? <Tag color={licenceExpired ? 'red' : 'default'}>{d10(r.tradeLicenseExpiry)}</Tag> : '—'}</Descriptions.Item>
               <Descriptions.Item label={tx("الفرع")}>{s.branch ?? '—'}</Descriptions.Item>
@@ -349,11 +362,12 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
             </div>
           </Card>
         </Col>
-        <Col xs={24}>
-          <Card style={cardStyle} title={<Space><FileProtectOutlined style={{ color: PRIMARY }} /><Text strong>{tx("عقد توريد الغاز (سعر اللتر)")}</Text></Space>} extra={newContractBtn}>{contractsTable}</Card>
-          <div style={{ marginTop: 16 }}>{amcCard}</div>
+        {byCylinder && <Col xs={24}>{cylinders}</Col>}
+        <Col xs={24} style={{ display: byCylinder && !s.building ? 'none' : undefined }}>
+          {!byCylinder && <Card style={{ ...cardStyle, marginBottom: 16 }} title={<Space><FileProtectOutlined style={{ color: PRIMARY }} /><Text strong>{tx("عقد توريد الغاز (سعر اللتر)")}</Text></Space>} extra={newContractBtn}>{contractsTable}</Card>}
+          {s.building && amcCard}
         </Col>
-        <Col xs={24}>
+        <Col xs={24} style={{ display: byCylinder ? 'none' : undefined }}>
           <Card style={cardStyle} title={<Space><FireOutlined style={{ color: '#fa8c16' }} /><Text strong>{tx("التعبئات والفواتير")}</Text>{ready.length > 0 && <Tag color="orange">{ready.length} {tx("جاهزة للفوترة")}</Tag>}</Space>}
             extra={<Button size="small" icon={<ArrowLeftOutlined />} onClick={() => setActiveTab('refill')}>{tx("طلبات التعبئة")}</Button>}>
             {refillsInvoicesTable}
@@ -448,17 +462,17 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
   const infoTab = (
     <Row gutter={[16, 16]}>
       <Col xs={24} lg={14}>
-        <Card style={cardStyle} title={<Space><BankOutlined style={{ color: PRIMARY }} /><Text strong>{tx("الموقع داخل المبنى")}</Text></Space>}
+        <Card style={cardStyle} title={<Space><BankOutlined style={{ color: PRIMARY }} /><Text strong>{s.building ? tx("الموقع داخل المبنى") : tx("الموقع")}</Text></Space>}
           extra={s.building && <Button size="small" icon={<BankOutlined />} onClick={() => onOpenBuilding?.(s.building.id)}>{tx("فتح المبنى")}</Button>}>
           <Descriptions column={{ xs: 1, sm: 2 }} size="small" styles={{ label: { color: '#888' } }}>
             <Descriptions.Item label={tx("المبنى")}>{s.building ? `${s.building.code} — ${s.building.name}` : '—'}</Descriptions.Item>
             <Descriptions.Item label={tx("نوع المبنى")}>{s.building?.buildingTypeLabel ?? '—'}</Descriptions.Item>
             <Descriptions.Item label={tx("الوحدة")}>{s.unit?.unitNo ?? '—'}{s.unit?.floorNo != null ? tx(" (طابق {0})", [s.unit.floorNo]) : ''}</Descriptions.Item>
-            <Descriptions.Item label={tx("المدينة")}>{s.building?.city ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label={tx("المنطقة")}>{s.building?.zone ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label={tx("العنوان")}>{[s.building?.street, s.building?.address].filter(Boolean).join(tx("، ")) || '—'}</Descriptions.Item>
+            <Descriptions.Item label={tx("المدينة")}>{s.building?.city ?? r.city ?? '—'}</Descriptions.Item>
+            <Descriptions.Item label={tx("المنطقة")}>{s.building?.zone ?? r.area ?? '—'}</Descriptions.Item>
+            <Descriptions.Item label={tx("العنوان")}>{[s.building?.street ?? r.street, s.building?.address ?? r.address].filter(Boolean).join(tx("، ")) || '—'}</Descriptions.Item>
           </Descriptions>
-          <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 10 }}>
+          <Text type="secondary" style={{ fontSize: 12, display: s.building ? 'block' : 'none', marginTop: 10 }}>
             {tx("شهادة الدفاع المدني وعقد الصيانة على مستوى المبنى — من ملف المبنى. خزانات المطعم منفصلة عن خزانات المبنى.")}
           </Text>
         </Card>
@@ -515,6 +529,7 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
         : <Empty description={tx("المطعم غير مرتبط بمبنى")} /> },
     invoicing: { label: <span><FileDoneOutlined /> {tx("التعبئات والفواتير")} {ready.length > 0 && <Tag color="orange">{ready.length}</Tag>}</span>,
       children: <Card style={cardStyle}>{refillsInvoicesTable}</Card> },
+    cylinders: { label: <span><DatabaseOutlined /> {tx("أسطوانات الغاز")}</span>, children: cylinders },
     info: { label: <span><BankOutlined /> {tx("الموقع والسجل")}</span>, children: infoTab },
     signatories: { label: <span><TeamOutlined /> {tx("المخولون بالتوقيع (")}{s.signatories?.length ?? 0})</span>, children: signatoriesTab },
     docs: { label: <span><FileTextOutlined /> {tx("الوثائق (")}{docs.length})</span>, children: docsTab },
@@ -522,8 +537,8 @@ export default function RestaurantProfile({ restaurantId, initialTab, onBack, on
   const counts: Record<string, number> = { contracts: (s.contracts?.length ?? 0) + amcs.length, financials: invoices.length, tanks: tanks.length, refill: requests.length, signatories: s.signatories?.length ?? 0, docs: docs.length };
   const groups = [
     { key: 'g-site', label: tx("المطعم"), icon: <ShopOutlined />, tabs: ['site'] },
-    { key: 'g-finance', label: tx("العقود والمالية"), icon: <FileTextOutlined />, tabs: ['contracts', 'financials', 'invoicing'] },
-    { key: 'g-ops', label: tx("الخزان والخدمات"), icon: <ToolOutlined />, tabs: ['tanks', 'refill', 'visits', 'service'] },
+    { key: 'g-finance', label: tx("العقود والمالية"), icon: <FileTextOutlined />, tabs: byCylinder ? (s.building ? ['contracts', 'financials'] : ['financials']) : ['contracts', 'financials', 'invoicing'] },
+    { key: 'g-ops', label: byCylinder ? tx("الأسطوانات والخدمات") : tx("الخزان والخدمات"), icon: <ToolOutlined />, tabs: [...(byCylinder ? ['cylinders'] : ['tanks', 'refill']), ...(s.building ? ['visits', 'service'] : [])] },
     { key: 'g-data', label: tx("البيانات والوثائق"), icon: <BankOutlined />, tabs: ['signatories', 'info', 'docs'] },
   ];
   const activeGroup = groups.find(g => g.tabs.includes(activeTab)) ?? groups[0];

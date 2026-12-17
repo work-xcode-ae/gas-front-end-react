@@ -6,6 +6,7 @@ import {
 import { errorMessage } from '../../api/client';
 import { TERM_CATEGORIES, TERM_CONTRACT_TYPES, termCategory, termsApi, type TermContractType, type TermTemplate } from '../../api/terms';
 import { TermText, TermTextArea } from '../../components/TermFields';
+import { arabicTextRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const PRIMARY = '#1a5c2a';
@@ -198,11 +199,11 @@ const TermsSettings: React.FC = () => {
           <Form.Item noStyle shouldUpdate={(a, b) => a.contractType !== b.contractType}>
             {({ getFieldValue }) => (
               <>
-                <Form.Item name="textAr" label={tx("نص البند (عربي)")} rules={[{ required: true, whitespace: true, message: tx("أدخل نص البند") }]}
+                <Form.Item name="textAr" label={tx("نص البند (عربي)")} rules={[arabicTextRule, { required: true, whitespace: true, message: tx("أدخل نص البند") }]}
                   extra={tx("الأزرار تُدرج حقلاً مثل {gas_price} يُستبدل بقيمة العقد عند الطباعة")}>
                   <TermTextArea contractType={getFieldValue('contractType') ?? 'supply'} minRows={3} maxRows={8} showCount />
                 </Form.Item>
-                <Form.Item name="textEn" label={tx("نص البند (إنجليزي)")} extra={tx("يُطبع بجانب النص العربي في العقد — استخدم نفس الحقول")}>
+                <Form.Item name="textEn" label={tx("نص البند (إنجليزي)")} extra={tx("يُطبع بجانب النص العربي في العقد — استخدم نفس الحقول")} rules={[englishRule]}>
                   <TermTextArea contractType={getFieldValue('contractType') ?? 'supply'} dir="ltr" lang="en" minRows={2} maxRows={6} />
                 </Form.Item>
               </>

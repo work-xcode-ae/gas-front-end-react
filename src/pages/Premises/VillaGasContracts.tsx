@@ -9,6 +9,7 @@ import { premisesApi } from '../../api/premises';
 import { useAuth } from '../../auth/AuthContext';
 import { HistoryButton } from '../../components/history/RecordHistory';
 import { ContractModal, money, litres, d10 } from './forms';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -144,11 +145,12 @@ export default function VillaGasContracts({ villaId, reloadKey, onChanged, onNee
           { title: tx("المفوتر"), render: (_, c) => <span>{money(c.invoicedTotal)}<div style={{ fontSize: 11, color: '#888' }}>{litres(c.invoicedLitres)}</div></span> },
           { title: tx("المحصّل"), render: (_, c) => <Text style={{ color: '#389e0d' }}>{money(sum(c.id, 'paid'))}</Text> },
           { title: tx("الرصيد"), render: (_, c) => { const b = sum(c.id, 'balance'); return <Text strong style={{ color: b > 0 ? '#d4380d' : '#52c41a' }}>{money(b)}</Text>; } },
-          { title: tx("الحالة"), dataIndex: 'status', render: x => <Tag color={STATUS[x]?.color}>{STATUS[x]?.label ?? x}</Tag> },
+          { title: tx("الحالة"), dataIndex: 'status', render: (x, c) => <Space size={2} wrap><Tag color={STATUS[x]?.color}>{STATUS[x]?.label ?? x}</Tag><SignedTag contract={c} /></Space> },
           { title: '', render: (_, c) => <Space size={0}>
+            <ContractSignButton iconOnly contract={c} canManage={canManage} onChanged={changed} />
             <Tooltip title={tx("طباعة العقد")}><Button type="text" size="small" icon={<PrinterOutlined />} onClick={() => printDeliveryContract(openPrintWindow(), c.id)} /></Tooltip>
             {canManage && c.status === 'active' && <>
-              <Tooltip title={tx("تعديل")}><Button type="text" size="small" icon={<EditOutlined />} onClick={() => { setEdit(c); setOpen(true); }} /></Tooltip>
+              <Tooltip title={c.isSigned ? tx("العقد موقّع — بياناته مقفلة") : tx("تعديل")}><Button type="text" size="small" disabled={c.isSigned} icon={<EditOutlined />} onClick={() => { setEdit(c); setOpen(true); }} /></Tooltip>
               <Tooltip title={tx("إنهاء العقد")}><Button type="text" size="small" danger icon={<StopOutlined />} onClick={() => terminate(c)} /></Tooltip>
             </>}
             <HistoryButton entityType="DeliveryContract" id={c.id} label={null} type="text" />

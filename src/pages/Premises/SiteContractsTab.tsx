@@ -12,6 +12,8 @@ import { openPrintWindow, printAmcContract } from '../../utils/printDocs';
 import VillaGasContracts from './VillaGasContracts';
 import { PremisesAmcModal, VISIT_FREQ } from './premisesAmc';
 import { PRIMARY } from './forms';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
+import { useAuth } from '../../auth/AuthContext';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -28,6 +30,7 @@ const STATUS: Record<string, { color: string; label: string }> = {
 export default function SiteContractsTab({ site, reloadKey, onChanged, onNeedSignatory }: {
   site: any; reloadKey?: number; onChanged?: () => void; onNeedSignatory?: () => void;
 }) {
+  const { can } = useAuth();
   const [tab, setTab] = useState<'amc' | 'supply'>('supply');
   const [amcs, setAmcs] = useState<any[] | null>(null);
   const [key, setKey] = useState(0);
@@ -164,6 +167,7 @@ export default function SiteContractsTab({ site, reloadKey, onChanged, onNeedSig
                         {tx("مقدم الخدمة:")} {c.vendor}{c.vendorContact ? ` · ${c.vendorContact}` : ''}{c.vendorEmail ? ` · ${c.vendorEmail}` : ''}</div>}
                       <Button size="small" block icon={<PrinterOutlined />} style={{ borderRadius: 6, fontSize: 11, marginTop: 8 }}
                         onClick={() => printAmcContract(openPrintWindow(), Number(c.id))}>{tx("طباعة العقد")}</Button>
+                      <div style={{ marginTop: 6, textAlign: 'center' }}><SignedTag contract={c} /> <ContractSignButton size="small" contract={c} canManage={can('amc.manage')} onChanged={changed} /></div>
                       <Divider style={{ margin: '8px 0' }} />
                       {isExpired ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -205,7 +209,7 @@ export default function SiteContractsTab({ site, reloadKey, onChanged, onNeedSig
             <Form.Item name="startDate" label={tx("بداية العقد الجديد")} rules={[{ required: true }]}><DatePicker /></Form.Item>
             <Form.Item name="endDate" label={tx("نهاية العقد الجديد")} rules={[{ required: true }]}><DatePicker /></Form.Item>
           </Space>
-          <Form.Item name="annualValue" label={tx("القيمة السنوية (د.إ)")}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+          <Form.Item name="annualValue" label={tx("القيمة السنوية (د.إ)")}><InputNumber min={0} disabled={!can('contracts.price')} style={{ width: '100%' }} /></Form.Item>
         </Form>
       </Modal>
     </Card>

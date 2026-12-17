@@ -14,6 +14,7 @@ import { RecordVisitModal, UploadReportModal } from '../Buildings/AmcVisitModals
 import AddAmcContractModal from '../Buildings/AddAmcContractModal';
 import { openPrintWindow, printAmcContract } from '../../utils/printDocs';
 import { PageHeader, KpiRow, useBuildings, buildingLabel, PRIMARY } from './shared';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -181,16 +182,17 @@ const MaintenanceContractsPage: React.FC = () => {
                 {!rd && !od.length && <Text type="secondary" style={{ fontSize: 11 }}>{tx("منتظمة")}</Text>}
               </Space>;
             } },
-            { title: tx("الحالة"), dataIndex: 'status', render: s => <Tag color={STATUS[s]?.color}>{STATUS[s]?.label ?? s}</Tag> },
+            { title: tx("الحالة"), dataIndex: 'status', render: (s, c) => <Space size={2} wrap><Tag color={STATUS[s]?.color}>{STATUS[s]?.label ?? s}</Tag><SignedTag contract={c} /></Space> },
             { title: '', key: 'a', width: 50, render: (_, c) => actions(c) },
           ]} />
       </Card>
 
       {/* ── contract drawer ── */}
       <Drawer open={!!sel} onClose={() => setSelId(null)} width={Math.min(960, window.innerWidth - 40)} destroyOnClose
-        title={sel && <Space wrap><SafetyCertificateOutlined style={{ color: PRIMARY }} /><span>{sel.contractNo}</span><Tag color={STATUS[sel.status]?.color}>{STATUS[sel.status]?.label}</Tag><Text type="secondary" style={{ fontSize: 12 }}>{sel.building}</Text></Space>}
+        title={sel && <Space wrap><SafetyCertificateOutlined style={{ color: PRIMARY }} /><span>{sel.contractNo}</span><Tag color={STATUS[sel.status]?.color}>{STATUS[sel.status]?.label}</Tag><SignedTag contract={sel} /><Text type="secondary" style={{ fontSize: 12 }}>{sel.building}</Text></Space>}
         extra={sel && <Space>
           <Button size="small" icon={<PrinterOutlined />} onClick={() => printAmcContract(openPrintWindow(), sel.id)}>{tx("طباعة العقد")}</Button>
+          <ContractSignButton size="small" contract={sel} canManage={canManage} onChanged={refresh} />
           {canManage && <>
           <Button size="small" icon={<CalendarOutlined />} onClick={() => setVisitFor(sel)}>{tx("تسجيل زيارة")}</Button>
           <Button size="small" icon={<UploadOutlined />} onClick={() => setReportFor(sel)}>{tx("رفع تقرير")}</Button>
@@ -254,7 +256,7 @@ const MaintenanceContractsPage: React.FC = () => {
             <Form.Item name="startDate" label={tx("البداية")} rules={[{ required: true }]}><DatePicker /></Form.Item>
             <Form.Item name="endDate" label={tx("النهاية")} rules={[{ required: true }]}><DatePicker /></Form.Item>
           </Space>
-          <Form.Item name="annualValue" label={tx("القيمة السنوية (د.إ)")}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+          <Form.Item name="annualValue" label={tx("القيمة السنوية (د.إ)")}><InputNumber min={0} disabled={!can('contracts.price')} style={{ width: '100%' }} /></Form.Item>
         </Form>
       </Modal>
 

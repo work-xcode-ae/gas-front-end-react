@@ -8,7 +8,7 @@ import {
   EnvironmentOutlined, HomeOutlined, CheckCircleOutlined, ArrowRightOutlined, ArrowLeftOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { phoneRule, emiratesIdRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text, Title } = Typography;
@@ -104,12 +104,12 @@ const AddTenantModal: React.FC<Props> = ({ open, onClose, buildingUnits, onAdd }
             <>
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item name="nameAr" label={tx("الاسم الكامل (عربي)")} rules={[{ required: true, message: tx("أدخل الاسم بالعربي") }]}>
+                  <Form.Item name="nameAr" label={tx("الاسم الكامل (عربي)")} rules={[arabicRule, { required: true, message: tx("أدخل الاسم بالعربي") }]}>
                     <Input placeholder={tx("مثال: أحمد علي محمد")} prefix={<UserOutlined style={{ color: '#ccc' }} />} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="nameEn" label="Full Name (English)" rules={[{ required: true, message: 'Enter name in English' }]}>
+                  <Form.Item name="nameEn" label="Full Name (English)" rules={[englishRule, { required: true, message: 'Enter name in English' }]}>
                     <Input placeholder="e.g. Ahmed Ali Mohammed" dir="ltr" />
                   </Form.Item>
                 </Col>

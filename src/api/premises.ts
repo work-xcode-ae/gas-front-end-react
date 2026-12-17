@@ -20,9 +20,12 @@ export interface PremisesListItem {
   nameAr?: string;
   branchId: number;
   branch?: string;
-  buildingId: number;
-  buildingCode: string;
+  /** null = standalone restaurant (M-10) */
+  buildingId: number | null;
+  buildingCode: string | null;
   building?: string;
+  supplyMode?: 'tank' | 'cylinder' | null;
+  cylindersHeld?: number;
   zone?: string;
   unitId?: number | null;
   unitNo?: string | null;
@@ -44,7 +47,7 @@ export interface PremisesListItem {
 }
 
 export interface PremisesKpis {
-  total: number; active: number; withContract: number; tanks: number; lowTanks: number;
+  total: number; active: number; standalone: number; cylinder: number; withContract: number; tanks: number; lowTanks: number;
   readyToInvoice: number; readyLitres: number; invoicedThisMonth: number; litresThisMonth: number;
 }
 
@@ -72,7 +75,9 @@ export interface VillaInput {
 }
 
 export interface RestaurantInput {
-  buildingId: number; unitId?: number | null; nameEn?: string | null; nameAr?: string | null; owner?: OwnerRef | null;
+  buildingId?: number | null; branchId?: number | null; supplyMode?: 'tank' | 'cylinder'; cityId?: number | null; area?: string | null; street?: string | null; address?: string | null;
+  cylinders?: { sizeId: number; price: number; openingQty: number }[];
+  unitId?: number | null; nameEn?: string | null; nameAr?: string | null; owner?: OwnerRef | null;
   tradeName?: string | null; tradeLicenseNo?: string | null; tradeLicenseExpiry?: string | null;
   seatingCapacity?: number | null; burnersCount?: number | null; kitchenType?: string | null;
   cuisine?: string | null; operatingHours?: string | null; notes?: string | null;

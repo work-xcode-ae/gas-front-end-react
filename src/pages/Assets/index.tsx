@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { useReference, locName } from '../../api/reference';
+import { arabicTextRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -194,8 +195,8 @@ const AssetsPage: React.FC = () => {
         confirmLoading={saving} onCancel={() => setEditing(null)} destroyOnClose width={700}>
         <Form form={form} layout="vertical">
           <Row gutter={12}>
-            <Col span={12}><Form.Item name="nameAr" label={tx("اسم الأصل")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameAr" label={tx("اسم الأصل (عربي)")} rules={[arabicTextRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+            <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="assetCode" label={tx("رمز الأصل")} extra={editing === 'new' ? tx("يُولَّد تلقائياً إن تُرك فارغاً") : undefined}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="serialNo" label={tx("الرقم التسلسلي")}><Input dir="ltr" /></Form.Item></Col>
             <Col span={12}><Form.Item name="categoryId" label={tx("الفئة")} rules={[{ required: true, message: tx("اختر الفئة") }]}><Select options={cats.map(c => ({ value: c.id, label: c.label }))} /></Form.Item></Col>

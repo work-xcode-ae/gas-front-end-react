@@ -13,7 +13,7 @@ import type { UploadFile } from 'antd';
 import dayjs from 'dayjs';
 import { openPrintWindow, printInvoice } from '../../utils/printDocs';
 import { API_BASE, api, apiUpload, errorMessage, type Paged, authFetch } from '../../api/client';
-import { phoneRule, emiratesIdRule, ibanRule, dupContactRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, ibanRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -312,8 +312,8 @@ export function BuildingOwnersLive({ buildingId, owners, canManage, onChanged }:
               ) : (
                 <Row gutter={12}>
                   <Col span={12}><Form.Item name="partyType" label={tx("النوع")}><Select options={[{ value: 'individual', label: tx("فرد") }, { value: 'company', label: tx("شركة") }]} /></Form.Item></Col>
-                  <Col span={12}><Form.Item name="nameAr" label={tx("الاسم")} rules={[{ required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
-                  <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")}><Input dir="ltr" /></Form.Item></Col>
+                  <Col span={12}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("مطلوب") }]}><Input /></Form.Item></Col>
+                  <Col span={12}><Form.Item name="nameEn" label={tx("الاسم بالإنجليزية")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
                   <Col span={12}><Form.Item noStyle shouldUpdate={(a, b) => a.partyType !== b.partyType}>
                     {({ getFieldValue }) => getFieldValue('partyType') === 'company'
                       ? <Form.Item name="tradeLicenseNo" label={tx("رقم الرخصة")}><Input dir="ltr" /></Form.Item>

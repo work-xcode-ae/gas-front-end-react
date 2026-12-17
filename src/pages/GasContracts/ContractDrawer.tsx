@@ -11,6 +11,8 @@ import { HistoryButton, useTrackView } from '../../components/history/RecordHist
 import { useAuth } from '../../auth/AuthContext';
 import { Kpi, money, d10, PRIMARY, INV_STATUS, CONTRACT_STATUS, PAY_STATUS } from '../Customers/shared';
 import NoTankWarning from '../../components/NoTankWarning';
+import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
+import SettlementAccountFields, { settlementAccount } from '../../components/SettlementAccountFields';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -35,6 +37,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
 }) {
   const { can } = useAuth();
   const canManage = can('contracts.manage');
+  const canPrice = canManage && can('contracts.price');   // M-05
   const [d, setD] = useState<any>(null);
   const [cons, setCons] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -56,10 +59,11 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
   useEffect(() => { setD(null); load(); }, [load, key]);
 
   const c = d?.contract;
+  const locked = !!c?.isSigned;   // M-06: signed → data locked
   const openAction = (a: ActionKind) => {
     form.resetFields();
     if (a === 'renew') form.setFieldsValue({ months: c.renewalPeriod ?? 12 });
-    if (a === 'terminate') form.setFieldsValue({ date: dayjs(), issueFinalInvoice: true });
+    if (a === 'terminate') form.setFieldsValue({ date: dayjs(), issueFinalInvoice: true, iban: dep?.account?.iban ?? undefined, bankName: dep?.account?.bankName ?? undefined, accountName: dep?.account?.accountName ?? undefined });
     if (a === 'invoice') {
       // unbilled readings up to today; never before the contract start
       const from = dayjs().subtract(1, 'month').startOf('month');
@@ -72,7 +76,8 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
       form.setFieldsValue({ serviceType: x.serviceType ?? undefined, usageType: x.usageType ?? undefined, billingCycleMonths: x.billingCycleMonths ?? undefined,
         billDelivery: [x.billByEmail ? 'email' : null, x.billByPost ? 'post' : null].filter(Boolean) });
     }
-    if (a === 'deposit') form.setFieldsValue({ date: dayjs(), applyToInvoices: true, refund: true, refundMethod: 'cash' });
+    if (a === 'deposit') form.setFieldsValue({ date: dayjs(), applyToInvoices: true, refund: true, refundMethod: dep?.account?.iban ? 'bank_transfer' : 'cash',
+      iban: dep?.account?.iban ?? undefined, bankName: dep?.account?.bankName ?? undefined, accountName: dep?.account?.accountName ?? c?.tenant });
     if (a === 'fee') form.setFieldsValue({ type: d?.fees?.some((f: any) => f.type === 'gas_price' && f.isActive) ? 'maintenance' : 'gas_price', cycle: undefined, effectiveFrom: dayjs() });
     setAction(a);
   };
@@ -83,7 +88,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
       const base = `/supply-contracts/${c.id}`;
       if (action === 'renew') { await api(`${base}/renew`, { method: 'POST', body: { months: v.newEndDate ? null : v.months, newEndDate: v.newEndDate?.format('YYYY-MM-DD') ?? null } }); message.success(tx("تم تجديد العقد")); }
       if (action === 'terminate') {
-        const r = await api<any>(`${base}/terminate`, { method: 'POST', body: { date: v.date.format('YYYY-MM-DD'), reason: v.reason || null, closingReading: v.closingReading ?? null, issueFinalInvoice: !!v.issueFinalInvoice } });
+        const r = await api<any>(`${base}/terminate`, { method: 'POST', body: { date: v.date.format('YYYY-MM-DD'), reason: v.reason || null, closingReading: v.closingReading ?? null, issueFinalInvoice: !!v.issueFinalInvoice, ...settlementAccount(v) } });
         message.success(r?.invoiceId ? tx("تم إنهاء العقد وإصدار الفاتورة الختامية") : tx("تم إنهاء العقد"));
       }
       if (action === 'invoice') {
@@ -92,7 +97,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
       }
       if (action === 'activate') { await api(`${base}/activate`, { method: 'POST', body: { openingReading: v.openingReading ?? null, openingReadingDate: v.openingDate ? v.openingDate.toISOString() : null } }); message.success(tx("تم تفعيل العقد")); }
       if (action === 'deposit') {
-        const r = await api<any>(`${base}/settle-deposit`, { method: 'POST', body: { date: v.date?.format('YYYY-MM-DD') ?? null, applyToInvoices: !!v.applyToInvoices, refund: !!v.refund, refundMethod: v.refundMethod, reference: v.reference || null } });
+        const r = await api<any>(`${base}/settle-deposit`, { method: 'POST', body: { date: v.date?.format('YYYY-MM-DD') ?? null, applyToInvoices: !!v.applyToInvoices, refund: !!v.refund, refundMethod: v.refundMethod, reference: v.reference || null, ...settlementAccount(v) } });
         message.success(tx("تمت تسوية التأمين — خُصم من الفواتير {0}{1}", [money(r.applied), r.refunded ? tx(" وأُعيد للعميل {0}", [money(r.refunded)]) : '']), 6);
       }
       if (action === 'details') {
@@ -122,11 +127,12 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
   return (
     <Drawer open={!!contractId} onClose={onClose} width={Math.min(window.innerWidth - 24, 920)} destroyOnClose
       title={c ? <Space wrap><span>{tx("عقد توريد")}</span><Tag style={{ fontFamily: 'monospace' }}>{c.contractNo}</Tag><Tag color={CONTRACT_STATUS[status ?? '']?.color}>{CONTRACT_STATUS[status ?? '']?.label ?? c.statusLabel}</Tag>
-        <Tag color={PAY_STATUS[c.paymentStatus]?.color}>{PAY_STATUS[c.paymentStatus]?.label}</Tag></Space> : tx("عقد توريد")}
+        <Tag color={PAY_STATUS[c.paymentStatus]?.color}>{PAY_STATUS[c.paymentStatus]?.label}</Tag><SignedTag contract={c} /></Space> : tx("عقد توريد")}
       extra={c && (
         <Space wrap>
           <HistoryButton entityType="SupplyContract" id={contractId} title={tx("عقد {0}", [c.contractNo])} size="middle" />
           <Button icon={<PrinterOutlined />} onClick={() => printSupplyContract(openPrintWindow(), c.id)}>{tx("طباعة العقد")}</Button>
+          <ContractSignButton contract={c} canManage={canManage} onChanged={() => { setKey(k => k + 1); onChanged(); }} />
           {canManage && <>
           {(status === 'draft' || status === 'pending') && <Button type="primary" icon={<PlayCircleOutlined />} onClick={() => openAction('activate')}>{tx("تفعيل")}</Button>}
           {isLive && can('invoices.manage') && <Button icon={<FileAddOutlined />} onClick={() => openAction('invoice')}>{tx("إصدار فاتورة")}</Button>}
@@ -165,12 +171,16 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
                 <Descriptions.Item label={tx("نوع العقد")}>{d.details?.usageTypeLabel ?? '—'}</Descriptions.Item>
                 <Descriptions.Item label={tx("استلام الفاتورة")}>{[d.details?.billByEmail && tx("البريد الإلكتروني"), d.details?.billByPost && tx("صندوق البريد")].filter(Boolean).join(' + ') || '—'}</Descriptions.Item>
                 <Descriptions.Item label={tx("فاتورة كل")}>{d.details?.billingCycleMonths ? tx("{0} شهر", [d.details.billingCycleMonths]) : '—'}
-                  {canManage && <Button size="small" type="link" onClick={() => openAction('details')}>{tx("تعديل التفاصيل")}</Button>}</Descriptions.Item>
+                  {canManage && !locked && <Button size="small" type="link" onClick={() => openAction('details')}>{tx("تعديل التفاصيل")}</Button>}</Descriptions.Item>
+                {c.settlementIban && <Descriptions.Item label={tx("حساب التسوية (IBAN)")} span={2}><Text copyable style={{ direction: 'ltr', unicodeBidi: 'embed', fontFamily: 'monospace' }}>{c.settlementIban}</Text>
+                  {[c.settlementBankName, c.settlementAccountName].filter(Boolean).length > 0 && <span> — {[c.settlementBankName, c.settlementAccountName].filter(Boolean).join(' · ')}</span>}</Descriptions.Item>}
               </Descriptions>
             ) },
             { key: 'fees', label: tx("الرسوم ({0})", [d.fees?.length ?? 0]), children: (
               <>
-              {canManage && status !== 'terminated' && (
+              {locked && <Alert type="info" showIcon style={{ marginBottom: 10 }} message={tx("العقد موقّع — الأسعار والرسوم مقفلة.")} />}
+              {!locked && canManage && !canPrice && <Alert type="info" showIcon style={{ marginBottom: 10 }} message={tx("تعديل الأسعار والرسوم لمدير النظام أو مدير العمليات فقط.")} />}
+              {canPrice && !locked && status !== 'terminated' && (
                 <div style={{ marginBottom: 10 }}>
                   {!d.fees?.some((f: any) => f.type === 'gas_price' && f.isActive) && <Alert type="warning" showIcon style={{ marginBottom: 8 }} message={tx("لا يوجد سعر غاز لهذا العقد — لن تُصدر فواتير الاستهلاك حتى تُضيفه.")} />}
                   <Button type="dashed" icon={<PlusOutlined />} onClick={() => openAction('fee')}>{tx("إضافة رسم")}</Button>
@@ -184,7 +194,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
                   { title: tx("من"), dataIndex: 'effectiveFrom', render: d10 },
                   { title: tx("إلى"), dataIndex: 'effectiveTo', render: v => (v ? d10(v) : '—') },
                   { title: tx("الحالة"), dataIndex: 'isActive', render: v => (v ? <Tag color="success">{tx("فعالة")}</Tag> : <Tag>{tx("موقوفة")}</Tag>) },
-                  ...(canManage ? [{ title: '', key: 'x', width: 50, render: (_: any, f: any) => (
+                  ...(canPrice && !locked ? [{ title: '', key: 'x', width: 50, render: (_: any, f: any) => (
                     <Popconfirm title={tx("حذف هذا الرسم؟")} okText={tx("حذف")} cancelText={tx("إلغاء")} okButtonProps={{ danger: true }} onConfirm={() => removeFee(f.id)}>
                       <Button size="small" type="text" danger icon={<DeleteOutlined />} />
                     </Popconfirm>) }] : []),
@@ -255,6 +265,8 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
             <Form.Item name="closingReading" label={tx("القراءة الختامية للعداد{0}", [c?.lastReading != null ? tx(" (آخر قراءة {0})", [c.lastReading]) : ''])}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
             <Form.Item name="reason" label={tx("السبب")}><Input.TextArea rows={2} /></Form.Item>
             <Form.Item name="issueFinalInvoice" valuePropName="checked"><Checkbox>{tx("إصدار الفاتورة الختامية (الاستهلاك غير المفوتر + رسوم القطع)")}</Checkbox></Form.Item>
+            {Number(dep?.held ?? c?.depositAmount ?? 0) > 0 && <Text type="secondary" style={{ fontSize: 12, display: 'block', margin: '4px 0 8px' }}>{tx("حساب المستأجر لإعادة باقي التأمين — يمكن إدخاله الآن أو عند تسوية التأمين.")}</Text>}
+            <SettlementAccountFields />
           </>)}
           {action === 'deposit' && dep && (<>
             <Descriptions bordered size="small" column={1} style={{ marginBottom: 12 }} labelStyle={{ width: 190 }}>
@@ -268,6 +280,9 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
             <Form.Item name="applyToInvoices" valuePropName="checked"><Checkbox>{tx("خصم المستحق من التأمين")}</Checkbox></Form.Item>
             <Form.Item name="refund" valuePropName="checked"><Checkbox>{tx("إعادة الباقي للعميل")}</Checkbox></Form.Item>
             <Form.Item name="refundMethod" label={tx("طريقة الإعادة")}><Select options={[{ value: 'cash', label: tx("نقداً") }, { value: 'bank_transfer', label: tx("تحويل بنكي") }, { value: 'cheque', label: tx("شيك") }]} /></Form.Item>
+            <Form.Item noStyle shouldUpdate={(a, b) => a.refundMethod !== b.refundMethod || a.refund !== b.refund}>
+              {({ getFieldValue }) => <SettlementAccountFields required={!!getFieldValue('refund') && getFieldValue('refundMethod') === 'bank_transfer' && Number(dep.refundable) > 0} />}
+            </Form.Item>
             <Form.Item name="reference" label={tx("المرجع")}><Input /></Form.Item>
           </>)}
           {action === 'details' && (<>

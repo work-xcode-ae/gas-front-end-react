@@ -3,7 +3,8 @@ import { Segmented, Card, Space, DatePicker, Button, Table, Typography, Empty, T
 import { PrinterOutlined, DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { api, errorMessage } from '../../api/client';
-import { AccountSelect, ACCOUNT_TYPES, BranchSelect, DARK, GOLD, PRIMARY, PRINT_CSS, SOURCE_TYPES, downloadCsv, num, useAccounts } from './shared';
+import { AccountSelect, ACCOUNT_TYPES, BranchSelect, DARK, GOLD, PRIMARY, SOURCE_TYPES, downloadCsv, num, useAccounts } from './shared';
+import { useSheetPrint } from '../../utils/printSheet';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -53,6 +54,8 @@ export default function Reports({ ledgerAccountId }: { ledgerAccountId?: number 
   const data = res && res.kind === kind ? res.data : null;
   const [loading, setLoading] = useState(false);
   const accounts = useAccounts();
+  // many columns → landscape; the two-column statements stay portrait
+  useSheetPrint(kind === 'gl' || kind === 'tb' || kind === 'ap' || kind === 'bp');
   const from = range[0].format('YYYY-MM-DD'), to = range[1].format('YYYY-MM-DD'), asOfS = asOf.format('YYYY-MM-DD');
 
   const run = (k = kind, acc = accountId) => {
@@ -287,7 +290,6 @@ export default function Reports({ ledgerAccountId }: { ledgerAccountId?: number 
 
   return (
     <div>
-      <style>{PRINT_CSS}</style>
       <Card size="small" className="no-print" style={{ borderRadius: 12, marginBottom: 12 }}>
         <Space direction="vertical" style={{ width: '100%' }}>
           <Segmented value={kind} onChange={v => setKind(v as Kind)} options={(Object.keys(TITLES) as Kind[]).map(k => ({ value: k, label: TITLES[k].ar.split(' (')[0] }))} />

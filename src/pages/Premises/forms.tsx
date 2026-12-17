@@ -9,7 +9,9 @@ import { premisesApi, type ContractInput, type PremisesType, type SignatoryInput
 import { useTaxOptions } from '../Invoices/shared';
 import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { toTermInputs, type ContractTermItem } from '../../api/terms';
-import { phoneRule, emiratesIdRule, dupContactRule } from '../../utils/validators';
+import { phoneRule, emiratesIdRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
+import AreaSelect from '../../components/AreaSelect';
+import { useAuth } from '../../auth/AuthContext';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -53,8 +55,8 @@ export function OwnerFields({ title, company }: { title: string; company?: boole
         <Row gutter={12}>
           <Col xs={24} md={8}><Form.Item name={['owner', 'partyType']} label={tx("النوع")} initialValue={company ? 'company' : 'individual'}>
             <Select options={[{ value: 'individual', label: tx("فرد") }, { value: 'company', label: tx("شركة") }]} /></Form.Item></Col>
-          <Col xs={24} md={8}><Form.Item name={['owner', 'nameAr']} label={tx("الاسم (عربي)")} rules={[{ required: true, message: tx("اسم المالك مطلوب") }]}><Input /></Form.Item></Col>
-          <Col xs={24} md={8}><Form.Item name={['owner', 'nameEn']} label={tx("الاسم (إنجليزي)")}><Input dir="ltr" /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name={['owner', 'nameAr']} label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("اسم المالك مطلوب") }]}><Input /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name={['owner', 'nameEn']} label={tx("الاسم (إنجليزي)")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
           <Col xs={24} md={8}><Form.Item name={['owner', 'phone']} label={tx("الهاتف")} rules={[{ required: true, message: tx("الهاتف مطلوب") }, phoneRule, dupContactRule('phone')]}><Input dir="ltr" /></Form.Item></Col>
           <Col xs={24} md={8}><Form.Item name={['owner', 'email']} label={tx("البريد الإلكتروني")} rules={[{ type: 'email', message: tx("بريد غير صحيح") }, dupContactRule('email')]}><Input dir="ltr" /></Form.Item></Col>
           <Col xs={24} md={8}><Form.Item name={['owner', 'emiratesId']} label={tx("رقم الهوية")} rules={[emiratesIdRule]}><Input dir="ltr" placeholder="784-XXXX-XXXXXXX-X" /></Form.Item></Col>
@@ -117,7 +119,7 @@ export function SignatoryListFields() {
           <>
             {fields.map(f => (
               <Row gutter={8} key={f.key} align="bottom">
-                <Col xs={12} md={5}><Form.Item name={[f.name, 'nameAr']} label={tx("الاسم")} rules={[{ required: true, message: tx("الاسم") }]}><Input /></Form.Item></Col>
+                <Col xs={12} md={5}><Form.Item name={[f.name, 'nameAr']} label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("الاسم") }]}><Input /></Form.Item></Col>
                 <Col xs={12} md={4}><Form.Item name={[f.name, 'position']} label={tx("المنصب")}><Input placeholder={tx("مدير المطعم")} /></Form.Item></Col>
                 <Col xs={12} md={4}><Form.Item name={[f.name, 'emiratesId']} label={tx("رقم الهوية")} rules={[emiratesIdRule]}><Input dir="ltr" /></Form.Item></Col>
                 <Col xs={12} md={4}><Form.Item name={[f.name, 'phone']} label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>
@@ -144,7 +146,8 @@ export const signatoryOf = (s: any): SignatoryInput => ({
  * Contract fields under the form path `prefix` (e.g. ['contract']).
  * signers: restaurant → list of {value,label} of authorised signatories; villa → undefined (the owner signs).
  */
-export function ContractFields({ prefix, signers, signerHint }: { prefix: (string | number)[]; signers?: { value: number; label: string }[]; signerHint?: string }) {
+export function ContractFields({ prefix, signers, signerHint, lockPrice }: { prefix: (string | number)[]; signers?: { value: number; label: string }[]; signerHint?: string;
+  /** editing without the price permission (M-05): price and tax are read-only */ lockPrice?: boolean }) {
   const form = Form.useFormInstance();
   const start = Form.useWatch([...prefix, 'startDate'], form) as dayjs.Dayjs | undefined;
   const autoRenew = Form.useWatch([...prefix, 'autoRenew'], form);
@@ -158,9 +161,9 @@ export function ContractFields({ prefix, signers, signerHint }: { prefix: (strin
         <Col xs={12} md={6}><Form.Item name={p('durationMonths')} label={tx("المدة (شهر)")} initialValue={12}><InputNumber min={1} max={120} style={{ width: '100%' }} /></Form.Item></Col>
         <Col xs={12} md={6}><Form.Item name={p('endDate')} label={tx("أو تاريخ النهاية")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
         <Col xs={12} md={6}><Form.Item name={p('pricePerLitre')} label={tx("سعر اللتر (قبل الضريبة)")} rules={[{ required: true, message: tx("السعر مطلوب") }]}>
-          <InputNumber min={0.0001} step={0.01} style={{ width: '100%' }} addonAfter={tx("د.إ")} /></Form.Item></Col>
+          <InputNumber disabled={lockPrice} min={0.0001} step={0.01} style={{ width: '100%' }} addonAfter={tx("د.إ")} /></Form.Item></Col>
         <Col xs={12} md={6}><Form.Item name={p('taxRateId')} label={tx("الضريبة")} tooltip={tx("فارغ = الضريبة الافتراضية للمبيعات في تاريخ الفاتورة")}>
-          <Select allowClear placeholder={tax.defaultOption ? tx("افتراضي ({0}%)", [Number(tax.defaultOption.rate)]) : tx("افتراضي")}
+          <Select allowClear disabled={lockPrice} placeholder={tax.defaultOption ? tx("افتراضي ({0}%)", [Number(tax.defaultOption.rate)]) : tx("افتراضي")}
             options={tax.items.map(t => ({ value: t.id, label: `${t.code} — ${Number(t.rate)}%` }))} /></Form.Item></Col>
         <Col xs={12} md={6}><Form.Item name={p('paymentTermsDays')} label={tx("مدة السداد (يوم)")}><InputNumber min={0} max={365} style={{ width: '100%' }} placeholder={tx("الافتراضي")} /></Form.Item></Col>
         <Col xs={12} md={6}><Form.Item name={p('signedDate')} label={tx("تاريخ التوقيع")} initialValue={dayjs()}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
@@ -269,7 +272,8 @@ export function PremisesFormModal({ type, open, editing, buildingId, onClose, on
       } else {
         const sigs = (v.signatories ?? []).filter(Boolean).map(signatoryOf);
         const body = {
-          buildingId: v.buildingId ?? buildingId, unitId: v.unitId ?? null, nameAr: blank(v.nameAr), nameEn: blank(v.nameEn), owner,
+          buildingId: v.buildingId ?? buildingId ?? null, branchId: v.branchId ?? null, supplyMode: v.supplyMode, cityId: v.cityId ?? null, area: blank(v.area), street: blank(v.street), address: blank(v.address),
+          unitId: v.unitId ?? null, nameAr: blank(v.nameAr), nameEn: blank(v.nameEn), owner,
           tradeName: blank(v.tradeName), tradeLicenseNo: blank(v.tradeLicenseNo), tradeLicenseExpiry: iso(v.tradeLicenseExpiry),
           seatingCapacity: v.seatingCapacity ?? null, burnersCount: v.burnersCount ?? null, kitchenType: v.kitchenType ?? null,
           cuisine: blank(v.cuisine), operatingHours: blank(v.operatingHours), notes: blank(v.notes),
@@ -293,11 +297,11 @@ export function PremisesFormModal({ type, open, editing, buildingId, onClose, on
       <Form form={form} layout="vertical" size="middle" style={{ marginTop: 12 }}>
         {isVilla ? (
           <Row gutter={12}>
-            <Col xs={24} md={8}><Form.Item name="nameAr" label={tx("اسم الفيلا (عربي)")} rules={[{ required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
-            <Col xs={24} md={8}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")}><Input dir="ltr" /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="nameAr" label={tx("اسم الفيلا (عربي)")} rules={[arabicRule, { required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col xs={24} md={8}><Form.Item name="branchId" label={tx("الفرع")} rules={[{ required: true }]}>
               <Select disabled={isEdit} options={(ref?.branches ?? []).map(b => ({ value: b.id, label: locName(b, isAr) }))} /></Form.Item></Col>
-            <Col xs={12} md={6}><Form.Item name="community" label={tx("المنطقة / المجمع")}><Input /></Form.Item></Col>
+            <Col xs={12} md={6}><Form.Item noStyle shouldUpdate={(a, b) => a.cityId !== b.cityId}>{({ getFieldValue }) => <Form.Item name="community" label={tx("المنطقة / المجمع")}><AreaSelect cityId={getFieldValue('cityId')} /></Form.Item>}</Form.Item></Col>
             <Col xs={12} md={6}><Form.Item name="villaNo" label={tx("رقم الفيلا")}><Input /></Form.Item></Col>
             <Col xs={12} md={6}><Form.Item name="plotNo" label={tx("رقم القطعة")}><Input /></Form.Item></Col>
             <Col xs={12} md={6}><Form.Item name="makaniNo" label={tx("رقم مكاني")}><Input dir="ltr" /></Form.Item></Col>
@@ -312,18 +316,26 @@ export function PremisesFormModal({ type, open, editing, buildingId, onClose, on
         ) : (
           <Row gutter={12}>
             {!buildingId && (
-              <Col xs={24} md={12}><Form.Item name="buildingId" label={tx("المبنى")} rules={[{ required: true, message: tx("اختر المبنى") }]}>
-                <Select showSearch optionFilterProp="label" disabled={isEdit} placeholder={tx("المبنى الذي يقع فيه المطعم")}
+              <Col xs={24} md={12}><Form.Item name="buildingId" label={tx("المبنى")} rules={[{ required: !isEdit, message: tx("اختر المبنى") }]}
+                extra={isEdit && !editing?.building ? tx("مطعم مستقل — يمكن ربطه بمبنى لاحقاً") : undefined}>
+                <Select showSearch allowClear={isEdit && !editing?.building} optionFilterProp="label" disabled={isEdit && !!editing?.building} placeholder={tx("المبنى الذي يقع فيه المطعم")}
                   options={buildings.map(b => ({ value: b.id, label: `${b.code} — ${b.name ?? b.nameAr ?? ''}` }))} /></Form.Item></Col>
             )}
             <Col xs={24} md={buildingId ? 8 : 12}><Form.Item name="unitId" label={tx("الوحدة (اختياري)")}>
               <Select allowClear showSearch optionFilterProp="label" placeholder={tx("المحل / الوحدة داخل المبنى")}
                 options={units.map(u => ({ value: u.id, label: `${u.no}${u.floor != null ? tx(" — طابق {0}", [u.floor]) : ''}${u.typeLabel ? ` · ${u.typeLabel}` : ''}` }))} /></Form.Item></Col>
-            <Col xs={24} md={8}><Form.Item name="nameAr" label={tx("اسم المطعم (عربي)")} rules={[{ required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
-            <Col xs={24} md={8}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")}><Input dir="ltr" /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="nameAr" label={tx("اسم المطعم (عربي)")} rules={[arabicRule, { required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
             <Col xs={24} md={8}><Form.Item name="tradeName" label={tx("الاسم التجاري")}><Input /></Form.Item></Col>
             <Col xs={12} md={8}><Form.Item name="tradeLicenseNo" label={tx("رقم الرخصة التجارية")}><Input dir="ltr" /></Form.Item></Col>
             <Col xs={12} md={8}><Form.Item name="tradeLicenseExpiry" label={tx("انتهاء الرخصة")}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="supplyMode" label={tx("طريقة تزويد الغاز")} initialValue="tank">
+              <Select options={[{ value: 'tank', label: tx("خزان (باللتر)") }, { value: 'cylinder', label: tx("أسطوانات غاز") }]} /></Form.Item></Col>
+            {isEdit && !editing?.building && <>
+              <Col xs={12} md={8}><Form.Item name="cityId" label={tx("المدينة")}><Select allowClear showSearch optionFilterProp="label" options={(ref?.cities ?? []).map(c => ({ value: c.id, label: locName(c, isAr) }))} /></Form.Item></Col>
+              <Col xs={12} md={8}><Form.Item noStyle shouldUpdate={(a, b) => a.cityId !== b.cityId}>{({ getFieldValue }) => <Form.Item name="area" label={tx("المنطقة")}><AreaSelect cityId={getFieldValue('cityId')} /></Form.Item>}</Form.Item></Col>
+              <Col xs={12} md={8}><Form.Item name="street" label={tx("الشارع")}><Input /></Form.Item></Col>
+              <Col xs={24} md={16}><Form.Item name="address" label={tx("العنوان")}><Input /></Form.Item></Col></>}
             {/* kitchen type hidden from UI for now */}<Form.Item name="kitchenType" hidden><Input /></Form.Item>
             {/* cuisine (food type) hidden from UI for now — hidden field keeps the stored value on edit */}
             <Form.Item name="cuisine" hidden><Input /></Form.Item>
@@ -358,6 +370,7 @@ export function PremisesFormModal({ type, open, editing, buildingId, onClose, on
 export function ContractModal({ site, contract, open, onClose, onSaved }: { site: any; contract?: any | null; open: boolean; onClose: () => void; onSaved: () => void }) {
   const [form] = Form.useForm();
   const [saving, setSaving] = useState(false);
+  const { can } = useAuth();
   const isRestaurant = site?.type === 'restaurant';
   useEffect(() => {
     if (!open) return;
@@ -387,7 +400,7 @@ export function ContractModal({ site, contract, open, onClose, onSaved }: { site
     <Modal open={open} onCancel={onClose} onOk={submit} confirmLoading={saving} width={Math.min(window.innerWidth - 24, 860)} destroyOnHidden
       title={contract ? tx("تعديل العقد {0}", [contract.contractNo]) : tx("عقد توريد جديد — {0}", [site?.code ?? ''])} okText={tx("حفظ")} cancelText={tx("إلغاء")} okButtonProps={{ style: { background: PRIMARY } }}>
       <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
-        <ContractFields prefix={['c']} signers={signers} signerHint={isRestaurant ? tx("من طاقم المطعم المخولين بالتوقيع (تبويب المخولون)") : undefined} />
+        <ContractFields prefix={['c']} lockPrice={!!contract && !can('contracts.price')} signers={signers} signerHint={isRestaurant ? tx("من طاقم المطعم المخولين بالتوقيع (تبويب المخولون)") : undefined} />
       </Form>
     </Modal>
   );
@@ -414,8 +427,8 @@ export function SignatoryModal({ siteId, signatory, open, onClose, onSaved }: { 
       okText={tx("حفظ")} cancelText={tx("إلغاء")} okButtonProps={{ style: { background: PRIMARY } }}>
       <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[{ required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")}><Input dir="ltr" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="nameAr" label={tx("الاسم (عربي)")} rules={[arabicRule, { required: true, message: tx("الاسم مطلوب") }]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="nameEn" label={tx("الاسم (إنجليزي)")} rules={[englishRule]}><Input dir="ltr" /></Form.Item></Col>
           <Col span={12}><Form.Item name="position" label={tx("المنصب")}><Input /></Form.Item></Col>
           <Col span={12}><Form.Item name="emiratesId" label={tx("رقم الهوية")} rules={[emiratesIdRule]}><Input dir="ltr" /></Form.Item></Col>
           <Col span={12}><Form.Item name="phone" label={tx("الهاتف")} rules={[phoneRule]}><Input dir="ltr" /></Form.Item></Col>

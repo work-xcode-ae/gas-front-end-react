@@ -97,3 +97,28 @@ export function dupContactRule(kind: 'phone' | 'email', excludePartyId?: number 
     },
   };
 }
+
+/** M-02: a field for Arabic text takes Arabic letters only, a field for English text takes Latin letters only.
+ *  Digits, spaces and punctuation are accepted in both. The API runs the same checks (Common/NameLanguage.cs). */
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const NOT_ARABIC_LETTER = /(?![\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF])\p{L}/u;
+const NOT_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+
+export function arabicError(value: unknown): string | null {
+  if (blank(value)) return null;
+  return NOT_ARABIC_LETTER.test(String(value)) ? tx("هذا الحقل للنص العربي فقط") : null;
+}
+export function englishError(value: unknown): string | null {
+  if (blank(value)) return null;
+  const s = String(value);
+  return ARABIC.test(s) || NOT_LATIN_LETTER.test(s) ? tx("هذا الحقل للنص الإنجليزي فقط") : null;
+}
+/** Long Arabic text (contract terms): may contain {fields}, units and abbreviations, but must be written in Arabic. */
+export function arabicTextError(value: unknown): string | null {
+  if (blank(value)) return null;
+  return ARABIC.test(String(value)) ? null : tx("هذا الحقل للنص العربي فقط");
+}
+
+export const arabicRule: Rule = rule(arabicError);
+export const englishRule: Rule = rule(englishError);
+export const arabicTextRule: Rule = rule(arabicTextError);

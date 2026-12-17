@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:uat": "vite --mode uat --port 5190 --strictPort",
     "build": "tsc -b && vite build",
+    "build:uat": "tsc -b && vite build --mode uat --outDir dist-uat",
     "lint": "oxlint",
     "preview": "vite preview"
   },
