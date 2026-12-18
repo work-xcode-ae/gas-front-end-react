@@ -8,7 +8,10 @@ export interface UnitDto {
   buildingCode?: string;
   buildingName?: string;
   no: string;
-  floor?: number | null;
+  /** floor name: G, GF, M, P1, B1, 7, PH, R … (utils/floors.ts) */
+  floor?: string | null;
+  /** order from the bottom of the building to the top */
+  floorSort?: number | null;
   type?: string;
   typeLabel?: string;
   area?: number | null;
@@ -35,7 +38,8 @@ export interface UnitDto {
 export interface UnitSaveInput {
   buildingId?: number;
   no: string;
-  floor?: number | null;
+  /** floor name as typed (G, GF, M, P1, 7 …); numbers are accepted too */
+  floor?: string | number | null;
   type?: string;
   status?: string;
   area?: number | null;

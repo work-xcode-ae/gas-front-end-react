@@ -20,6 +20,7 @@ import ServiceRequestTracker, { AssigneePicker, PRIORITY_STYLE, SR_FLOW_CSS, SrF
 import { phoneRule, emiratesIdRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
 import SettlementAccountFields, { settlementAccount } from '../../components/SettlementAccountFields';
 import { tx } from '../../utils/tx';
+import { floorName } from '../../utils/floors';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -52,7 +53,7 @@ interface ContractInfo { contract: { contractNo: string; startDate: string; endD
 const dateStr = (v?: dayjs.Dayjs | null) => (v ? v.format('YYYY-MM-DD') : undefined);
 const d = (v?: string | null) => (v ? String(v).slice(0, 10) : '—');
 const money = (v?: number | null) => (v == null || v === 0 ? '—' : tx("{0} د.إ", [Number(v).toLocaleString()]));
-const floorLabel = (f?: number | null) => (f == null ? '' : f === 0 ? tx("الطابق الأرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : tx("الطابق {0}", [f]));
+const floorLabel = (f?: string | number | null) => floorName(f, '');
 
 const META: Record<UnitAction, { icon: React.ReactNode; title: string; ok: string; color: string }> = {
   tenant:  { icon: <UserAddOutlined />, title: tx("إضافة مستأجر وعقد توريد غاز"), ok: tx("حفظ المستأجر والعقد"), color: PRIMARY },

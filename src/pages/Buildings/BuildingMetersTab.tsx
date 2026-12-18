@@ -11,12 +11,13 @@ import type { UnitAction } from './UnitActionModal';
 import { meterStatusStyle, CalibrationTag, MeterStatusModal } from '../Meters/meterStatus';
 import { HistoryButton } from '../../components/history/RecordHistory';
 import { tx } from '../../utils/tx';
+import { floorNumber, floorShort } from '../../utils/floors';
 
 const PRIMARY = '#1a5c2a';
 
 /** Row of GET /meters?buildingId= */
 interface MeterRow {
-  id: number; meterNo: string; serial?: string; unitId?: number | null; unit?: string | null; floor?: number | null;
+  id: number; meterNo: string; serial?: string; unitId?: number | null; unit?: string | null; floor?: string | number | null;
   type?: string; typeLabel?: string; status?: string; statusLabel?: string; installDate?: string | null;
   lastRead?: string | null; lastReadValue?: number; monthlyAvg?: number; unbilledM3?: number; balance?: number;
   tenantId?: number | null; tenant?: string | null; contractId?: number | null; contractNo?: string | null; brand?: string | null;
@@ -24,7 +25,7 @@ interface MeterRow {
 }
 
 const st = (s?: string) => { const x = meterStatusStyle(s); return { ...x, border: `${x.color}66` }; };
-const floorLabel = (f?: number | null) => (f == null ? '' : f === 0 ? tx("الأرضي") : f < 0 ? `B${Math.abs(f)}` : tx("ط {0}", [f]));
+const floorLabel = (f?: string | number | null) => { const n = floorNumber(f); return f == null ? '' : n != null ? tx("ط {0}", [n]) : floorShort(f); };
 const m3 = (v?: number | null) => tx("{0} م³", [Number(v ?? 0).toLocaleString()]);
 
 /** Building profile → «العدادات»: meters installed in this building's units (live data). */

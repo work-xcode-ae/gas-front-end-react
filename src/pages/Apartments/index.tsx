@@ -10,10 +10,10 @@ import UnitProfileDrawer from '../Buildings/UnitProfileDrawer';
 import { MeterStatusTag } from '../Meters/meterStatus';
 import { PageBanner, Kpi, money, PRIMARY } from '../Customers/shared';
 import { tx } from '../../utils/tx';
+import { floorName, floorShort, sortFloors } from '../../utils/floors';
 
 const { Text } = Typography;
 type Occ = 'all' | 'occupied' | 'vacant' | 'inactive';
-const floorLabel = (f?: number | null) => (f == null ? '—' : f === 0 ? tx("أرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : `${f}`);
 const occOf = (u: UnitDto): Occ => (u.isActive === false ? 'inactive' : u.contractId ? 'occupied' : 'vacant');
 
 /** Units (apartments, shops, offices) across all buildings. */
@@ -27,7 +27,7 @@ export default function ApartmentsPage() {
   const [buildingId, setBuildingId] = useState<number>();
   const [type, setType] = useState<string>();
   const [occ, setOcc] = useState<Occ>('all');
-  const [floor, setFloor] = useState<number>();
+  const [floor, setFloor] = useState<string>();
   const [noMeter, setNoMeter] = useState(false);
   const [search, setSearch] = useState('');
   const [unit, setUnit] = useState<UnitDto | null>(null);
@@ -39,7 +39,7 @@ export default function ApartmentsPage() {
   }, [buildingId, key]);
   useEffect(() => { api<Paged<any>>('/buildings', { query: { pageSize: 0 } }).then(r => setBuildings(r.items)).catch(() => setBuildings([])); }, []);
 
-  const floors = useMemo(() => [...new Set(rows.map(u => u.floor).filter((f): f is number => f != null))].sort((a, b) => a - b), [rows]);
+  const floors = useMemo(() => sortFloors([...new Set(rows.map(u => u.floor).filter((f): f is string => f != null))]), [rows]);
   const shown = useMemo(() => rows.filter(u => {
     if (type && u.type !== type) return false;
     if (occ !== 'all' && occOf(u) !== occ) return false;
@@ -83,7 +83,7 @@ export default function ApartmentsPage() {
           <Select allowClear placeholder={tx("النوع")} style={{ width: 130 }} value={type} onChange={setType}
             options={(ref?.lookups?.UNIT_TYPE ?? []).map(t => ({ value: t.code, label: t.label }))} />
           <Select allowClear placeholder={tx("الطابق")} style={{ width: 120 }} value={floor} onChange={setFloor}
-            options={floors.map(f => ({ value: f, label: f === 0 ? tx("أرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : tx("الطابق {0}", [f]) }))} />
+            options={floors.map(f => ({ value: f, label: floorName(f) }))} />
           <Segmented value={occ} onChange={v => setOcc(v as Occ)} options={[{ value: 'all', label: tx("الكل") }, { value: 'occupied', label: tx("مشغولة") }, { value: 'vacant', label: tx("شاغرة") }, { value: 'inactive', label: tx("موقوفة") }]} />
         </Space>
         <Table rowKey="id" size="middle" loading={loading} dataSource={shown} scroll={{ x: 1000 }} pagination={{ pageSize: 25, showTotal: t => tx("{0} وحدة", [t]) }}
@@ -92,7 +92,7 @@ export default function ApartmentsPage() {
           columns={[
             { title: tx("الوحدة"), dataIndex: 'no', render: v => <Text strong style={{ color: PRIMARY }}>{v}</Text> },
             { title: tx("المبنى"), key: 'b', render: (_, u) => <div>{u.buildingName}<div style={{ fontSize: 11, color: '#888' }}>{u.buildingCode}</div></div> },
-            { title: tx("الطابق"), dataIndex: 'floor', align: 'center' as const, render: floorLabel },
+            { title: tx("الطابق"), dataIndex: 'floor', align: 'center' as const, render: (f: string | null) => floorShort(f) },
             { title: tx("النوع"), dataIndex: 'typeLabel', render: v => v ?? '—' },
             { title: tx("المساحة"), dataIndex: 'area', render: v => (v ? tx("{0} م²", [v]) : '—') },
             { title: tx("الإيجار"), dataIndex: 'rent', render: v => (v ? money(v) : '—') },

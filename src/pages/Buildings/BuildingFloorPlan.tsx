@@ -19,6 +19,8 @@ import type { UnitAction } from './UnitActionModal';
 import { PRIORITY_STYLE, SR_STATUS, type SrStatus } from './ServiceRequestTracker';
 import { useAuth } from '../../auth/AuthContext';
 import { tx } from '../../utils/tx';
+import { floorError, floorName, floorNumber, floorShort, floorSortKey, isBasement, normalizeFloor } from '../../utils/floors';
+import FloorInput from '../../components/FloorInput';
 
 const { Text, Title } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -42,15 +44,17 @@ const TYPE_META: Record<string, { icon: React.ReactNode; label: string }> = {
 const typeKey = (t?: string) => (t && TYPE_META[t] ? t : 'residential');
 const typeMeta = (t?: string) => TYPE_META[typeKey(t)];
 
-const floorLabel = (f: number | null | undefined) =>
-  f == null ? tx("بدون طابق") : f === 0 ? tx("الطابق الأرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : tx("الطابق {0}", [f]);
-const floorShort = (f: number | null | undefined) => (f == null ? '—' : f === 0 ? 'G' : f < 0 ? `B${Math.abs(f)}` : String(f));
+const floorLabel = (f: string | number | null | undefined) => floorName(f, tx("بدون طابق"));
+/** Floor rule for antd forms: any floor name (G, GF, M, P1, 7 …). */
+const floorRule = { validator: (_: unknown, v: unknown) => { const e = floorError(v as string); return e ? Promise.reject(new Error(e)) : Promise.resolve(); } };
 
 /** Natural sort: 101 < 102 < 110, 1A < 1B */
 const byUnitNo = (a: UnitDto, b: UnitDto) => a.no.localeCompare(b.no, undefined, { numeric: true, sensitivity: 'base' });
 
 /** Suggest the next unit number on a floor, following the pattern already used there. */
-function suggestUnitNo(floor: number, onFloor: UnitDto[], all: UnitDto[]): string {
+function suggestUnitNo(floorIn: string | number, onFloor: UnitDto[], all: UnitDto[]): string {
+  const floor = normalizeFloor(floorIn) ?? '1';
+  const n = floorNumber(floor);
   const taken = new Set(all.map(u => u.no));
   const nums = onFloor.map(u => Number(u.no)).filter(n => Number.isInteger(n));
   if (nums.length) {
@@ -58,15 +62,22 @@ function suggestUnitNo(floor: number, onFloor: UnitDto[], all: UnitDto[]): strin
     while (taken.has(String(n))) n++;
     return String(n);
   }
-  const prefix = floor === 0 ? 'G' : floor < 0 ? `B${Math.abs(floor)}` : String(floor);
+  const prefix = n != null ? String(n) : floor;            // 7 → 701, G → G01, M → M01, P1 → P101
   let i = onFloor.length + 1;
-  let candidate = floor > 0 ? `${floor}${String(i).padStart(2, '0')}` : `${prefix}${String(i).padStart(2, '0')}`;
-  while (taken.has(candidate)) { i++; candidate = floor > 0 ? `${floor}${String(i).padStart(2, '0')}` : `${prefix}${String(i).padStart(2, '0')}`; }
+  let candidate = `${prefix}${String(i).padStart(2, '0')}`;
+  while (taken.has(candidate)) { i++; candidate = `${prefix}${String(i).padStart(2, '0')}`; }
   return candidate;
 }
 
-/** Floor prefixes a unit number may start with: 3 → "3", ground → "G" / "0", basement 2 → "B2" / "-2". */
-const floorPrefixes = (f: number) => (f > 0 ? [String(f)] : f === 0 ? ['G', '0'] : [`B${-f}`, String(f)]);
+/** Floor prefixes a unit number may start with: 3 → "3", ground → "G" / "GF" / "0", basement 2 → "B2" / "-2", M → "M". */
+const floorPrefixes = (fIn: string | number): string[] => {
+  const f = normalizeFloor(fIn);
+  if (f == null) return [];
+  if (f === 'G' || f === 'GF' || f === 'GR') return [f, 'G', 'GF', '0'];
+  const b = /^B(\d+)$/.exec(f);
+  if (b) return [f, `-${b[1]}`];
+  return [f];
+};
 const esc = (x: string) => x.replace(/[-]/g, '\\-');
 /** Numbering styles the building wizard generates: 301 (floor + 2 digits), 3A (floor + letter), 3-1 (floor-dash-n). */
 const UNIT_STYLES: Record<string, (p: string) => RegExp> = {
@@ -74,14 +85,14 @@ const UNIT_STYLES: Record<string, (p: string) => RegExp> = {
   letter: p => new RegExp(`^${esc(p)}[A-Z]$`, 'i'),
   dash: p => new RegExp(`^${esc(p)}-\\d+$`, 'i'),
 };
-const matchesStyle = (style: string, no: string, f: number) => floorPrefixes(f).some(p => UNIT_STYLES[style](p).test(no));
+const matchesStyle = (style: string, no: string, f: string | number) => floorPrefixes(f).some(p => UNIT_STYLES[style](p).test(no));
 
 /** UAT-03-02: a unit number must follow the floor numbering the building already uses.
  *  Buildings numbered sequentially or with mixed styles are not checked. Returns an error or null. */
-function unitNoFloorError(no: string, floor: number | null | undefined, others: UnitDto[], example: string): string | null {
+function unitNoFloorError(no: string, floor: string | number | null | undefined, others: UnitDto[], example: string): string | null {
   if (!no || floor == null) return null;
   const placed = others.filter(u => u.floor != null);
-  const styles = Object.keys(UNIT_STYLES).filter(st => placed.length === 0 || placed.every(u => matchesStyle(st, u.no, u.floor as number)));
+  const styles = Object.keys(UNIT_STYLES).filter(st => placed.length === 0 || placed.every(u => matchesStyle(st, u.no, u.floor as string)));
   if (placed.length > 0 && styles.length === 0) return null;            // sequential / mixed numbering: nothing to enforce
   if (styles.some(st => matchesStyle(st, no, floor))) return null;
   return tx("رقم الوحدة لا يتبع ترقيم {0} — مثال: {1}", [floorLabel(floor), example]);
@@ -113,7 +124,7 @@ const srAge = (v: string) => {
 type DrawerState =
   | { mode: 'view'; unit: UnitDto }
   | { mode: 'edit'; unit: UnitDto }
-  | { mode: 'add'; floor: number }
+  | { mode: 'add'; floor: string }
   | null;
 
 const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFloors, onChanged }) => {
@@ -201,21 +212,24 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
   }, [units]);
 
   // ── floors to draw: every floor that has units + empty floors up to total_floors ──
+  //    Floors are names (G, M, P1, 7 …); the numbered floors 1…n are drawn even when empty.
+  //    total_floors counts the named floors above ground too (G + M + 1…3 = 5 floors → top numbered floor 3).
   const floors = useMemo(() => {
-    const set = new Set<number>();
-    units.forEach(u => { if (u.floor != null) set.add(u.floor); });
-    const top = Math.max(totalFloors ?? 0, ...Array.from(set), 0);
-    const hasGround = set.has(0) || (units.length === 0 && !totalFloors);
-    const bottom = Math.min(...Array.from(set), hasGround ? 0 : 1);
-    const list: number[] = [];
-    for (let f = top; f >= bottom; f--) list.push(f);
-    return list;
+    const set = new Set<string>();
+    units.forEach(u => { const f = normalizeFloor(u.floor); if (f != null) set.add(f); });
+    const used = Array.from(set);
+    const namedAbove = used.filter(f => floorNumber(f) == null && !isBasement(f)).length;
+    const maxNum = Math.max(0, ...used.map(f => floorNumber(f) ?? 0));
+    const top = Math.max(maxNum, (totalFloors ?? 0) - namedAbove);
+    for (let n = 1; n <= top; n++) set.add(String(n));
+    if (set.size === 0) set.add('G');
+    return Array.from(set).sort((a, b) => floorSortKey(b) - floorSortKey(a));   // top floor first
   }, [units, totalFloors]);
 
   const unitsByFloor = useMemo(() => {
-    const m = new Map<number | null, UnitDto[]>();
+    const m = new Map<string | null, UnitDto[]>();
     units.forEach(u => {
-      const k = u.floor ?? null;
+      const k = normalizeFloor(u.floor);
       m.set(k, [...(m.get(k) ?? []), u]);
     });
     m.forEach(list => list.sort(byUnitNo));
@@ -237,7 +251,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
   const selectedId = profileUnit?.id ?? (drawer && drawer.mode !== 'add' ? drawer.unit.id : null);
 
   // ── drawer actions ──
-  const openAdd = (floor: number) => {
+  const openAdd = (floor: string) => {
     const onFloor = unitsByFloor.get(floor) ?? [];
     const sameFloorType = onFloor[0]?.type;
     form.resetFields();
@@ -256,7 +270,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
   const toInput = (v: any): UnitSaveInput => ({
     buildingId,
     no: String(v.no ?? '').trim(),
-    floor: v.floor ?? null,
+    floor: normalizeFloor(v.floor),
     type: v.type,
     status: v.status,
     area: v.area ?? null,
@@ -337,14 +351,16 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
 
   // ── add a whole floor (bulk) ──
   const openFloorModal = () => {
-    const nextFloor = (floors.length ? Math.max(...floors) : 0) + 1;
+    const nextNum = Math.max(0, ...floors.map(f => floorNumber(f) ?? 0)) + 1;
+    const nextFloor = String(nextNum);
+    const below = unitsByFloor.get(nextNum - 1 > 0 ? String(nextNum - 1) : 'G') ?? [];
     floorForm.resetFields();
-    floorForm.setFieldsValue({ floor: nextFloor, count: (unitsByFloor.get(nextFloor - 1) ?? []).length || 4, naming: 'floor_unit', type: (unitsByFloor.get(nextFloor - 1) ?? [])[0]?.type ?? 'residential' });
+    floorForm.setFieldsValue({ floor: nextFloor, count: below.length || 4, naming: 'floor_unit', type: below[0]?.type ?? 'residential' });
     setFloorModal(true);
   };
   const previewFloorUnits = (v: any): string[] => {
-    const f = Number(v?.floor ?? 1); const n = Math.max(0, Math.min(50, Number(v?.count ?? 0)));
-    const pre = f === 0 ? 'G' : f < 0 ? `B${Math.abs(f)}` : String(f);
+    const pre = normalizeFloor(v?.floor); const n = Math.max(0, Math.min(50, Number(v?.count ?? 0)));
+    if (pre == null || floorError(pre)) return [];
     return Array.from({ length: n }, (_, i) =>
       v?.naming === 'floor_letter' ? `${pre}${String.fromCharCode(65 + i)}`
         : v?.naming === 'floor_dash' ? `${pre}-${i + 1}`
@@ -359,7 +375,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     if (clash.length) { message.error(tx("أرقام موجودة مسبقاً: {0}", [clash.join(tx("، "))])); return; }
     setSaving(true);
     try {
-      await unitsApi.createBulk(buildingId, nos.map(no => ({ no, floor: v.floor, type: v.type, status: 'vacant' })));
+      await unitsApi.createBulk(buildingId, nos.map(no => ({ no, floor: normalizeFloor(v.floor), type: v.type, status: 'vacant' })));
       message.success(tx("تمت إضافة {0} وحدة في {1}", [nos.length, floorLabel(v.floor)]));
       setFloorModal(false);
       reload();
@@ -430,7 +446,7 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     );
   };
 
-  const addSlot = (f: number) => canManage ? (
+  const addSlot = (f: string) => canManage ? (
     <Tooltip key="add" title={tx("إضافة وحدة في {0}", [floorLabel(f)])}>
       <div role="button" tabIndex={0} className="bv-unit bv-add" onClick={() => openAdd(f)}
         onKeyDown={e => { if (e.key === 'Enter') openAdd(f); }}>
@@ -443,11 +459,11 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     </Tooltip>
   ) : null;
 
-  const floorRow = (f: number) => {
+  const floorRow = (f: string) => {
     const list = unitsByFloor.get(f) ?? [];
     const occ = list.filter(x => x.status === 'occupied').length;
     return (
-      <div key={f} className={`bv-floor${f < 0 ? ' bv-basement' : ''}`}>
+      <div key={f} className={`bv-floor${isBasement(f) ? ' bv-basement' : ''}`}>
         <div className="bv-floor-tag">
           <div className="bv-floor-num">{floorShort(f)}</div>
           <div className="bv-floor-occ">{list.length ? `${occ}/${list.length}` : '—'}</div>
@@ -461,8 +477,8 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
     );
   };
 
-  const above = floors.filter(f => f >= 0);
-  const below = floors.filter(f => f < 0);
+  const above = floors.filter(f => !isBasement(f));
+  const below = floors.filter(f => isBasement(f));
   const occupiedCount = counts.occupied ?? 0;
   const occupancy = units.length ? Math.round((occupiedCount / units.length) * 100) : 0;
   const kpis = [
@@ -858,21 +874,21 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
                   } },
                   ({ getFieldValue }) => ({ validator: (_, v) => {
                     const no = String(v ?? '').trim();
-                    const floor = getFieldValue('floor') as number | null;
+                    const floor = normalizeFloor(getFieldValue('floor'));
                     // editing: only check when the number or the floor was changed
-                    if (drawer.mode === 'edit' && no === drawer.unit.no && floor === drawer.unit.floor) return Promise.resolve();
+                    if (drawer.mode === 'edit' && no === drawer.unit.no && floor === normalizeFloor(drawer.unit.floor)) return Promise.resolve();
                     const others = units.filter(x => drawer.mode !== 'edit' || x.id !== drawer.unit.id);
-                    const err = floor == null ? null : unitNoFloorError(no, floor, others, suggestUnitNo(floor, others.filter(x => x.floor === floor), others));
+                    const err = floor == null ? null : unitNoFloorError(no, floor, others, suggestUnitNo(floor, others.filter(x => normalizeFloor(x.floor) === floor), others));
                     return err ? Promise.reject(new Error(err)) : Promise.resolve();
                   } })]}>
                   <Input style={{ direction: 'ltr' }} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="floor" label={tx("الطابق")} rules={[{ required: true, message: tx("مطلوب") }]}
-                  tooltip={drawer.mode === 'add' ? tx("الوحدة تُضاف في الطابق الذي اخترته من المخطط") : tx("0 = الأرضي، سالب = بدروم")}>
+                <Form.Item name="floor" label={tx("الطابق")} rules={[{ required: true, message: tx("مطلوب") }, floorRule]}
+                  tooltip={drawer.mode === 'add' ? tx("الوحدة تُضاف في الطابق الذي اخترته من المخطط") : tx("اكتب اسم الطابق: G أو GF للأرضي، M للميزانين، P1 للبوديوم، B1 للبدروم، أو رقم الطابق")}>
                   {/* UAT-03-01: adding from a floor keeps that floor; moving a unit is done by editing it */}
-                  <InputNumber min={-5} max={200} style={{ width: '100%' }} disabled={drawer.mode === 'add'} />
+                  <FloorInput disabled={drawer.mode === 'add'} />
                 </Form.Item>
               </Col>
               <Col span={12}>
@@ -928,8 +944,9 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
         <Form form={floorForm} layout="vertical">
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="floor" label={tx("رقم الطابق")} rules={[{ required: true }]} tooltip={tx("0 = الأرضي، سالب = بدروم")}>
-                <InputNumber min={-5} max={200} style={{ width: '100%' }} />
+              <Form.Item name="floor" label={tx("الطابق")} rules={[{ required: true, message: tx("مطلوب") }, floorRule]}
+                tooltip={tx("اكتب اسم الطابق: G أو GF للأرضي، M للميزانين، P1 للبوديوم، B1 للبدروم، أو رقم الطابق")}>
+                <FloorInput />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -940,9 +957,9 @@ const BuildingFloorPlan: React.FC<Props> = ({ buildingId, buildingName, totalFlo
             <Col span={12}>
               <Form.Item name="naming" label={tx("نمط الترقيم")}>
                 <Select options={[
-                  { value: 'floor_unit', label: tx("طابق + رقم (701، 702)") },
-                  { value: 'floor_letter', label: tx("طابق + حرف (7A، 7B)") },
-                  { value: 'floor_dash', label: tx("طابق-رقم (7-1، 7-2)") },
+                  { value: 'floor_unit', label: tx("طابق + رقم (701، 702 — M01، M02)") },
+                  { value: 'floor_letter', label: tx("طابق + حرف (7A، 7B — MA، MB)") },
+                  { value: 'floor_dash', label: tx("طابق-رقم (7-1، 7-2 — M-1، M-2)") },
                 ]} />
               </Form.Item>
             </Col>

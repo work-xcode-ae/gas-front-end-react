@@ -86,7 +86,8 @@ export interface TankInput {
 
 export interface UnitInput {
   no?: string;
-  floor?: number;
+  /** floor name (G, GF, M, P1, 7 …) */
+  floor?: string;
   type?: string;
   area?: number;
   bedrooms?: number;

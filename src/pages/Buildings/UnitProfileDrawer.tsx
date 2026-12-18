@@ -20,6 +20,7 @@ import { openPrintWindow, printInvoice, printReceipt, printSupplyContract } from
 import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
 import { useAuth } from '../../auth/AuthContext';
 import { tx } from '../../utils/tx';
+import { floorName } from '../../utils/floors';
 
 const { Text } = Typography;
 const PRIMARY = '#1a5c2a';
@@ -81,7 +82,7 @@ const terminationReason = (terms?: string | null) => {
 const initials = (name?: string | null) => (name ?? '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
 const d = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—');
 const money = (v?: number | null) => (v == null ? '—' : tx("{0} د.إ", [Number(v).toLocaleString()]));
-const floorLabel = (f?: number | null) => (f == null ? '—' : f === 0 ? tx("الطابق الأرضي") : f < 0 ? tx("بدروم {0}", [Math.abs(f)]) : tx("الطابق {0}", [f]));
+const floorLabel = (f?: string | number | null) => floorName(f);
 
 interface Props {
   unit: UnitDto | null;

@@ -24,6 +24,7 @@ import { premisesApi } from '../../api/premises';
 import { phoneRule, emiratesIdRule, ibanRule, idDocError, ID_DOC_ACCEPT, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
 import AreaSelect from '../../components/AreaSelect';
 import { tx } from '../../utils/tx';
+import { FLOOR_PRESETS, floorError, floorName, normalizeFloor, sortFloors } from '../../utils/floors';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -82,12 +83,11 @@ const num = (v: unknown): number | undefined => {
   const n = Number(v);
   return Number.isFinite(n) ? n : undefined;
 };
-const parseFloor = (v: unknown): number | undefined => {
-  if (v === 'أرضي' || v === 'G' || v === 'g') return 0;
-  const m = String(v ?? '').match(/^\s*(?:بدروم\s*)?(-?\d+)/);
-  if (!m) return undefined;
-  const n = parseInt(m[1], 10);
-  return String(v).includes('بدروم') ? -Math.abs(n) : n;
+/** Floor name as typed in the units table: G, GF, M, P1, B1, 7 … ("أرضي" → G, "بدروم 2" → B2). */
+const parseFloor = (v: unknown): string | undefined => {
+  const t = String(v ?? '').trim();
+  const b = /^بدروم\s*(\d+)$/.exec(t);
+  return normalizeFloor(b ? `B${b[1]}` : t) ?? undefined;
 };
 /** "24.4539° N, 54.3773° E" or "24.4539, 54.3773" → { latitude, longitude } */
 const parseCoordinates = (v: unknown): { latitude?: number; longitude?: number } => {
@@ -161,6 +161,8 @@ const Buildings: React.FC = () => {
   const [genUnitsPerFloor, setGenUnitsPerFloor] = useState(1);
   const [genNaming, setGenNaming] = useState<'floor_unit' | 'floor_letter' | 'sequential' | 'floor_dash'>('floor_unit');
   const [genUnitType, setGenUnitType] = useState('residential');
+  /** named floors generated before the numbered ones (G, GF, M, P1 …) */
+  const [genNamedFloors, setGenNamedFloors] = useState<string[]>([]);
   const [viewModal, setViewModal] = useState<BuildingListItem | null>(null);
   /** building whose details form is open */
   const [editId, setEditId] = useState<number | null>(null);
@@ -264,6 +266,8 @@ const Buildings: React.FC = () => {
     if (step === 3) {
       if (!(Number(v.totalFloors) > 0)) return tx("أدخل عدد الطوابق");
       if (!(v.unitsList ?? []).some((u: any) => String(u?.unitNo ?? '').trim())) return tx("أضف وحدة واحدة على الأقل (استخدم «توليد الوحدات»)");
+      const badFloor = (v.unitsList ?? []).find((u: any) => String(u?.unitNo ?? '').trim() && String(u?.floor ?? '').trim() && floorError(parseFloor(u.floor)));
+      if (badFloor) return tx("طابق الوحدة {0} غير صحيح: {1}", [badFloor.unitNo, floorError(parseFloor(badFloor.floor))]);
     }
     return null;
   };
@@ -280,9 +284,12 @@ const Buildings: React.FC = () => {
   const prevStep = () => setCurrentStep(s => s - 1);
 
   const generateUnits = () => {
-    const units: { unitNo: string; floor: number | string; type: string; area: string; status: string }[] = [];
+    const units: { unitNo: string; floor: string; type: string; area: string; status: string }[] = [];
     let seq = 1;
-    for (let f = genStartFloor; f < genStartFloor + genFloors; f++) {
+    // named floors (G, M, P1 …) + the numbered floors, from the bottom of the building to the top
+    const numbered = Array.from({ length: genFloors }, (_, i) => normalizeFloor(genStartFloor + i)!);
+    const floorList = sortFloors([...new Set([...genNamedFloors.map(f => normalizeFloor(f)!).filter(Boolean), ...numbered])]);
+    for (const f of floorList) {
       for (let u = 1; u <= genUnitsPerFloor; u++) {
         let unitNo = '';
         if (genNaming === 'floor_unit') {
@@ -294,12 +301,12 @@ const Buildings: React.FC = () => {
         } else {
           unitNo = `${seq}`;
         }
-        units.push({ unitNo, floor: f === 0 ? tx("أرضي") : f, type: genUnitType, area: '', status: 'vacant' });
+        units.push({ unitNo, floor: f, type: genUnitType, area: '', status: 'vacant' });
         seq++;
       }
     }
     form.setFieldsValue({ unitsList: units });
-    if (!form.getFieldValue('totalFloors')) form.setFieldsValue({ totalFloors: genFloors });
+    if (!form.getFieldValue('totalFloors')) form.setFieldsValue({ totalFloors: floorList.length });
   };
 
   /** Wizard values → POST /buildings body. */
@@ -1173,7 +1180,7 @@ const Buildings: React.FC = () => {
                   >
                     <Row gutter={10} align="bottom">
                       <Col span={4}>
-                        <div style={{ marginBottom: 4, fontSize: 12, color: '#555' }}>{tx("طابق البداية")}</div>
+                        <div style={{ marginBottom: 4, fontSize: 12, color: '#555' }}>{tx("أول طابق مرقّم")}</div>
                         <InputNumber min={-5} max={100} value={genStartFloor} onChange={v => setGenStartFloor(v ?? 1)} size="large" style={{ width: '100%', borderRadius: 8 }} />
                       </Col>
                       <Col span={4}>
@@ -1201,8 +1208,19 @@ const Buildings: React.FC = () => {
                       </Col>
                       <Col span={3}>
                         <Button type="primary" size="large" style={{ width: '100%', borderRadius: 8, background: '#389e0d', borderColor: '#389e0d' }} onClick={generateUnits}>
-                          {tx("توليد")} {genFloors * genUnitsPerFloor} {tx("وحدة")}
+                          {tx("توليد")} {(genFloors + genNamedFloors.filter(f => { const n = normalizeFloor(f); return n && !Array.from({ length: genFloors }, (_, i) => normalizeFloor(genStartFloor + i)).includes(n); }).length) * genUnitsPerFloor} {tx("وحدة")}
                         </Button>
+                      </Col>
+                    </Row>
+                    <Row gutter={10} style={{ marginTop: 10 }}>
+                      <Col span={24}>
+                        <div style={{ marginBottom: 4, fontSize: 12, color: '#555' }}>
+                          {tx("طوابق بأسماء (اختياري) — مثل G أو GF للأرضي، M للميزانين، P1 للبوديوم، B1 للبدروم، R للسطح")}
+                        </div>
+                        <Select mode="tags" size="large" value={genNamedFloors} style={{ width: '100%', direction: 'ltr' }} tokenSeparators={[',', '،', ' ']}
+                          placeholder={tx("اختر أو اكتب أسماء الطوابق ثم Enter")}
+                          onChange={(vals: string[]) => setGenNamedFloors([...new Set(vals.map(x => normalizeFloor(x)).filter((x): x is string => !!x && !floorError(x)))])}
+                          options={FLOOR_PRESETS.map(f => ({ value: f, label: <span><b>{f}</b> <span style={{ color: '#888', fontSize: 12 }}>{floorName(f)}</span></span> }))} />
                       </Col>
                     </Row>
                   </Card>
@@ -1242,8 +1260,8 @@ const Buildings: React.FC = () => {
                                       </Form.Item>
                                     </td>
                                     <td style={{ padding: '4px 8px' }}>
-                                      <Form.Item name={[unitField.name, 'floor']} noStyle>
-                                        <Input size="small" style={{ borderRadius: 6, width: 60 }} />
+                                      <Form.Item name={[unitField.name, 'floor']} noStyle normalize={(x: string) => (x ?? '').toUpperCase()}>
+                                        <Input size="small" maxLength={10} placeholder="G / M / 1" style={{ borderRadius: 6, width: 70, direction: 'ltr' }} />
                                       </Form.Item>
                                     </td>
                                     <td style={{ padding: '4px 8px' }}>
