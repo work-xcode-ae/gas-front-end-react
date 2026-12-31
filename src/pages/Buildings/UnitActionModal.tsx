@@ -18,6 +18,8 @@ import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { serviceTypeOptions, toTermInputs, usageTypeOptions, type ContractTermItem } from '../../api/terms';
 import ServiceRequestTracker, { AssigneePicker, PRIORITY_STYLE, SR_FLOW_CSS, SrFlow, useAssignees } from './ServiceRequestTracker';
 import { phoneRule, emiratesIdRule, dupContactRule, arabicRule, englishRule } from '../../utils/validators';
+import DepositBeforeSystemModal, { DEPOSIT_METHODS } from '../../components/DepositBeforeSystem';
+import { endDateText } from '../../components/ContractRenew';
 import SettlementAccountFields, { settlementAccount } from '../../components/SettlementAccountFields';
 import { tx } from '../../utils/tx';
 import { floorName } from '../../utils/floors';
@@ -48,7 +50,7 @@ interface Props {
 interface TenantOption { id: number; code?: string; name?: string; phone?: string }
 interface MeterOption { id: number; meterNo: string; serial?: string; typeLabel?: string; status?: string; statusLabel?: string; brand?: string | null }
 interface OpenInvoice { id: number; no: string; dueDate: string; total: number; paid: number; balance: number }
-interface ContractInfo { contract: { contractNo: string; startDate: string; endDate?: string | null; balanceAmount?: number; overdueAmount?: number } }
+interface ContractInfo { contract: { id: number; depositAmount?: number | null; depositPaid?: boolean; contractNo: string; startDate: string; endDate?: string | null; balanceAmount?: number; overdueAmount?: number } }
 
 const dateStr = (v?: dayjs.Dayjs | null) => (v ? v.format('YYYY-MM-DD') : undefined);
 const d = (v?: string | null) => (v ? String(v).slice(0, 10) : '—');
@@ -146,15 +148,15 @@ const ChoiceCards: React.FC<{ value?: string; onChange?: (v: string) => void; op
   </div>
 );
 
-/** Quick contract-length picker (months). Controlled by Form.Item (value / onChange); onPick recalculates the end date. */
+/** Quick contract-length picker: months, or 0 = unspecified (no end date). Controlled by Form.Item (value / onChange); onPick recalculates the end date. */
 const DurationPills: React.FC<{ value?: number; onChange?: (v?: number) => void; onPick: (months: number) => void }> = ({ value, onChange, onPick }) => (
   <div className="ua-pills">
-    {[6, 12, 24, 36].map(m => {
+    {[6, 12, 24, 36, 0].map(m => {
       const on = value === m;
       return (
         <button type="button" key={m} className="ua-pill" onClick={() => { onChange?.(m); onPick(m); }}
           style={{ borderColor: on ? PRIMARY : '#dfe6df', background: on ? PRIMARY : '#fff', color: on ? '#fff' : '#3d4a40' }}>
-          {m === 6 ? tx("6 أشهر") : m === 12 ? tx("سنة") : m === 24 ? tx("سنتان") : tx("3 سنوات")}
+          {m === 0 ? tx("غير محدد") : m === 6 ? tx("6 أشهر") : m === 12 ? tx("سنة") : m === 24 ? tx("سنتان") : tx("3 سنوات")}
         </button>
       );
     })}
@@ -173,6 +175,20 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
   const [openInvoices, setOpenInvoices] = useState<OpenInvoice[]>([]);
   const [credit, setCredit] = useState(0);
   const [contractInfo, setContractInfo] = useState<ContractInfo['contract'] | null>(null);
+  /** fiscal period on the contract start date (null = not checked) */
+  const [period, setPeriod] = useState<{ open: boolean; firstOpen?: string | null } | null>(null);
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [reload, setReload] = useState(0);
+  const startDate = Form.useWatch('startDate', form) as dayjs.Dayjs | undefined;
+  const startStr = action === 'tenant' && startDate ? startDate.format('YYYY-MM-DD') : null;
+  useEffect(() => {
+    setPeriod(null);
+    if (!startStr) return;
+    let alive = true;
+    api<{ open: boolean; firstOpen?: string | null }>('/supply-contracts/period-check', { query: { unitId: unit.id, date: startStr } })
+      .then(r => { if (alive) setPeriod(r); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [startStr, unit.id]);
   /** Last reading of the unit's meter — the opening / closing reading cannot be lower. */
   const [lastRead, setLastRead] = useState<{ value: number; date?: string | null } | null>(null);
   /** terms & conditions of the new tenant contract (undefined → the Settings defaults are pre-selected) */
@@ -194,7 +210,7 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
     setStep(0);
     if (action === 'tenant') {
       setContractTerms(undefined);
-      form.setFieldsValue({ mode: 'new', nationality: 'AE', startDate: dayjs(), duration: 12, endDate: dayjs().add(12, 'month').subtract(1, 'day'), status: 'active', depositPaid: false, autoRenew: false, issueInitialInvoice: true, printContract: true, usageType: 'residential', billDelivery: ['email'], billingCycleMonths: 1 });
+      form.setFieldsValue({ mode: 'new', nationality: 'AE', startDate: dayjs(), duration: 12, endDate: dayjs().add(12, 'month').subtract(1, 'day'), status: 'active', depositPaid: false, existing: false, autoRenew: false, issueInitialInvoice: true, printContract: true, usageType: 'residential', billDelivery: ['email'], billingCycleMonths: 1 });
       api<Paged<TenantOption>>('/tenants', { query: { pageSize: 0 } }).then(r => setTenants(r.items)).catch(() => setTenants([]));
     }
     setLastRead(null);
@@ -236,12 +252,14 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
         })
         .catch(() => setOpenInvoices([]));
     }
+    setContractInfo(null); setDepositOpen(false);
+    if (action === 'payment' && unit.contractId) api<ContractInfo>(`/supply-contracts/${unit.contractId}`).then(r => setContractInfo(r.contract)).catch(() => setContractInfo(null));
     if (action === 'terminate' && unit.contractId) {
       form.setFieldsValue({ date: dayjs(), addNext: true, confirm: false, finalInvoice: true, print: true });
       api<ContractInfo>(`/supply-contracts/${unit.contractId}`).then(r => setContractInfo(r.contract)).catch(() => setContractInfo(null));
     }
     if (action === 'invoice') form.setFieldsValue({ periodStart: dayjs().startOf('month'), periodEnd: dayjs(), issue: true, print: true });
-  }, [action, form, unit.id, unit.tenantId, unit.contractId, unit.meterId]);
+  }, [action, form, unit.id, unit.tenantId, unit.contractId, unit.meterId, reload]);
 
   const save = async () => {
     if (!action) return;
@@ -264,11 +282,12 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
         ].filter(Boolean);
         const contract = {
           unitId: unit.id,
-          startDate: dateStr(v.startDate), endDate: dateStr(v.endDate), status: v.status,
+          startDate: dateStr(v.startDate), endDate: v.duration === 0 ? undefined : dateStr(v.endDate), status: v.status, existingContract: !!v.existing,
           openingReading: v.status === 'active' ? v.openingReading : undefined,
           depositAmount: v.depositAmount ?? null, depositPaid: !!v.depositPaid, depositDate: v.depositPaid && v.depositDate ? dateStr(v.depositDate) : undefined,
           depositMethod: v.depositPaid ? (v.depositMethod ?? 'cash') : undefined, depositReference: v.depositPaid ? (v.depositReference || undefined) : undefined,
-          autoRenew: !!v.autoRenew, issueInitialInvoice: !!v.issueInitialInvoice, fees,
+          autoRenew: v.duration !== 0 && !!v.autoRenew, renewalPeriodMonths: v.duration !== 0 && v.autoRenew ? (v.duration || 12) : undefined,
+          issueInitialInvoice: !v.existing && !!v.issueInitialInvoice, fees,
           termItems: toTermInputs(contractTerms ?? []),
           serviceType: v.serviceType || undefined, usageType: v.usageType || undefined,
           billByEmail: (v.billDelivery ?? []).includes('email'), billByPost: (v.billDelivery ?? []).includes('post'),
@@ -570,10 +589,15 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
               <div style={{ display: step === 1 ? 'block' : 'none' }}>
                 <NoTankWarning buildingId={unit.buildingId} />
                 <Section icon={<CalendarOutlined />} title={tx("مدة العقد")} hint={tx("العقد «النشط» يجعل الوحدة مؤجرة فوراً")}>
+                  <div className="ua-toggle">
+                    <div><div className="ua-toggle-title">{tx("عقد قائم قبل النظام")}</div><div className="ua-toggle-desc">{tx("لعقد بدأ قبل استخدام هذا النظام: يُحفظ بتواريخه الأصلية، بدون فاتورة أولية ولا سند قبض")}</div></div>
+                    <Form.Item name="existing" valuePropName="checked" noStyle><Switch /></Form.Item>
+                  </div>
                   <Form.Item name="duration" label={tx("المدة")} style={{ marginBottom: 12 }}>
                     <DurationPills onPick={months => {
                       const start = form.getFieldValue('startDate') ?? dayjs();
-                      form.setFieldsValue({ endDate: dayjs(start).add(months, 'month').subtract(1, 'day') });
+                      form.setFieldsValue(months ? { endDate: dayjs(start).add(months, 'month').subtract(1, 'day') } : { endDate: undefined, autoRenew: false });
+                      form.validateFields(['endDate']).catch(() => undefined);
                     }} />
                   </Form.Item>
                   <Row gutter={12}>
@@ -582,21 +606,45 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                         const months = form.getFieldValue('duration');
                         if (d && months) form.setFieldsValue({ endDate: d.add(months, 'month').subtract(1, 'day') });
                       }} /></Form.Item></Col>
-                    <Col xs={24} md={8}><Form.Item name="endDate" label={tx("تاريخ الانتهاء")} dependencies={['startDate']}
-                      rules={[{ required: true, message: tx("مدة العقد مطلوبة") }, ({ getFieldValue }) => ({ validator: (_, v) => (!v || !getFieldValue('startDate') || v.isAfter(getFieldValue('startDate'), 'day') ? Promise.resolve() : Promise.reject(new Error(tx("يجب أن يكون بعد تاريخ البداية")))) })]}>
-                      <DatePicker style={{ width: '100%' }} onChange={() => form.setFieldsValue({ duration: undefined })} /></Form.Item></Col>
+                    <Col xs={24} md={8}>
+                      <Form.Item noStyle shouldUpdate={(a, b) => a.duration !== b.duration}>
+                        {({ getFieldValue: gv }) => (
+                          <Form.Item name="endDate" label={tx("تاريخ الانتهاء")} dependencies={['startDate', 'status', 'autoRenew']}
+                            extra={gv('duration') === 0 ? tx("يبقى العقد نشطاً حتى يتم إنهاؤه صراحةً.") : undefined}
+                            rules={[({ getFieldValue }) => ({ validator: (_, v) => {
+                              if (!v) return getFieldValue('duration') === 0 ? Promise.resolve() : Promise.reject(new Error(tx("حدد تاريخ الانتهاء أو اختر «غير محدد»")));
+                              const start = getFieldValue('startDate');
+                              if (start && !v.isAfter(start, 'day')) return Promise.reject(new Error(tx("يجب أن يكون بعد تاريخ البداية")));
+                              if (getFieldValue('status') === 'active' && !getFieldValue('autoRenew') && v.isBefore(dayjs(), 'day')) return Promise.reject(new Error(tx("هذا التاريخ مضى وسيظهر العقد منتهياً. إذا كان المستأجر ما زال في الوحدة فاختر «غير محدد».")));
+                              return Promise.resolve();
+                            } })]}>
+                            <DatePicker style={{ width: '100%' }} placeholder={gv('duration') === 0 ? tx("غير محدد") : undefined} onChange={() => form.setFieldsValue({ duration: undefined })} /></Form.Item>
+                        )}
+                      </Form.Item></Col>
                     <Col xs={24} md={8}><Form.Item name="status" label={tx("حالة العقد")}><Select options={[{ value: 'active', label: tx("نشط — تفعيل الآن") }, { value: 'draft', label: tx("مسودة") }]} /></Form.Item></Col>
                   </Row>
-                  <div className="ua-toggle">
-                    <div><div className="ua-toggle-title">{tx("تجديد تلقائي")}</div><div className="ua-toggle-desc">{tx("يُجدَّد العقد تلقائياً عند انتهائه")}</div></div>
-                    <Form.Item name="autoRenew" valuePropName="checked" noStyle><Switch /></Form.Item>
-                  </div>
+                  <Form.Item noStyle shouldUpdate={(a, b) => a.existing !== b.existing || a.issueInitialInvoice !== b.issueInitialInvoice || a.depositPaid !== b.depositPaid}>
+                    {({ getFieldValue }) => period && !period.open && !getFieldValue('existing') && (getFieldValue('issueInitialInvoice') || getFieldValue('depositPaid')) ? (
+                      <Alert type="warning" showIcon style={{ marginBottom: 12, borderRadius: 10 }}
+                        message={tx("لا توجد فترة مالية مفتوحة بتاريخ بداية العقد {0}{1}", [startStr, period.firstOpen ? tx(" (الفترات مفتوحة من {0})", [d(period.firstOpen)]) : ''])}
+                        description={tx("لا يمكن إصدار فاتورة أولية أو سند قبض بهذا التاريخ. إذا كان العقد قائماً قبل النظام فعّل «عقد قائم قبل النظام».")}
+                        action={<Button size="small" type="primary" onClick={() => form.setFieldsValue({ existing: true })}>{tx("عقد قائم")}</Button>} />
+                    ) : null}
+                  </Form.Item>
+                  <Form.Item noStyle shouldUpdate={(a, b) => a.duration !== b.duration}>
+                    {({ getFieldValue }) => getFieldValue('duration') !== 0 && (
+                      <div className="ua-toggle">
+                        <div><div className="ua-toggle-title">{tx("تجديد تلقائي")}</div><div className="ua-toggle-desc">{tx("يُجدَّد العقد تلقائياً عند انتهائه")}</div></div>
+                        <Form.Item name="autoRenew" valuePropName="checked" noStyle><Switch /></Form.Item>
+                      </div>
+                    )}
+                  </Form.Item>
                 </Section>
 
-                <Form.Item noStyle shouldUpdate={(a, b) => a.status !== b.status}>
+                <Form.Item noStyle shouldUpdate={(a, b) => a.status !== b.status || a.existing !== b.existing}>
                   {({ getFieldValue }) => getFieldValue('status') === 'active' ? (
                     <Section icon={<DashboardOutlined />} title={tx("القراءة الافتتاحية — العداد {0}", [unit.meter ?? ''])} tone="#1565c0"
-                      hint={tx("قراءة العداد يوم استلام الوحدة — بداية احتساب استهلاك هذا المستأجر")}>
+                      hint={getFieldValue('existing') ? tx("قراءة العداد اليوم — يُحتسب الاستهلاك في النظام من هذه القراءة") : tx("قراءة العداد يوم استلام الوحدة — بداية احتساب استهلاك هذا المستأجر")}>
                       <Row gutter={12} align="middle" style={{ paddingBottom: 16 }}>
                         <Col xs={24} md={12}>
                           <Form.Item name="openingReading" label={tx("قراءة العداد عند الاستلام")} style={{ marginBottom: 0 }}
@@ -669,15 +717,12 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                       </div>
                     </Col>
                   </Row>
-                  <Form.Item noStyle shouldUpdate={(a, b) => a.depositPaid !== b.depositPaid}>
+                  <Form.Item noStyle shouldUpdate={(a, b) => a.depositPaid !== b.depositPaid || a.existing !== b.existing || a.depositAmount !== b.depositAmount}>
                     {({ getFieldValue }) => getFieldValue('depositPaid') && Number(getFieldValue('depositAmount') ?? 0) > 0 ? (
                       <Row gutter={12}>
                         <Col xs={24} md={8}>
                           <Form.Item name="depositMethod" label={tx("طريقة استلام الوديعة")} initialValue="cash" rules={[{ required: true }]}>
-                            <Select options={[
-                              { value: 'cash', label: tx("نقداً") }, { value: 'bank_transfer', label: tx("تحويل بنكي") },
-                              { value: 'cheque', label: tx("شيك") }, { value: 'card', label: tx("بطاقة") },
-                            ]} />
+                            <Select options={DEPOSIT_METHODS} />
                           </Form.Item>
                         </Col>
                         <Col xs={24} md={8}>
@@ -692,15 +737,21 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                         </Col>
                         <Col span={24}>
                           <Alert type="info" showIcon style={{ marginBottom: 12 }}
-                            message={tx("يُسجَّل سند قبض بالوديعة تلقائياً عند الحفظ (مدين الصندوق / البنك، دائن تأمينات العملاء)")} />
+                            message={getFieldValue('existing')
+                              ? tx("وديعة مستلمة قبل النظام: تُحفظ بتفاصيلها الأصلية وتُرحّل مرة واحدة كرصيد افتتاحي، بدون سند قبض جديد.")
+                              : tx("يُسجَّل سند قبض بالوديعة تلقائياً عند الحفظ (مدين الصندوق / البنك، دائن تأمينات العملاء)")} />
                         </Col>
                       </Row>
                     ) : null}
                   </Form.Item>
-                  <div className="ua-toggle">
-                    <div><div className="ua-toggle-title"><FileTextOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("إصدار فاتورة أولية")}</div><div className="ua-toggle-desc">{tx("برسوم التوصيل ورسوم القطع والوديعة غير المسددة")}</div></div>
-                    <Form.Item name="issueInitialInvoice" valuePropName="checked" noStyle><Switch /></Form.Item>
-                  </div>
+                  <Form.Item noStyle shouldUpdate={(a, b) => a.existing !== b.existing}>
+                    {({ getFieldValue }) => !getFieldValue('existing') && (
+                      <div className="ua-toggle">
+                        <div><div className="ua-toggle-title"><FileTextOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("إصدار فاتورة أولية")}</div><div className="ua-toggle-desc">{tx("برسوم التوصيل ورسوم القطع والوديعة غير المسددة")}</div></div>
+                        <Form.Item name="issueInitialInvoice" valuePropName="checked" noStyle><Switch /></Form.Item>
+                      </div>
+                    )}
+                  </Form.Item>
                   <div className="ua-toggle">
                     <div><div className="ua-toggle-title"><PrinterOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{tx("طباعة العقد بعد الحفظ")}</div><div className="ua-toggle-desc">{tx("يفتح عقد توريد الغاز جاهزاً للطباعة والتوقيع")}</div></div>
                     <Form.Item name="printContract" valuePropName="checked" noStyle><Switch /></Form.Item>
@@ -715,7 +766,7 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                       <div className="ua-summary">
                         <div><div className="k">{tx("المستأجر")}</div><div className="v">{tenantName || '—'}</div></div>
                         <div><div className="k">{tx("من")}</div><div className="v">{v.startDate ? dayjs(v.startDate).format('YYYY-MM-DD') : '—'}</div></div>
-                        <div><div className="k">{tx("إلى")}</div><div className="v">{v.endDate ? dayjs(v.endDate).format('YYYY-MM-DD') : '—'}</div></div>
+                        <div><div className="k">{tx("إلى")}</div><div className="v">{v.duration === 0 ? endDateText(null) : v.endDate ? dayjs(v.endDate).format('YYYY-MM-DD') : '—'}</div></div>
                         <div><div className="k">{tx("القراءة الافتتاحية")}</div><div className="v">{v.status === 'active' && v.openingReading != null ? tx("{0} م³", [Number(v.openingReading).toLocaleString()]) : '—'}</div></div>
                       </div>
                     );
@@ -890,6 +941,13 @@ const UnitActionModal: React.FC<Props> = ({ action, unit, onClose, onDone, onSav
                 <div><div className="k">{tx("إجمالي المستحق")}</div><div className="v" style={{ color: totalDue > 0 ? '#c62828' : PRIMARY }}>{tx("{0} د.إ", [totalDue.toLocaleString()])}</div></div>
               </div>
               {credit > 0 && <Alert type="info" showIcon style={{ marginBottom: 14, borderRadius: 10 }} message={tx("للعميل رصيد دائن غير مخصص: {0}", [money(credit)])} />}
+              {contractInfo && !contractInfo.depositPaid && Number(contractInfo.depositAmount ?? 0) > 0 && (
+                <Alert type="warning" showIcon style={{ marginBottom: 14, borderRadius: 10 }}
+                  message={tx("الوديعة {0} غير مسددة", [money(contractInfo.depositAmount)])}
+                  description={tx("إذا استُلمت قبل استخدام هذا النظام فلا تسجلها كدفعة جديدة.")}
+                  action={<Button size="small" onClick={() => setDepositOpen(true)}>{tx("استُلمت قبل النظام")}</Button>} />
+              )}
+              <DepositBeforeSystemModal open={depositOpen} contract={contractInfo} onClose={() => setDepositOpen(false)} onSaved={() => { setReload(k => k + 1); onSaved?.(); }} />
               <Form.Item name="alloc" noStyle>
                 <ChoiceCards options={[
                   { value: 'auto', icon: <OrderedListOutlined />, title: tx("سداد تلقائي"), desc: tx("تُسدَّد الفواتير الأقدم أولاً") },

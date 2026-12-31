@@ -25,6 +25,7 @@ import MeterServiceModal from './MeterServiceModal';
 import AddTenantModal from './AddTenantModal';
 import AddGasContractModal from './AddGasContractModal';
 import GasContractDrawer from './GasContractDrawer';
+import ContractRenewFields, { endDateText, renewBody } from '../../components/ContractRenew';
 import { openPrintWindow, printSupplyContract, printAmcContract } from '../../utils/printDocs';
 import TenantInvoicesDrawer from './TenantInvoicesDrawer';
 import TenantProfileDrawer from './TenantProfileDrawer';
@@ -674,7 +675,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
   const openRenew = (kind: 'supply' | 'amc', c: any) => {
     if (!buildingId) { message.info(tx("متاح عند فتح مبنى حقيقي")); return; }
     renewForm.resetFields();
-    if (kind === 'supply') renewForm.setFieldsValue({ months: c.renewalPeriod ?? 12 });
+    if (kind === 'supply') renewForm.setFieldsValue({ renewMode: c.isActive ? 'months' : 'open', months: c.renewalPeriod ?? 12 });
     else {
       const start = c.endDate ? dayjs(c.endDate).add(1, 'day') : dayjs();
       renewForm.setFieldsValue({ startDate: start, endDate: start.add(1, 'year').subtract(1, 'day'), annualValue: c.annualValue });
@@ -687,7 +688,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
     setRenewBusy(true);
     try {
       if (renewTarget.kind === 'supply') {
-        await api(`/supply-contracts/${renewTarget.c.id}/renew`, { method: 'POST', body: { months: v.months, newEndDate: v.newEndDate?.format('YYYY-MM-DD') ?? null } });
+        await api(`/supply-contracts/${renewTarget.c.id}/renew`, { method: 'POST', body: renewBody(v) });
         message.success(tx("تم تجديد عقد التوريد"));
       } else {
         const r = await api<any>(`/amc-contracts/${renewTarget.c.id}/renew`, { method: 'POST', body: {
@@ -712,7 +713,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
       .catch(() => setLiveAmc([]));
     api<Paged<any>>('/supply-contracts', { query: { buildingId, pageSize: 0 } })
       .then(r => setLiveSupply(r.items.map(c => ({
-        ...c, id: String(c.id), status: c.isActive ? 'active' : c.status === 'draft' || c.status === 'pending' ? 'pending' : 'expired',
+        ...c, id: String(c.id), canRenew: c.isActive || c.status === 'expired', status: c.isActive ? 'active' : c.status === 'draft' || c.status === 'pending' ? 'pending' : 'expired',
         currency: tx("د.إ"), monthlyFee: Number(c.monthlyFee ?? 0), balanceAmount: Number(c.balanceAmount ?? 0), overdueAmount: Number(c.overdueAmount ?? 0),
         depositAmount: Number(c.depositAmount ?? 0), balanceM3: Number(c.balanceM3 ?? 0), connectionFeePaid: false,
       }))))
@@ -1573,7 +1574,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
                         <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
                           <Button size="small" type="primary" icon={<PlusOutlined />} style={{ fontSize: 11, borderRadius: 6, background: '#fa8c16', borderColor: '#fa8c16' }}
                             onClick={() => buildingId && c.unitId ? openUnitFor(c.unitId, 'tenant') : setAddContractOpen(true)}>{tx("عقد جديد")}</Button>
-                          <Button size="small" icon={<EditOutlined />} style={{ fontSize: 11, borderRadius: 6 }} onClick={() => openRenew('supply', c)}>{tx("تجديد")}</Button>
+                          <Button size="small" icon={<EditOutlined />} style={{ fontSize: 11, borderRadius: 6 }} disabled={!c.canRenew} onClick={() => openRenew('supply', c)}>{tx("تجديد")}</Button>
                         </div>
                       )}
                     </Col>
@@ -1586,7 +1587,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
               { title: tx("المستأجر"), dataIndex: 'tenant', render: (v: string, r: any) => (
                 <div><Text style={{ fontSize: 12 }}>{v}</Text><br /><Text type="secondary" style={{ fontSize: 11 }}>{tx("وحدة")} {r.unit} | {r.meter}</Text></div>
               )},
-              { title: tx("الفترة"), width: 180, render: (_: any, r: any) => <Text style={{ fontSize: 11 }}>{r.startDate} → {r.endDate}</Text> },
+              { title: tx("الفترة"), width: 180, render: (_: any, r: any) => <Text style={{ fontSize: 11 }}>{r.startDate} → {endDateText(r.endDate)}</Text> },
               { title: tx("الحالة"), dataIndex: 'status', width: 80, render: (v: string) => <Tag color={cStatusMap[v]?.color}>{cStatusMap[v]?.label}</Tag> },
               { title: tx("الرسوم الشهرية"), dataIndex: 'monthlyFee', width: 110, render: (v: number, r: any) => <Text style={{ fontSize: 12 }}>{v} {r.currency}</Text> },
               { title: tx("الرصيد"), dataIndex: 'balanceAmount', width: 110, render: (v: number, r: any) => (
@@ -1600,7 +1601,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
                   ? <Space size={4}>
                       <Button size="small" type="link" style={{ padding: 0, fontSize: 11 }} icon={<PlusOutlined />}
                         onClick={() => buildingId && r.unitId ? openUnitFor(r.unitId, 'tenant') : setAddContractOpen(true)}>{tx("جديد")}</Button>
-                      <Button size="small" type="link" style={{ padding: 0, fontSize: 11, color: '#fa8c16' }} icon={<EditOutlined />} onClick={() => openRenew('supply', r)}>{tx("تجديد")}</Button>
+                      <Button size="small" type="link" style={{ padding: 0, fontSize: 11, color: '#fa8c16' }} icon={<EditOutlined />} disabled={!r.canRenew} onClick={() => openRenew('supply', r)}>{tx("تجديد")}</Button>
                     </Space>
                   : <Button size="small" type="link" style={{ padding: 0, fontSize: 11 }} onClick={() => { if (buildingId && r.unitId) openUnitFor(r.unitId); else { setSelectedContract(r as SupplyContractRecord); setContractDrawerOpen(true); } }}>{tx("تفاصيل")}</Button>}
               </Space>)},
@@ -3117,11 +3118,7 @@ const BuildingProfile: React.FC<BuildingProfileProps> = ({ onBack, buildingId, i
         title={renewTarget?.kind === 'amc' ? tx("تجديد عقد الصيانة {0}", [renewTarget?.c.contractNo ?? '']) : tx("تجديد عقد التوريد {0}", [renewTarget?.c.contractNo ?? ''])}>
         <Form form={renewForm} layout="vertical">
           {renewTarget?.kind === 'supply' ? (
-            <>
-              <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>{tx("ينتهي العقد الحالي في")} {renewTarget.c.endDate ?? '—'} {tx("— يُمدد بنفس الشروط والرسوم.")}</Text>
-              <Form.Item name="months" label={tx("مدة التجديد (أشهر)")} rules={[{ required: true }]}><InputNumber min={1} max={60} style={{ width: '100%' }} /></Form.Item>
-              <Form.Item name="newEndDate" label={tx("أو تاريخ انتهاء محدد (اختياري)")}><DatePicker style={{ width: '100%' }} /></Form.Item>
-            </>
+            <ContractRenewFields contract={renewTarget.c} />
           ) : (
             <>
               <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>{tx("يُنشأ عقد جديد بنفس مقدم الخدمة والعميل والنطاق والشروط وتكرار الزيارات، وتُولد الزيارات وجدول الدفعات للفترة الجديدة.")}</Text>

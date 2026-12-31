@@ -347,7 +347,7 @@ export function supplyContractHtml(d: SupplyContractPrintData, a: PrintAssets, n
     disconnection_fee: disconnection ? plain(disconnection) : '', gas_price: plain(gasPrice), service_fee: plain(service),
     maintenance_fee: plain(maintenance), admin_fee: plain(admin), billing_months: months ? String(months) : '',
     customer_name: { en: t.nameEn || t.nameAr, ar: t.nameAr || t.nameEn }, contract_no: c.contractNo,
-    start_date: { en: dmy(c.startDate), ar: ymdSlash(c.startDate) }, end_date: { en: dmy(c.endDate), ar: ymdSlash(c.endDate) },
+    start_date: { en: dmy(c.startDate), ar: ymdSlash(c.startDate) }, end_date: { en: dmy(c.endDate) || 'Unspecified', ar: ymdSlash(c.endDate) || 'غير محدد' },
     building: { en: d.building.nameEn || d.building.nameAr, ar: d.building.nameAr || d.building.nameEn }, flat_no: d.unitNo ?? '', meter_no: d.meterNo ?? '',
     contract_type: useT ? { en: useT.nameEn, ar: useT.nameAr } : '', service_type: svcT ? { en: svcT.nameEn, ar: svcT.nameAr } : '',
     company_name: { en: co.nameEn, ar: co.nameAr },

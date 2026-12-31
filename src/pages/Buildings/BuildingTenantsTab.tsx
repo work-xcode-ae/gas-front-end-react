@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { unitsApi, type UnitDto } from '../../api/units';
 import UnitProfileDrawer from './UnitProfileDrawer';
+import { endDateText } from '../../components/ContractRenew';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -15,7 +16,7 @@ const GOLD = '#c9a84c';
 interface ContractRow {
   id: number; contractNo: string; tenantId: number; tenant?: string; unitId: number; unit?: string; floor?: number | null;
   meter?: string | null; startDate: string; endDate?: string | null; status?: string; statusLabel?: string; isActive: boolean;
-  monthlyFee?: number; depositAmount?: number | null; depositPaid: boolean; balanceAmount?: number; overdueAmount?: number; paymentStatus?: string;
+  monthlyFee?: number; depositAmount?: number | null; depositPaid: boolean; balanceAmount?: number; overdueAmount?: number; paymentStatus?: string; invoiced?: number;
   terminatedAt?: string | null;
 }
 
@@ -99,11 +100,11 @@ const BuildingTenantsTab: React.FC<{ buildingId: number; buildingName?: string; 
           ) },
           { title: tx("الوحدة"), dataIndex: 'unit', width: 110, render: (v: string, r) => <span><b>{v}</b>{r.floor != null && <span style={{ color: '#999', fontSize: 11 }}> {tx("· ط")} {r.floor}</span>}</span> },
           { title: tx("العداد"), dataIndex: 'meter', width: 100, render: (v?: string) => <span style={{ fontFamily: 'monospace' }}>{v ?? '—'}</span> },
-          { title: tx("مدة العقد"), key: 'period', width: 190, render: (_, r) => <span style={{ fontSize: 12 }}>{d(r.startDate)} ← {r.terminatedAt ? d(r.terminatedAt) : d(r.endDate)}</span> },
+          { title: tx("مدة العقد"), key: 'period', width: 190, render: (_, r) => <span style={{ fontSize: 12 }}>{d(r.startDate)} ← {r.terminatedAt ? d(r.terminatedAt) : endDateText(r.endDate)}</span> },
           { title: tx("الرصيد"), dataIndex: 'balanceAmount', width: 120, render: (v: number, r) => (
             <span style={{ color: Number(r.overdueAmount ?? 0) > 0 ? '#cf1322' : Number(v ?? 0) > 0 ? '#d46b08' : PRIMARY, fontWeight: 600 }}>{money(v)}</span>
           ) },
-          { title: tx("الدفع"), dataIndex: 'paymentStatus', width: 100, render: (v?: string) => { const p = PAY[v ?? 'none'] ?? PAY.none; return <Tag color={p.color}>{p.label}</Tag>; } },
+          { title: tx("الدفع"), dataIndex: 'paymentStatus', width: 100, render: (v: string | undefined, r) => { const p = PAY[Number(r.invoiced ?? 0) > 0 ? v ?? 'none' : 'none'] ?? PAY.none; return <Tag color={p.color}>{p.label}</Tag>; } },
           { title: tx("العقد"), dataIndex: 'status', width: 100, render: (_: string, r) => <Tag color={r.isActive ? 'green' : 'default'}>{r.statusLabel ?? (r.isActive ? tx("نشط") : tx("منتهي"))}</Tag> },
         ]} />
 

@@ -10,6 +10,7 @@ import UnitProfileDrawer from '../Buildings/UnitProfileDrawer';
 import CustomerDrawer from '../Customers/CustomerDrawer';
 import { PageBanner, Kpi, money, d10, PRIMARY, GOLD, CONTRACT_STATUS, PAY_STATUS } from '../Customers/shared';
 import ContractDrawer from './ContractDrawer';
+import { endDateText } from '../../components/ContractRenew';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -122,15 +123,15 @@ export default function GasContractsPage() {
               : <div>{r.building}<div style={{ fontSize: 11, color: '#888' }}><Tag color={r.kind === 'villa' ? 'green' : 'volcano'} style={{ fontSize: 10 }}>{r.kind === 'villa' ? tx("فيلا") : tx("مطعم")}</Tag>{r.premisesCode}</div></div> },
             { title: tx("الفترة"), key: 'p', render: (_, r) => {
               const d = daysLeft(r.endDate);
-              return <div style={{ fontSize: 12 }}>{d10(r.startDate)} → {d10(r.endDate)}
-                {r.isActive && d != null && d <= 60 && <div><Tag color={d < 0 ? 'error' : d <= 30 ? 'volcano' : 'orange'} style={{ fontSize: 10 }}>{d < 0 ? tx("انتهى منذ {0} يوم", [-d]) : tx("ينتهي خلال {0} يوم", [d])}</Tag></div>}</div>;
+              return <div style={{ fontSize: 12 }}>{d10(r.startDate)} → {endDateText(r.endDate)}
+                {r.isActive && d != null && d >= 0 && d <= 60 && <div><Tag color={d <= 30 ? 'volcano' : 'orange'} style={{ fontSize: 10 }}>{tx("ينتهي خلال {0} يوم", [d])}</Tag></div>}</div>;
             } },
             { title: tx("الرسوم / السعر"), dataIndex: 'monthlyFee', render: (v, r) => r.kind === 'units' ? money(v)
               : <span>{Number(r.pricePerLitre).toLocaleString()} {tx("د.إ / لتر")}<div style={{ fontSize: 11, color: '#888' }}>{tx("حسب التعبئة")}</div></span> },
             { title: tx("الرصيد"), dataIndex: 'balanceAmount', render: (v, r) => r.kind !== 'units'
               ? <span style={{ fontSize: 12 }}>{tx("مفوتر")} {money(r.invoicedTotal)}</span> : <div><Text strong style={{ color: Number(v) > 0 ? '#d4380d' : '#52c41a' }}>{money(v)}</Text>
               {Number(r.overdueAmount) > 0 && <div style={{ fontSize: 11, color: '#ff4d4f' }}>{tx("متأخر")} {money(r.overdueAmount)}</div>}</div> },
-            { title: tx("السداد"), dataIndex: 'paymentStatus', render: s => s == null ? <Text type="secondary">—</Text> : <Tag color={PAY_STATUS[s]?.color}>{PAY_STATUS[s]?.label ?? s}</Tag> },
+            { title: tx("السداد"), dataIndex: 'paymentStatus', render: (v, r) => { const s = v != null && !(Number(r.invoiced) > 0) ? 'none' : v; return s == null ? <Text type="secondary">—</Text> : <Tag color={PAY_STATUS[s]?.color}>{PAY_STATUS[s]?.label ?? s}</Tag>; } },
             { title: tx("الحالة"), dataIndex: 'status', render: s => <Tag color={CONTRACT_STATUS[s]?.color}>{CONTRACT_STATUS[s]?.label ?? s}</Tag> },
           ]} />
       </Card>

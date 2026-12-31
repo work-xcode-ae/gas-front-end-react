@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { Kpi, money, d10, PRIMARY, PAY_STATUS, INV_STATUS, CONTRACT_STATUS } from './shared';
 import { CustomerFormModal, RecordPaymentModal } from './CustomerModals';
 import MobileAccessPanel from './MobileAccessPanel';
+import { endDateText } from '../../components/ContractRenew';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -109,7 +110,7 @@ export default function CustomerDrawer({ customerId, onClose, onChanged }: { cus
                   { title: tx("رقم العقد"), dataIndex: 'contractNo', render: v => <Text style={{ fontFamily: 'monospace', fontSize: 12 }}>{v}</Text> },
                   { title: tx("المبنى / الوحدة"), key: 'u', render: (_, r: any) => `${r.building ?? ''} — ${r.unitNo ?? ''}` },
                   { title: tx("العداد"), dataIndex: 'meterNo', render: v => v ?? '—' },
-                  { title: tx("الفترة"), key: 'p', render: (_, r: any) => `${d10(r.startDate)} → ${d10(r.endDate)}` },
+                  { title: tx("الفترة"), key: 'p', render: (_, r: any) => `${d10(r.startDate)} → ${endDateText(r.endDate)}` },
                   { title: tx("الوديعة"), key: 'dep', render: (_, r: any) => r.depositAmount ? <span>{money(r.depositAmount)} {r.depositPaid ? <Tag color="success">{tx("مسددة")}</Tag> : <Tag color="error">{tx("غير مسددة")}</Tag>}</span> : '—' },
                   { title: tx("الحالة"), dataIndex: 'status', render: s => <Tag color={CONTRACT_STATUS[s]?.color}>{CONTRACT_STATUS[s]?.label ?? s}</Tag> },
                 ]} />

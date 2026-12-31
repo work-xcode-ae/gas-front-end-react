@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Avatar, Button, Card, Col, Descriptions, Divider, Drawer, Empty, Row, Space, Spin, Table, Tabs, Tag, Timeline, Tooltip, Typography,
+  Alert, Avatar, Button, Card, Col, Descriptions, Divider, Drawer, Empty, Form, Modal, Row, message, Space, Spin, Table, Tabs, Tag, Timeline, Tooltip, Typography,
 } from 'antd';
 import {
   AppstoreOutlined, BankOutlined, BarChartOutlined, CalendarOutlined, ClockCircleOutlined,
@@ -17,6 +17,8 @@ import UnitActionModal, { type UnitAction } from './UnitActionModal';
 import UnitMetersTab from './UnitMetersTab';
 import ContractTermsCard, { type ContractTermRow } from './ContractTermsCard';
 import { openPrintWindow, printInvoice, printReceipt, printSupplyContract } from '../../utils/printDocs';
+import DepositBeforeSystemModal from '../../components/DepositBeforeSystem';
+import ContractRenewFields, { endDateText, renewBody } from '../../components/ContractRenew';
 import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
 import { useAuth } from '../../auth/AuthContext';
 import { tx } from '../../utils/tx';
@@ -34,6 +36,7 @@ interface ContractDetail {
   contract: {
     id: number; isSigned?: boolean; signedOn?: string | null; contractNo: string; startDate: string; endDate?: string | null; status?: string; statusLabel?: string; isActive: boolean;
     monthlyFee?: number; gasUnitPrice?: number | null; connectionFee?: number | null; disconnectionFee?: number | null; depositAmount?: number | null; depositPaid: boolean;
+    depositBeforeSystem?: boolean; depositDate?: string | null; invoiced?: number;
     balanceM3?: number; balanceAmount?: number; overdueAmount?: number; paymentStatus?: string; lastReading?: number | null; lastReadDate?: string | null;
   };
   /** terms & conditions copied into this contract */
@@ -128,6 +131,21 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
   /** contract id → its invoices (loaded when the row is expanded in the history tab) */
   const [historyInvoices, setHistoryInvoices] = useState<Record<number, InvoiceRow[] | 'loading'>>({});
 
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [renewing, setRenewing] = useState<HistoryRow | null>(null);
+  const [renewBusy, setRenewBusy] = useState(false);
+  const [renewForm] = Form.useForm();
+  const submitRenew = async () => {
+    let v: any;
+    try { v = await renewForm.validateFields(); } catch { return; }
+    setRenewBusy(true);
+    try {
+      await api(`/supply-contracts/${renewing!.id}/renew`, { method: 'POST', body: renewBody(v) });
+      message.success(tx("العقد {0} نشط الآن", [renewing!.contractNo]));
+      setRenewing(null); setRefreshKey(k => k + 1); onChanged?.();
+    } catch (e) { message.error(errorMessage(e), 8); } finally { setRenewBusy(false); }
+  };
+
   // Load everything about the unit in parallel when it opens.
   useEffect(() => {
     if (!unit) return;
@@ -196,7 +214,15 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
       </Card>
     </Col>
   );
-  const noContract = (
+  // the last contract only ran out (nobody ended it): offer to make it active again
+  const ranOut = !unit.contractId && history[0]?.status === 'expired' ? history[0] : null;
+  const payStatus = c ? (Number(c.invoiced ?? 0) > 0 ? c.paymentStatus : 'none') : undefined;
+  const noContract = ranOut ? (
+    <Alert type="warning" showIcon style={{ borderRadius: 10 }}
+      message={tx("عقد {0} ({1}) انتهت مدته في {2}", [ranOut.tenant ?? '', ranOut.contractNo, d(ranOut.endDate)])}
+      description={tx("إذا كان المستأجر ما زال في الوحدة، أعد تفعيل العقد بتاريخ انتهاء جديد أو «غير محدد».")}
+      action={can('contracts.manage') && <Button type="primary" size="small" onClick={() => { renewForm.setFieldsValue({ renewMode: 'open', months: 12, newEndDate: undefined }); setRenewing(ranOut); }}>{tx("إعادة تفعيل العقد")}</Button>} />
+  ) : (
     <div style={{ padding: '10px 14px', borderRadius: 8, background: '#f6ffed', border: '1px solid #b7eb8f', fontSize: 12 }}>
       <SafetyCertificateOutlined style={{ color: PRIMARY, marginInlineEnd: 6 }} />
       {tx("لا يوجد عقد توريد غاز نشط لهذه الوحدة — تصبح «مؤجرة» تلقائياً عند تفعيل عقد لها.")}
@@ -240,10 +266,11 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
 
           <Row gutter={[12, 12]}>
             {[
-              { label: tx("الحالة"), v: <Tag color={st.color}>{unit.statusLabel ?? st.label}</Tag> },
+              { label: tx("إشغال الوحدة"), v: <Tag color={st.color}>{unit.statusLabel ?? st.label}</Tag> },
               { label: tx("الإيجار السنوي"), v: <Text strong style={{ color: PRIMARY }}>{money(unit.rent)}</Text> },
-              { label: tx("حالة الدفع"), v: c?.paymentStatus ? <Tag color={PAY_STATUS[c.paymentStatus]?.color}>{PAY_STATUS[c.paymentStatus]?.label ?? c.paymentStatus}</Tag> : <Text type="secondary">—</Text> },
-              { label: tx("الوديعة"), v: !c ? <Text type="secondary">—</Text> : c.depositPaid ? <Tag color="success">{tx("مسددة —")} {money(c.depositAmount)}</Tag> : c.depositAmount ? <Tag color="error">{tx("غير مسددة —")} {money(c.depositAmount)}</Tag> : <Tag>{tx("لا توجد")}</Tag> },
+              { label: tx("حالة الدفع"), v: payStatus ? <Tag color={PAY_STATUS[payStatus]?.color}>{PAY_STATUS[payStatus]?.label ?? payStatus}</Tag> : <Text type="secondary">—</Text> },
+              { label: tx("الوديعة"), v: !c ? <Text type="secondary">—</Text> : c.depositPaid ? <Tag color="success">{tx("مسددة —")} {money(c.depositAmount)}</Tag> : c.depositAmount ? <><Tag color="error">{tx("غير مسددة —")} {money(c.depositAmount)}</Tag>
+                {can('contracts.manage') && <div><Button type="link" size="small" style={{ fontSize: 11, padding: 0, height: 'auto' }} onClick={() => setDepositOpen(true)}>{tx("استُلمت قبل النظام")}</Button></div>}</> : <Tag>{tx("لا توجد")}</Tag> },
             ].map(s => (
               <Col span={6} key={s.label}>
                 <Card size="small" variant="borderless" style={{ borderRadius: 8, textAlign: 'center', background: '#fafafa' }}>
@@ -255,15 +282,16 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
           </Row>
 
           {c ? (
-            <Card size="small" variant="borderless" style={{ borderRadius: 10, border: `1px solid ${daysToExpiry !== null && daysToExpiry < 60 ? DANGER : '#d9ead9'}`, background: '#f6faf6' }}>
+            <Card size="small" variant="borderless" style={{ borderRadius: 10, border: `1px solid ${c.isActive && daysToExpiry !== null && daysToExpiry < 60 ? DANGER : '#d9ead9'}`, background: '#f6faf6' }}>
               <Row align="middle" gutter={[12, 8]}>
                 <Col flex="1">
                   <Text strong style={{ display: 'block', fontSize: 13 }}><SafetyCertificateOutlined style={{ marginInlineEnd: 6, color: PRIMARY }} />{c.contractNo}</Text>
-                  <Text type="secondary" style={{ fontSize: 11 }}>{d(c.startDate)} → {c.endDate ? d(c.endDate) : tx("مفتوح")}</Text>
+                  <Text type="secondary" style={{ fontSize: 11 }}>{d(c.startDate)} → {tx("تاريخ الانتهاء:")} {endDateText(c.endDate)}</Text>
                 </Col>
-                {c.statusLabel && <Col><Tag color={c.isActive ? 'green' : 'default'}>{c.statusLabel}</Tag></Col>}
-                {daysToExpiry !== null && (
-                  <Col><Tag color={daysToExpiry < 0 ? 'error' : daysToExpiry < 60 ? 'warning' : 'success'}>{daysToExpiry < 0 ? tx("منتهي") : tx("{0} يوم متبقي", [daysToExpiry])}</Tag></Col>
+                {c.statusLabel && <Col><Text type="secondary" style={{ fontSize: 11 }}>{tx("حالة العقد")}: </Text><Tag color={c.isActive ? 'green' : 'default'}>{c.statusLabel}</Tag></Col>}
+                {/* one contract status only; the remaining days are a separate fact of a dated, active contract */}
+                {c.isActive && daysToExpiry !== null && daysToExpiry >= 0 && (
+                  <Col><Tag color={daysToExpiry < 60 ? 'warning' : 'default'}>{tx("{0} يوم متبقي", [daysToExpiry])}</Tag></Col>
                 )}
               </Row>
             </Card>
@@ -292,7 +320,7 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
                         <Col span={12} key={f.l}><Text type="secondary" style={{ fontSize: 10 }}>{f.l}: </Text><Text style={{ fontSize: 11 }}>{f.v}</Text></Col>
                       ))}
                     </Row>
-                    {m.statusLabel && <div style={{ marginTop: 8 }}><Tag color={m.status === 'active' ? 'success' : 'default'}>{m.statusLabel}</Tag></div>}
+                    {m.statusLabel && <div style={{ marginTop: 8 }}><Text type="secondary" style={{ fontSize: 10 }}>{tx("حالة العداد:")} </Text><Tag color={m.status === 'active' ? 'success' : 'default'}>{m.statusLabel}</Tag></div>}
                   </>
                 ) : <Text type="secondary" style={{ fontSize: 12 }}>{tx("لا يوجد عداد غاز مركّب لهذه الوحدة")}</Text>}
               </Card>
@@ -345,7 +373,7 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
                 { label: tx("الهاتف"), value: tenant.phone ?? '—', icon: <PhoneOutlined /> },
                 { label: tx("البريد الإلكتروني"), value: tenant.email ?? '—', icon: <MailOutlined /> },
                 { label: tx("بداية العقد"), value: d(c?.startDate), icon: <CalendarOutlined /> },
-                { label: tx("نهاية العقد"), value: c?.endDate ? d(c.endDate) : '—', icon: <CalendarOutlined /> },
+                { label: tx("نهاية العقد"), value: c ? endDateText(c.endDate) : '—', icon: <CalendarOutlined /> },
                 { label: tx("الإيجار"), value: unit.rent ? tx("{0} / سنة", [money(unit.rent)]) : '—', icon: <DollarOutlined /> },
                 { label: tx("الوديعة"), value: !c ? '—' : c.depositPaid ? tx("{0} (مسددة)", [money(c.depositAmount)]) : tx("غير مسددة"), icon: <SafetyCertificateOutlined /> },
                 { label: tx("رسوم التوصيل"), value: c?.connectionFee ? money(c.connectionFee) : '—', icon: <DollarOutlined /> },
@@ -420,7 +448,7 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
                       <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>
                         <SafetyCertificateOutlined /> <bdi>{h.contractNo}</bdi>
                         <span style={{ margin: '0 6px' }}>·</span>
-                        <CalendarOutlined /> <bdi>{d(h.startDate)}</bdi> ← <bdi>{h.isActive && !h.endDate ? tx("حتى الآن") : d(end)}</bdi>
+                        <CalendarOutlined /> <bdi>{d(h.startDate)}</bdi> ← <bdi>{h.isActive && !h.endDate ? endDateText(null) : d(end)}</bdi>
                         <Tag style={{ marginInlineStart: 8, fontSize: 11 }}><bdi>{occupancyText(months(h.startDate, h.isActive ? null : end))}</bdi></Tag>
                       </div>
                     </div>
@@ -624,6 +652,11 @@ const UnitProfileDrawer: React.FC<Props> = ({ unit, buildingName, canManage, onC
         </div>
       }
     >
+      <DepositBeforeSystemModal open={depositOpen} contract={c} onClose={() => setDepositOpen(false)} onSaved={() => { setRefreshKey(k => k + 1); onChanged?.(); }} />
+      <Modal open={!!renewing} title={tx("إعادة تفعيل العقد {0}", [renewing?.contractNo ?? ''])} okText={tx("تفعيل")} cancelText={tx("إلغاء")} confirmLoading={renewBusy}
+        onOk={submitRenew} onCancel={() => setRenewing(null)}>
+        <Form form={renewForm} layout="vertical">{renewing && <ContractRenewFields contract={renewing} />}</Form>
+      </Modal>
       {unit.isActive === false && !action && (
         <Alert type="warning" showIcon icon={<StopOutlined />} style={{ marginBottom: 8, borderRadius: 10 }}
           message={tx("هذه الوحدة موقوفة — سجلاتها محفوظة، ولا يمكن إضافة مستأجر جديد لها حتى يتم تفعيلها.")} />

@@ -12,6 +12,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { Kpi, money, d10, PRIMARY, INV_STATUS, CONTRACT_STATUS, PAY_STATUS } from '../Customers/shared';
 import NoTankWarning from '../../components/NoTankWarning';
 import ContractSignButton, { SignedTag } from '../../components/ContractSigning';
+import ContractRenewFields, { endDateText, renewBody } from '../../components/ContractRenew';
+import DepositBeforeSystemModal, { DEPOSIT_METHODS } from '../../components/DepositBeforeSystem';
 import SettlementAccountFields, { settlementAccount } from '../../components/SettlementAccountFields';
 import { tx } from '../../utils/tx';
 
@@ -46,6 +48,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
   const [form] = Form.useForm();
   const [key, setKey] = useState(0);
   const [dep, setDep] = useState<any>(null);
+  const [oldDeposit, setOldDeposit] = useState(false);
   const { i18n } = useTranslation();
   const { data: ref } = useReference(i18n.language);
 
@@ -62,7 +65,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
   const locked = !!c?.isSigned;   // M-06: signed → data locked
   const openAction = (a: ActionKind) => {
     form.resetFields();
-    if (a === 'renew') form.setFieldsValue({ months: c.renewalPeriod ?? 12 });
+    if (a === 'renew') form.setFieldsValue({ renewMode: c.isActive ? 'months' : 'open', months: c.renewalPeriod ?? 12 });
     if (a === 'terminate') form.setFieldsValue({ date: dayjs(), issueFinalInvoice: true, iban: dep?.account?.iban ?? undefined, bankName: dep?.account?.bankName ?? undefined, accountName: dep?.account?.accountName ?? undefined });
     if (a === 'invoice') {
       // unbilled readings up to today; never before the contract start
@@ -86,7 +89,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
     setBusy(true);
     try {
       const base = `/supply-contracts/${c.id}`;
-      if (action === 'renew') { await api(`${base}/renew`, { method: 'POST', body: { months: v.newEndDate ? null : v.months, newEndDate: v.newEndDate?.format('YYYY-MM-DD') ?? null } }); message.success(tx("تم تجديد العقد")); }
+      if (action === 'renew') { await api(`${base}/renew`, { method: 'POST', body: renewBody(v) }); message.success(isLive ? tx("تم تجديد العقد") : tx("العقد {0} نشط الآن", [c.contractNo])); }
       if (action === 'terminate') {
         const r = await api<any>(`${base}/terminate`, { method: 'POST', body: { date: v.date.format('YYYY-MM-DD'), reason: v.reason || null, closingReading: v.closingReading ?? null, issueFinalInvoice: !!v.issueFinalInvoice, ...settlementAccount(v) } });
         message.success(r?.invoiceId ? tx("تم إنهاء العقد وإصدار الفاتورة الختامية") : tx("تم إنهاء العقد"));
@@ -116,6 +119,10 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
     } catch (e) { message.error(errorMessage(e), 6); } finally { setBusy(false); }
   };
 
+  const undoOldDeposit = async () => {
+    try { await api(`/supply-contracts/${c.id}/deposit-before-system`, { method: 'DELETE' }); message.success(tx("عادت الوديعة غير مسددة")); setKey(k => k + 1); onChanged(); }
+    catch (e) { message.error(errorMessage(e), 6); }
+  };
   const removeFee = async (feeId: number) => {
     try { await api(`/supply-contracts/${c.id}/fees/${feeId}`, { method: 'DELETE' }); message.success(tx("تم حذف الرسم")); setKey(k => k + 1); onChanged(); }
     catch (e) { message.error(errorMessage(e), 6); }
@@ -123,11 +130,12 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
 
   const status = c?.status as string | undefined;
   const isLive = status === 'active' || c?.isActive;
+  const payStatus = c ? (Number(c.invoiced) > 0 ? c.paymentStatus : 'none') : 'none';
   useTrackView('SupplyContract', contractId, c?.contractNo);
   return (
     <Drawer open={!!contractId} onClose={onClose} width={Math.min(window.innerWidth - 24, 920)} destroyOnClose
       title={c ? <Space wrap><span>{tx("عقد توريد")}</span><Tag style={{ fontFamily: 'monospace' }}>{c.contractNo}</Tag><Tag color={CONTRACT_STATUS[status ?? '']?.color}>{CONTRACT_STATUS[status ?? '']?.label ?? c.statusLabel}</Tag>
-        <Tag color={PAY_STATUS[c.paymentStatus]?.color}>{PAY_STATUS[c.paymentStatus]?.label}</Tag><SignedTag contract={c} /></Space> : tx("عقد توريد")}
+        <Tag color={PAY_STATUS[payStatus]?.color}>{PAY_STATUS[payStatus]?.label}</Tag><SignedTag contract={c} /></Space> : tx("عقد توريد")}
       extra={c && (
         <Space wrap>
           <HistoryButton entityType="SupplyContract" id={contractId} title={tx("عقد {0}", [c.contractNo])} size="middle" />
@@ -136,7 +144,7 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
           {canManage && <>
           {(status === 'draft' || status === 'pending') && <Button type="primary" icon={<PlayCircleOutlined />} onClick={() => openAction('activate')}>{tx("تفعيل")}</Button>}
           {isLive && can('invoices.manage') && <Button icon={<FileAddOutlined />} onClick={() => openAction('invoice')}>{tx("إصدار فاتورة")}</Button>}
-          {status !== 'terminated' && <Button icon={<SyncOutlined />} onClick={() => openAction('renew')}>{tx("تجديد")}</Button>}
+          {(isLive || status === 'expired') && <Button type={isLive ? 'default' : 'primary'} icon={<SyncOutlined />} onClick={() => openAction('renew')}>{isLive ? tx("تجديد") : tx("إعادة تفعيل العقد")}</Button>}
           {isLive && <Button danger icon={<StopOutlined />} onClick={() => openAction('terminate')}>{tx("إنهاء")}</Button>}
           {!isLive && dep?.canSettle && can('invoices.manage') && <Button type="primary" onClick={() => openAction('deposit')}>{tx("تسوية التأمين (")}{money(dep.held)})</Button>}
           </>}
@@ -157,9 +165,15 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
                 <Descriptions.Item label={tx("العميل")}><Space>{c.tenant}{onOpenCustomer && <Button size="small" type="link" icon={<UserOutlined />} onClick={() => onOpenCustomer(c.tenantId)}>{tx("الملف")}</Button>}</Space></Descriptions.Item>
                 <Descriptions.Item label={tx("المبنى / الوحدة")}><Space>{c.building} — {c.unit}<Button size="small" type="link" icon={<HomeOutlined />} onClick={() => onOpenUnit(c.unitId)}>{tx("ملف الوحدة")}</Button></Space></Descriptions.Item>
                 <Descriptions.Item label={tx("العداد")}>{c.meter ?? '—'}</Descriptions.Item>
-                <Descriptions.Item label={tx("الفترة")}>{d10(c.startDate)} → {d10(c.endDate)}</Descriptions.Item>
+                <Descriptions.Item label={tx("الفترة")}>{d10(c.startDate)} → {endDateText(c.endDate)}</Descriptions.Item>
                 <Descriptions.Item label={tx("تجديد تلقائي")}>{c.autoRenew ? tx("نعم — كل {0} شهر", [c.renewalPeriod ?? 12]) : tx("لا")}</Descriptions.Item>
-                <Descriptions.Item label={tx("الوديعة")}>{c.depositAmount ? <span>{money(c.depositAmount)} {c.depositPaid ? <Tag color="success">{tx("مسددة")} {d10(c.depositDate)}</Tag> : <Tag color="error">{tx("غير مسددة")}</Tag>}</span> : '—'}</Descriptions.Item>
+                <Descriptions.Item label={tx("الوديعة")}>{c.depositAmount ? <span>{money(c.depositAmount)} {c.depositPaid ? <Tag color="success">{tx("مسددة")} {d10(c.depositDate)}</Tag> : <Tag color="error">{tx("غير مسددة")}</Tag>}
+                  {c.depositBeforeSystem && <Tag>{tx("قبل النظام")}</Tag>}
+                  {c.depositPaid && (c.depositMethod || c.depositReference) && <Text type="secondary" style={{ fontSize: 12 }}>{[DEPOSIT_METHODS.find(x => x.value === c.depositMethod)?.label, c.depositReference].filter(Boolean).join(' · ')}</Text>}
+                  {canManage && !c.depositPaid && status !== 'terminated' && <Button size="small" type="link" onClick={() => setOldDeposit(true)}>{tx("استُلمت قبل النظام")}</Button>}
+                  {canManage && c.depositBeforeSystem && isLive && (
+                    <Popconfirm title={tx("إلغاء تسجيل الوديعة وعكس قيدها الافتتاحي؟")} okText={tx("نعم")} cancelText={tx("إلغاء")} onConfirm={undoOldDeposit}><Button size="small" type="link">{tx("تراجع")}</Button></Popconfirm>)}
+                </span> : '—'}</Descriptions.Item>
                 <Descriptions.Item label={tx("سعر م³")}>{c.gasUnitPrice != null ? money(c.gasUnitPrice) : '—'}</Descriptions.Item>
                 <Descriptions.Item label={tx("الرسوم الشهرية")}>{money(c.monthlyFee)}</Descriptions.Item>
                 <Descriptions.Item label={tx("رسوم التوصيل")}>{c.connectionFee != null ? money(c.connectionFee) : '—'}</Descriptions.Item>
@@ -250,15 +264,12 @@ export default function ContractDrawer({ contractId, onClose, onChanged, onOpenU
         </>
       )}
 
+      <DepositBeforeSystemModal open={oldDeposit} contract={c} onClose={() => setOldDeposit(false)} onSaved={() => { setKey(k => k + 1); onChanged(); }} />
       <Modal open={!!action} onCancel={() => setAction(null)} onOk={submit} confirmLoading={busy} cancelText={tx("إلغاء")} destroyOnClose
-        okText={action === 'details' ? tx("حفظ") : action === 'terminate' ? tx("إنهاء العقد") : action === 'invoice' ? tx("إصدار") : action === 'activate' ? tx("تفعيل") : action === 'fee' ? tx("إضافة") : action === 'deposit' ? tx("تسوية") : tx("تجديد")} okButtonProps={{ danger: action === 'terminate' }}
-        title={action === 'details' ? tx("تفاصيل العقد") : action === 'renew' ? tx("تجديد العقد") : action === 'terminate' ? tx("إنهاء العقد") : action === 'invoice' ? tx("إصدار فاتورة استهلاك") : action === 'fee' ? tx("إضافة رسم للعقد") : action === 'deposit' ? tx("تسوية تأمين العقد") : tx("تفعيل العقد")}>
+        okText={action === 'details' ? tx("حفظ") : action === 'terminate' ? tx("إنهاء العقد") : action === 'invoice' ? tx("إصدار") : action === 'activate' ? tx("تفعيل") : action === 'fee' ? tx("إضافة") : action === 'deposit' ? tx("تسوية") : isLive ? tx("تجديد") : tx("تفعيل")} okButtonProps={{ danger: action === 'terminate' }}
+        title={action === 'details' ? tx("تفاصيل العقد") : action === 'renew' ? (isLive ? tx("تجديد العقد") : tx("إعادة تفعيل العقد")) : action === 'terminate' ? tx("إنهاء العقد") : action === 'invoice' ? tx("إصدار فاتورة استهلاك") : action === 'fee' ? tx("إضافة رسم للعقد") : action === 'deposit' ? tx("تسوية تأمين العقد") : tx("تفعيل العقد")}>
         <Form form={form} layout="vertical">
-          {action === 'renew' && (<>
-            <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>{tx("ينتهي العقد في")} {d10(c?.endDate)} {tx("— يُمدد بنفس الرسوم والشروط.")}</Text>
-            <Form.Item name="months" label={tx("مدة التجديد (أشهر)")} rules={[{ required: true }]}><InputNumber min={1} max={60} style={{ width: '100%' }} /></Form.Item>
-            <Form.Item name="newEndDate" label={tx("أو تاريخ انتهاء محدد")}><DatePicker style={{ width: '100%' }} /></Form.Item>
-          </>)}
+          {action === 'renew' && c && <ContractRenewFields contract={c} />}
           {action === 'terminate' && (<>
             <Alert type="warning" showIcon style={{ marginBottom: 10 }} message={tx("تُسجل القراءة الختامية ويُغلق العقد وتصبح الوحدة شاغرة.")} />
             <Form.Item name="date" label={tx("تاريخ الإنهاء")} rules={[{ required: true }]}><DatePicker style={{ width: '100%' }} /></Form.Item>

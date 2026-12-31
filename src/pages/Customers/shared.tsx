@@ -11,6 +11,7 @@ export const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '—');
 
 export const PAY_STATUS: Record<string, { color: string; label: string }> = {
   paid: { color: 'success', label: tx("مسدد") }, pending: { color: 'gold', label: tx("مستحق") }, overdue: { color: 'error', label: tx("متأخر") },
+  none: { color: 'default', label: tx("لا توجد فواتير") },
 };
 export const INV_STATUS: Record<string, { color: string; label: string }> = {
   draft: { color: 'default', label: tx("مسودة") }, pending: { color: 'gold', label: tx("صادرة") }, partial: { color: 'cyan', label: tx("مسددة جزئياً") },
