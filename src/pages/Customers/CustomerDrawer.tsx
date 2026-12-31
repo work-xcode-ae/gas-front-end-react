@@ -7,6 +7,7 @@ import { HistoryButton, useTrackView } from '../../components/history/RecordHist
 import { useAuth } from '../../auth/AuthContext';
 import { Kpi, money, d10, PRIMARY, PAY_STATUS, INV_STATUS, CONTRACT_STATUS } from './shared';
 import { CustomerFormModal, RecordPaymentModal } from './CustomerModals';
+import MobileAccessPanel from './MobileAccessPanel';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -155,6 +156,7 @@ export default function CustomerDrawer({ customerId, onClose, onChanged }: { cus
                   ]} />
               </div>
             ) },
+            { key: 'mobile', label: tx("تطبيق الجوال"), children: <MobileAccessPanel tenantId={c.id} canManage={canManage} /> },
           ]} />
         </>
       )}
