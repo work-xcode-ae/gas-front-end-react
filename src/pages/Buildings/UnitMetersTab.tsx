@@ -185,15 +185,17 @@ const UnitMetersTab: React.FC<Props> = ({ unitId, refreshKey, canManage, onInsta
         <div className="um-tl">
           {data!.history.map(h => {
             const r = END_REASON[h.isCurrent ? 'current' : h.endReason ?? 'ended'];
-            const isOpen = open === h.assignmentId;
+            // the current meter's readings are in the card above: don't repeat them here
+            const canOpen = !h.isCurrent;
+            const isOpen = canOpen && open === h.assignmentId;
             return (
               <div key={h.assignmentId} className="um-item">
                 <span className="um-dot" style={{ background: r.color }} />
-                <div className="um-item-head" onClick={() => setOpen(isOpen ? null : h.assignmentId)}>
+                <div className="um-item-head" style={canOpen ? undefined : { cursor: 'default' }} onClick={canOpen ? () => setOpen(isOpen ? null : h.assignmentId) : undefined}>
                   <span className="um-item-no">{h.meterNo}</span>
                   <span className="um-pill" style={{ color: r.color, background: `${r.color}14` }}>{r.icon} {r.label}</span>
                   <span style={{ fontSize: 12, color: '#666' }}><CalendarOutlined /> {d(h.fromDate)} ← {h.toDate ? d(h.toDate) : tx("الآن")} · {span(h.days)}</span>
-                  <span style={{ marginInlineStart: 'auto', color: '#aaa' }}>{isOpen ? <UpOutlined /> : <DownOutlined />}</span>
+                  {canOpen && <span style={{ marginInlineStart: 'auto', color: '#aaa' }}>{isOpen ? <UpOutlined /> : <DownOutlined />}</span>}
                 </div>
                 <div className="um-item-meta">
                   <div>{tx("قراءة التركيب")}<b>{m3(h.openingReading)}</b></div>
