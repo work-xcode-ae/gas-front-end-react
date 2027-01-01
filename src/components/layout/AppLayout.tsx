@@ -14,6 +14,7 @@ import { api } from '../../api/client';
 import { track, installGlobalTracking } from '../../api/track';
 import SessionsModal from '../SessionsModal';
 import NotificationBell from './NotificationBell';
+import SidebarClock from './SidebarClock';
 import { switchLang } from '../../utils/tx';
 import { GlobalFiltersProvider, useGlobalFilters } from '../../context/GlobalFilters';
 import { useReference, locName } from '../../api/reference';
@@ -81,13 +82,6 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const isRTL = i18n.language === 'ar';
-  const [now, setNow] = useState(new Date());
-
-  // live clock
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   // keep html dir in sync whenever language changes
   useEffect(() => {
@@ -98,12 +92,6 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
   const toggleLang = () => {
     switchLang(isRTL ? 'en' : 'ar');   // reloads so every page is rendered in the new language
   };
-
-  const dateStr = now.toLocaleDateString(isRTL ? 'ar-AE' : 'en-AE', {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-  });
-  const timeStr = now.toLocaleTimeString(isRTL ? 'ar-AE' : 'en-AE', { hour: '2-digit', minute: '2-digit' });
-  const ampm = isRTL ? (now.getHours() < 12 ? tx("ص") : tx("م")) : '';
 
   const menuItems = [
     { key: '/', icon: <HomeOutlined />, label: t('nav.home') },
@@ -244,10 +232,7 @@ const AppLayoutInner: React.FC<AppLayoutProps> = ({ children }) => {
             textAlign: 'center',
             borderTop: '1px solid rgba(255,255,255,0.1)',
           }}>
-            <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 500 }}>{dateStr}</div>
-            <div style={{ color: '#c9a84c', fontSize: 16, fontWeight: 700, marginTop: 2 }}>
-              {timeStr} {ampm}
-            </div>
+            <SidebarClock isRTL={isRTL} />
           </div>
         </div>
 
