@@ -116,7 +116,7 @@ const INVOICE_CSS = `
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #000; background: #fff;
-  font-family: Cambria, Caladea, Georgia, 'Times New Roman', serif; font-size: 8.4pt; }
+  font-family: Cambria, Caladea, 'Times New Roman', Georgia, serif; font-size: 8.4pt; }
 .sheet { position: relative; width: 210mm; height: 296.5mm; overflow: hidden; background-size: 210mm 297mm; background-repeat: no-repeat; margin: 0 auto; }
 .body { position: absolute; left: 6.5mm; right: 6.5mm; top: 38.5mm; }
 .t1, .t2 { text-align: center; font-family: 'Times New Roman', 'Liberation Serif', Times, serif; font-weight: bold; font-size: 12.5pt; }
@@ -126,7 +126,7 @@ b, .b { font-weight: bold; }
 table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .hdr td { padding: 0 1mm; height: 4.6mm; font-weight: bold; vertical-align: middle; white-space: nowrap; overflow: hidden; }
 .hdr .lab { width: 26mm; } .hdr .col { width: 3mm; text-align: center; }
-.hdr .lab2 { width: 21mm; } .hdr .val2 { width: 37mm; }
+.hdr .lab2 { width: 25mm; } .hdr .val2 { width: 33mm; }
 .box { border: 1px solid #000; }
 .box td { height: 5.2mm; }
 .bname { font-size: 6.6pt; }
@@ -191,21 +191,21 @@ export function invoiceHtml(d: InvoicePrintData, a: PrintAssets, now = new Date(
    <tr><td></td><td></td><td></td><td>Gas Meter No.</td><td class="col">:</td><td>${esc(d.meterNo ?? '')}</td></tr>
   </table>
 
-  <table class="grid"><colgroup><col style="width:27.5%"><col style="width:21.5%"><col style="width:18.5%"><col style="width:16.5%"><col style="width:16%"></colgroup>
+  <table class="grid"><colgroup><col style="width:29.5%"><col style="width:21.5%"><col style="width:16.5%"><col style="width:18.5%"><col style="width:14%"></colgroup>
    <tr><td>${L('Billing Period', 'الفترة')}</td><td colspan="2" style="border-right:none">${period}</td><td colspan="2" style="border-left:none;border-bottom:none"></td></tr>
    <tr><td>${L('Current Reading', 'القراءة الحالية')}</td><td class="c">${r ? dmy(r.currentDate) : ''}</td><td class="c">${r ? plain(r.current) : ''}</td><td colspan="2" class="c">Last Payment Received</td></tr>
    <tr><td>${L('Previous Reading', 'القراءة السابقة')}</td><td class="c">${r ? dmy(r.previousDate) : ''}</td><td class="c">${r ? plain(r.previous) : ''}</td><td colspan="2" class="c">${lp ? plain(lp.amount) : ''}</td></tr>
    <tr><td>${L('Consumption', 'الاستهلاك')}</td><td></td><td class="c">${consumption != null ? plain(consumption) : ''}</td><td colspan="2" class="c">Receipt Number</td></tr>
    <tr><td style="border-right:none">Correct Meter Reading</td><td class="c ar" style="border-left:none;font-size:7pt">قراءة عداد الغاز الفعلية</td><td class="c">${r ? plain(r.current - r.previous) : ''}</td><td colspan="2" class="c">${esc(lp?.receiptNo ?? '')}</td></tr>
-   <tr><td style="border-right:none"></td><td class="c" style="border-left:none;border-right:none">Unit Consumed&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Unit Rate</td><td style="border-left:none"></td>
+   <tr><td style="border-right:none"></td><td class="c" style="border-left:none;border-right:none;overflow:visible">Unit Consumed&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Unit Rate</td><td style="border-left:none"></td>
      <td colspan="2"><span>Date Received :</span><span style="float:right;margin-right:6mm">${lp ? dmy(lp.date) : ''}</span></td></tr>
    <tr><td>${L('Consumption charge', 'رسوم استهلاك الغاز')}</td><td class="c">${consumption != null ? `${plain(consumption)}&nbsp;&nbsp;&nbsp;&nbsp;@&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${gasRate != null ? plain(gasRate) : ''}` : ''}</td><td class="c">${plain(gasAmt)}</td><td>Current Reading Dt.</td><td class="c">${r ? dmy(r.currentDate) : ''}</td></tr>
    <tr><td>${L('Service Charges', 'مصاريف الخدمة')}</td><td class="c">${svcRate != null ? plain(svcRate) : ''}</td><td class="c">${plain(svcAmt)}</td><td>Previous Reading Dt</td><td class="c">${r ? dmy(r.previousDate) : ''}</td></tr>
    <tr><td>${L('Maintenance Charges', 'رسوم الصيانة')}</td><td></td><td class="c">${plain(mntAmt)}</td><td class="r">Amount Due</td><td class="r">${num(inv.totalDue)}</td></tr>
    <tr><td>${L('Others Charges', 'رسوم أخرى')}</td><td></td><td class="c">${plain(Math.abs(otherAmt) < 0.005 ? 0 : otherAmt)}</td><td class="r">Due Date</td><td class="c">${due}</td></tr>
    <tr><td>${L('Total Amount', 'المبلغ الإجمالي')}</td><td></td><td class="c">${plain(inv.subtotal)}</td><td colspan="2" style="border-bottom:none"></td></tr>
-   <tr><td>${L('Vat', 'ضريبة القيمة المضافة')}</td><td class="c">${num(vatRate, 0)}%</td><td class="c">${plain(inv.vat)}</td><td colspan="2" class="c nob">For Enquires</td></tr>
-   <tr><td>${L('Total Invocie Amount', 'المبلغ الإجمالي للفاتورة')}</td><td></td><td class="c">${plain(inv.total)}</td><td colspan="2" class="c nob">Customer Care Helpline</td></tr>
+   <tr><td>${L('Vat', 'ضريبة القيمة المضافة')}</td><td class="c">${num(vatRate, 0)}%</td><td class="c">${plain(inv.vat)}</td><td colspan="2" class="c nob">For Enquiries</td></tr>
+   <tr><td>${L('Total Invoice Amount', 'المبلغ الإجمالي للفاتورة')}</td><td></td><td class="c">${plain(inv.total)}</td><td colspan="2" class="c nob">Customer Care Helpline</td></tr>
    <tr><td>${L('Previous', 'الرصيد السابق')}</td><td></td><td class="c">${plain(inv.previousBalance)}</td><td colspan="2" class="c nob">${care ? `Contact us : ${esc(care)}` : ''}</td></tr>
    <tr><td>${L('Total Amount Due', 'إجمالي المبلغ المستحق')}</td><td></td><td class="c">AED ${num(inv.totalDue)}</td><td colspan="2" class="c" style="border-top:none">${co.email ? `E-mail : ${esc(co.email)}` : ''}</td></tr>
   </table>
@@ -215,7 +215,7 @@ export function invoiceHtml(d: InvoicePrintData, a: PrintAssets, now = new Date(
   <div class="bankh"><span>Payment By Bank Transfer :-</span><span class="ar">للدفع بواسطة تحويل بنكى</span></div>
   <table class="bank">
    <tr><td>Bank Name</td><td>${esc(upper(bank.bankName))}</td></tr>
-   <tr><td>Name of Benificiary</td><td>${esc(upper(co.nameEn || bank.nameEn))}</td></tr>
+   <tr><td>Name of Beneficiary</td><td>${esc(upper(co.nameEn || bank.nameEn))}</td></tr>
    <tr><td>Account number</td><td>${esc(bank.accountNo ?? '')}</td></tr>
    <tr><td>IBAN No.</td><td>${esc(bank.iban ?? '')}</td></tr>
    <tr><td>Swift Code</td><td>${esc(bank.swiftCode ?? '')}</td></tr>
@@ -273,9 +273,9 @@ td { vertical-align: middle; }
 .head .logo img { width: 23.5mm; height: auto; }
 .head .title { text-align: center; }
 .head .title .a { font: 15pt Arial, 'Liberation Sans', sans-serif; margin-bottom: 3mm; direction: rtl; }
-.head .title .e { font: bold 15pt Cambria, Caladea, Georgia, serif; }
+.head .title .e { font: bold 15pt Cambria, Caladea, 'Times New Roman', Georgia, serif; }
 .cno td { border-top: 1px solid #000; height: 6.6mm; }
-.cno .v { border: 1px solid #555; background: #ececec; text-align: center; font-weight: bold; font-family: Cambria, Caladea, Georgia, serif; height: 5.3mm; }
+.cno .v { border: 1px solid #555; background: #ececec; text-align: center; font-weight: bold; font-family: Cambria, Caladea, 'Times New Roman', Georgia, serif; height: 5.3mm; }
 .sys { border: 2px solid #000; border-top: none; margin-bottom: 2mm; }
 .sys td { border-right: 1px solid #000; height: 6.8mm; padding: 0 1.5mm; }
 .sys td:last-child { border-right: none; }
@@ -289,7 +289,7 @@ td { vertical-align: middle; }
 .nb { font-weight: normal; }
 .cb { font-family: 'Segoe UI Symbol', 'DejaVu Sans', sans-serif; font-size: 10pt; }
 .blk2 td { height: 5.5mm; }
-.agree { display: flex; justify-content: space-between; font-weight: bold; margin: 2.4mm 0 1.6mm; padding: 0 1mm; font-family: Cambria, Caladea, Georgia, serif; }
+.agree { display: flex; justify-content: space-between; font-weight: bold; margin: 2.4mm 0 1.6mm; padding: 0 1mm; font-family: Cambria, Caladea, 'Times New Roman', Georgia, serif; }
 .cl { display: grid; grid-template-columns: 7mm 1fr 1fr 6mm; column-gap: 2mm; margin: 0 0 1.4mm; font-size: 7.6pt; font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; line-height: 1.35; }
 .cl .n { text-align: center; } .cl .ar { text-align: right; font-size: 7.4pt; }
 .fees { border: 2px solid #000; }
@@ -301,24 +301,24 @@ td { vertical-align: middle; }
 .ifees .a { font-size: 10.5pt; }
 .small { font-size: 7.6pt; }
 .see { display: flex; justify-content: space-between; margin: .6mm 0 2mm; padding: 0 2mm; }
-.conf { display: flex; justify-content: space-between; gap: 6mm; font-weight: bold; font-family: Cambria, Caladea, Georgia, serif; padding: 0 2mm; }
+.conf { display: flex; justify-content: space-between; gap: 6mm; font-weight: bold; font-family: Cambria, Caladea, 'Times New Roman', Georgia, serif; padding: 0 2mm; }
 .conf div:last-child { text-align: right; font-family: Arial, sans-serif; direction: rtl; font-size: 7.6pt; }
-.signs { display: flex; justify-content: space-between; padding: 0 2mm; font-family: Cambria, Caladea, Georgia, serif; }
+.signs { display: flex; justify-content: space-between; padding: 0 2mm; font-family: Cambria, Caladea, 'Times New Roman', Georgia, serif; }
 .signs > div:last-child { text-align: right; }
 .signs .row { height: 5.6mm; line-height: 5.6mm; }
 .call { margin: 3mm 0 0 1mm; font-size: 7.6pt; font-family: Calibri, Carlito, Arial, sans-serif; }
-.tt { text-align: center; font: bold 8.4pt Cambria, Caladea, Georgia, serif; margin: 2mm 0 5mm; }
+.tt { text-align: center; font: bold 8.4pt Cambria, Caladea, 'Times New Roman', Georgia, serif; margin: 2mm 0 5mm; }
 .term { display: grid; grid-template-columns: 9mm 96mm 1fr 9mm; column-gap: 0; margin-bottom: 4.6mm; break-inside: avoid; page-break-inside: avoid;
   font: 7.7pt/1.36 Calibri, Carlito, 'Segoe UI', Arial, sans-serif; }
 .term .n { text-align: center; font-family: 'Times New Roman', serif; font-size: 8pt; }
 .term .en { text-align: justify; padding-right: 8mm; }
 .term .ar { text-align: right; font-size: 7.6pt; line-height: 1.5; }
-.sg { display: flex; justify-content: space-between; font: 7.4pt Cambria, Caladea, Georgia, serif; padding: 0 4mm 0 11mm; margin-top: 2mm; }
+.sg { display: flex; justify-content: space-between; font: 7.4pt Cambria, Caladea, 'Times New Roman', Georgia, serif; padding: 0 4mm 0 11mm; margin-top: 2mm; }
 .sg .l .row { height: 8mm; font-weight: bold; } .sg .l .row:first-child { font-weight: normal; }
 .sg .r { text-align: right; font: 8.4pt Arial, sans-serif; direction: rtl; width: 75mm; }
 .sg .r .row { height: 8mm; }
 .dash { display: inline-block; width: 60mm; border-bottom: 1px dashed #000; margin: 0 2mm; vertical-align: bottom; }
-.sg3 { margin-top: 4mm; font: 9pt Cambria, Caladea, Georgia, serif; }
+.sg3 { margin-top: 4mm; font: 9pt Cambria, Caladea, 'Times New Roman', Georgia, serif; }
 .sg3 td { height: 11mm; vertical-align: bottom; padding: 0 6mm; }
 .sg3 td.ar { text-align: right; font-size: 10pt; }
 .sg3 .h { font-weight: bold; height: 9mm; }
@@ -381,7 +381,7 @@ export function supplyContractHtml(d: SupplyContractPrintData, a: PrintAssets, n
 
  <div class="party"><span>First Party: "The Gas Provider"</span><span class="ar">"الطرف الأول "مورد الغاز</span></div>
  <table class="blk"><colgroup><col class="k"><col class="c"><col><col><col><col class="c"><col class="ak"></colgroup>
-  <tr><td colspan="5" style="font-weight:bold;font-family:Cambria,Georgia,serif">M/S&nbsp; ${esc(cname)}</td><td></td><td class="ak ar" style="font-weight:bold">السادة</td></tr>
+  <tr><td colspan="5" style="font-weight:bold;font-family:Cambria,Caladea,'Times New Roman',Georgia,serif">M/S&nbsp; ${esc(cname)}</td><td></td><td class="ak ar" style="font-weight:bold">السادة</td></tr>
   <tr><td class="k">P.O.Box</td><td class="c">:</td><td>${esc(co.poBox ?? '')}</td><td></td><td style="text-align:right">${esc(co.poBox ?? '')}</td><td class="c">:</td><td class="ak ar">صندوق البريد</td></tr>
   ${coRow('Tel', esc(co.phone ?? ''), 'تليفون')}
   ${coRow('Fax', esc(co.fax ?? ''), 'فاكس')}
@@ -709,7 +709,7 @@ export function deliveryContractHtml(d: DeliveryContractPrintData, a: PrintAsset
 
  <div class="party"><span>First Party: "The Gas Provider"</span><span class="ar">"الطرف الأول "مورد الغاز</span></div>
  <table class="blk"><colgroup><col class="k"><col class="c"><col><col><col><col class="c"><col class="ak"></colgroup>
-  <tr><td colspan="5" style="font-weight:bold;font-family:Cambria,Georgia,serif">M/S&nbsp; ${esc(cname)}</td><td></td><td class="ak ar" style="font-weight:bold">السادة</td></tr>
+  <tr><td colspan="5" style="font-weight:bold;font-family:Cambria,Caladea,'Times New Roman',Georgia,serif">M/S&nbsp; ${esc(cname)}</td><td></td><td class="ak ar" style="font-weight:bold">السادة</td></tr>
   ${row('P.O.Box', esc(co.poBox ?? ''), 'صندوق البريد')}
   ${row('Tel', esc(co.phone ?? ''), 'تليفون')}
   ${row('E-Mail', esc(co.email ?? ''), 'بريد الكتروني')}
