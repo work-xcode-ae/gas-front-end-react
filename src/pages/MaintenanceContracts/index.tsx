@@ -7,10 +7,12 @@ import {
   UploadOutlined, MoreOutlined, ThunderboltOutlined, ClockCircleOutlined, SafetyCertificateOutlined, PrinterOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useSearchParams } from 'react-router-dom';
 import { api, errorMessage, type Paged } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import AmcInvoicesPanel from '../Buildings/AmcInvoicesPanel';
 import { RecordVisitModal, UploadReportModal } from '../Buildings/AmcVisitModals';
+import AmcTerminateModal from '../Buildings/AmcTerminateModal';
 import AddAmcContractModal from '../Buildings/AddAmcContractModal';
 import { openPrintWindow, printAmcContract } from '../../utils/printDocs';
 import { PageHeader, KpiRow, useBuildings, buildingLabel, PRIMARY } from './shared';
@@ -45,7 +47,18 @@ const MaintenanceContractsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [quick, setQuick] = useState<Quick>('all');
   const [reload, setReload] = useState(0);
+  const [params, setParams] = useSearchParams();
   const [selId, setSelId] = useState<number | null>(null);
+  const [tab, setTab] = useState('info');
+  const [endFor, setEndFor] = useState<any>(null);
+  // a notification opens its contract: ?open=12&tab=invoices
+  const openParam = params.get('open');
+  const tabParam = params.get('tab');
+  useEffect(() => {
+    if (!openParam) return;
+    setSelId(Number(openParam)); setTab(tabParam ?? 'info');
+    setParams({}, { replace: true });
+  }, [openParam, tabParam, setParams]);
   const [visitFor, setVisitFor] = useState<any>(null);
   const [reportFor, setReportFor] = useState<any>(null);
   const [renewFor, setRenewFor] = useState<any>(null);
@@ -100,10 +113,6 @@ const MaintenanceContractsPage: React.FC = () => {
       message.success(tx("تم إصدار {0} فاتورة", [r.length])); refresh();
     } catch (e) { message.error(errorMessage(e), 6); }
   };
-  const setContractStatus = async (c: any, st: string) => {
-    try { await api(`/amc-contracts/${c.id}/status`, { method: 'PATCH', body: { status: st } }); message.success(tx("تم تحديث الحالة")); refresh(); }
-    catch (e) { message.error(errorMessage(e), 6); }
-  };
 
   const actions = (c: any) => {
     const items = [
@@ -118,9 +127,9 @@ const MaintenanceContractsPage: React.FC = () => {
         domEvent.stopPropagation();
         if (key === 'visit') setVisitFor(c);
         if (key === 'report') setReportFor(c);
-        if (key === 'invoice') issueDue(c);
+        if (key === 'invoice') Modal.confirm({ title: tx("إصدار {0} فاتورة بتاريخ اليوم؟", [readyLines(c)]), content: tx("تأكد أن العقد ما زال سارياً. تُسجَّل الضريبة عند الإصدار."), okText: tx("إصدار"), cancelText: tx("رجوع"), onOk: () => issueDue(c) });
         if (key === 'renew') openRenew(c);
-        if (key === 'terminate') Modal.confirm({ title: tx("إلغاء العقد {0}؟", [c.contractNo]), okText: tx("إلغاء العقد"), okType: 'danger', cancelText: tx("رجوع"), onOk: () => setContractStatus(c, 'terminated') });
+        if (key === 'terminate') setEndFor(c);
       } }}>
         <Button size="small" icon={<MoreOutlined />} onClick={e => e.stopPropagation()} />
       </Dropdown>
@@ -156,7 +165,7 @@ const MaintenanceContractsPage: React.FC = () => {
         </Space>
         <Table size="small" rowKey="id" loading={loading} dataSource={shown} scroll={{ x: 1100 }} pagination={{ pageSize: 15, hideOnSinglePage: true }}
           locale={{ emptyText: <Empty description={tx("لا توجد عقود صيانة")} /> }}
-          onRow={c => ({ onClick: () => setSelId(c.id), style: { cursor: 'pointer' } })}
+          onRow={c => ({ onClick: () => { setTab('info'); setSelId(c.id); }, style: { cursor: 'pointer' } })}
           columns={[
             { title: tx("رقم العقد"), dataIndex: 'contractNo', render: v => <Text strong style={{ fontFamily: 'monospace', color: PRIMARY }}>{v}</Text> },
             { title: tx("المبنى / الموقع"), key: 'b', render: (_, c) => c.siteId
@@ -200,7 +209,7 @@ const MaintenanceContractsPage: React.FC = () => {
           </>}
         </Space>}>
         {sel && (
-          <Tabs items={[
+          <Tabs activeKey={tab} onChange={setTab} items={[
             { key: 'info', label: tx("بيانات العقد"), children: (
               <div>
                 <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }} labelStyle={{ width: 150, background: '#fafafa' }}>
@@ -243,13 +252,14 @@ const MaintenanceContractsPage: React.FC = () => {
         )}
       </Drawer>
 
+      <AmcTerminateModal contract={endFor} onClose={() => setEndFor(null)} onDone={refresh} />
       <RecordVisitModal open={!!visitFor} contract={visitFor} onClose={() => setVisitFor(null)} onDone={refresh} />
       <UploadReportModal open={!!reportFor} contract={reportFor} onClose={() => setReportFor(null)} onDone={refresh} />
 
       <Modal open={!!renewFor} title={tx("تجديد العقد {0}", [renewFor?.contractNo ?? ''])} okText={tx("تجديد")} cancelText={tx("إلغاء")} onOk={submitRenew} confirmLoading={busy}
         onCancel={() => setRenewFor(null)} destroyOnClose>
         <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 10 }}>
-          {tx("يُنشأ عقد جديد بنفس مقدم الخدمة والعميل والنطاق والشروط وتكرار الزيارات، مع توليد الزيارات وجدول الدفعات للفترة الجديدة.")}
+          {tx("يُنشأ عقد جديد بنفس مقدم الخدمة والعميل والنطاق والشروط وتكرار الزيارات وعدد الدفعات السنوية، مع توليد الزيارات وجدول الدفعات للفترة الجديدة.")}
         </Text>
         <Form form={renewForm} layout="vertical">
           <Space wrap>

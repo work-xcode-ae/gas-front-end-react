@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal, Steps, Form, Input, InputNumber, Select, DatePicker,
   Button, Row, Col, Typography, Tag, Switch, Space,
-  Alert, message, Radio, Table,
+  Alert, message, Radio,
 } from 'antd';
 import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { toTermInputs, type ContractTermItem } from '../../api/terms';
@@ -17,6 +17,8 @@ import {
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import { tx } from '../../utils/tx';
+import { amcPlan, amcPlanProblem, amcVisitDates, type AmcPlanLine } from '../../utils/amcPlan';
+import AmcPlanTable from './AmcPlanTable';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -108,24 +110,10 @@ const RESPONSE_OPTIONS = [
   { value: '24h', label: tx("24 ساعة") },
 ];
 
-function buildPaymentSchedule(start: Dayjs, annual: number, freq: string) {
-  const opt = PAYMENT_FREQ_OPTIONS.find(o => o.value === freq) ?? PAYMENT_FREQ_OPTIONS[0];
-  const n = opt.installments;
-  const amt = Math.round(annual / n);
-  return Array.from({ length: n }, (_, i) => ({
-    dueDate: start.add(i * Math.floor(12 / n), 'month').format('YYYY-MM-DD'),
-    amount: i === n - 1 ? annual - amt * (n - 1) : amt,
-    label: n === 1 ? tx("الدفعة الكاملة") : tx("دفعة {0}", [i + 1]),
-    status: 'pending' as const,
-  }));
-}
-
-function buildVisitSchedule(start: Dayjs, freq: string) {
-  const opt = VISIT_FREQ_OPTIONS.find(o => o.value === freq) ?? VISIT_FREQ_OPTIONS[2];
-  return Array.from({ length: opt.count }, (_, i) =>
-    start.add(i * Math.floor(12 / opt.count), 'month').format('YYYY-MM-DD')
-  );
-}
+const perYear = (freq?: string) => (PAYMENT_FREQ_OPTIONS.find(o => o.value === freq) ?? PAYMENT_FREQ_OPTIONS[0]).installments;
+const contractEnd = (v4: any): Dayjs | undefined => v4?.endDate ?? v4?.startDate?.add(1, 'year').subtract(1, 'day');
+/** what the payment plan depends on: when it changes, the plan is rebuilt */
+const planKey = (v4: any) => `${v4.startDate.format('YYYY-MM-DD')}|${contractEnd(v4)!.format('YYYY-MM-DD')}|${v4.annualValue}|${v4.paymentFreq ?? 'annual'}`;
 
 const STEPS = [
   { title: tx("أطراف العقد"),      icon: <UserOutlined /> },
@@ -150,7 +138,7 @@ const AddAmcContractModal: React.FC<Props> = ({
   const [excludedServices, setExcludedServices] = useState<string[]>(
     EXCLUDED_CATALOGUE.slice(0, 3).map(s => s.id)
   );
-  const [paymentPreview, setPaymentPreview] = useState<ReturnType<typeof buildPaymentSchedule>>([]);
+  const [paymentPreview, setPaymentPreview] = useState<AmcPlanLine[]>([]);
   // the schedule is rebuilt only when start / value / frequency change, so due dates the user edited are kept
   const previewKey = useRef('');
   const [customIncluded, setCustomIncluded] = useState<string[]>([]);
@@ -187,10 +175,10 @@ const AddAmcContractModal: React.FC<Props> = ({
   const refreshPreview = () => {
     const v4 = form4.getFieldsValue(true);
     if (v4?.startDate && v4?.annualValue) {
-      const key = `${v4.startDate.format('YYYY-MM-DD')}|${v4.annualValue}|${v4.paymentFreq ?? 'annual'}`;
+      const key = planKey(v4);
       if (key === previewKey.current) return;
       previewKey.current = key;
-      setPaymentPreview(buildPaymentSchedule(v4.startDate, v4.annualValue, v4.paymentFreq ?? 'annual'));
+      setPaymentPreview(amcPlan(v4.startDate, contractEnd(v4)!, Number(v4.annualValue), perYear(v4.paymentFreq)));
     }
   };
 
@@ -201,7 +189,12 @@ const AddAmcContractModal: React.FC<Props> = ({
         if (!buildingId) await form1.validateFields();
       }
       if (step === 2) await form3.validateFields();
-      if (step === 3) { await form4.validateFields(); refreshPreview(); }
+      if (step === 3) {
+        await form4.validateFields(); refreshPreview();
+        const v4 = form4.getFieldsValue(true);
+        const problem = planKey(v4) === previewKey.current && paymentPreview.length ? amcPlanProblem(paymentPreview, v4.startDate, contractEnd(v4)!, Number(v4.annualValue)) : null;
+        if (problem) { message.warning(problem); return; }
+      }
       setStep(s => s + 1);
     } catch {}
   };
@@ -236,13 +229,11 @@ const AddAmcContractModal: React.FC<Props> = ({
     if (!end.isAfter(start)) { message.warning(tx("تاريخ الانتهاء يجب أن يكون بعد البداية")); setStep(3); return; }
     const visitFreq = v3.visitFrequency ?? 'quarterly';
     const visitOpt = VISIT_FREQ_OPTIONS.find(o => o.value === visitFreq) ?? VISIT_FREQ_OPTIONS[2];
-    const schedule = buildVisitSchedule(start, visitFreq);
-    // the previewed schedule, with any due dates the user changed (same start / value / frequency), else the default one
-    const payments = paymentPreview.length && previewKey.current === `${start.format('YYYY-MM-DD')}|${v4.annualValue}|${v4.paymentFreq ?? 'annual'}`
-      ? paymentPreview : buildPaymentSchedule(start, v4.annualValue, v4.paymentFreq ?? 'annual');
-    const badDate = payments.find((p, i) => dayjs(p.dueDate).isBefore(start, 'day') || dayjs(p.dueDate).isAfter(end, 'day')
-      || (i > 0 && dayjs(p.dueDate).isBefore(dayjs(payments[i - 1].dueDate), 'day')));
-    if (badDate) { message.warning(tx("تاريخ {0} يجب أن يكون داخل مدة العقد وبعد تاريخ الدفعة السابقة", [badDate.label])); setStep(3); return; }
+    const schedule = amcVisitDates(start, end, visitOpt.count);
+    // the previewed schedule, with any dates and amounts the user changed (same start / end / value / frequency), else the default one
+    const payments = paymentPreview.length && previewKey.current === planKey(v4) ? paymentPreview : amcPlan(start, end, Number(v4.annualValue), perYear(v4.paymentFreq));
+    const problem = amcPlanProblem(payments, start, end, Number(v4.annualValue));
+    if (problem) { message.warning(problem); setStep(3); return; }
     const scope = [...selectedServices.map(id => SERVICE_CATALOGUE.find(x => x.id === id)!.label), ...customIncluded];
     const excluded = [...excludedServices.map(id => EXCLUDED_CATALOGUE.find(x => x.id === id)!.label), ...customExcluded];
     const pref = [v3.preferredDay ? tx("اليوم المفضل: {0}", [v3.preferredDay]) : null, v3.preferredTime ? tx("الوقت المفضل: {0}", [v3.preferredTime]) : null].filter(Boolean).join(' — ');
@@ -256,11 +247,11 @@ const AddAmcContractModal: React.FC<Props> = ({
         const r = await api<{ id: number; contractNo: string }>('/amc-contracts', { body: {
           buildingId, vendorId: null, ownerPartyId: owner?.partyId,
           startDate: start.format('YYYY-MM-DD'), endDate: end.format('YYYY-MM-DD'), annualValue: v4.annualValue,
-          visitFrequency: visitFreq, visitsTotal: visitOpt.count, responseTimeHours: parseInt(String(v3.responseTime ?? '4h'), 10) || null,
+          visitFrequency: visitFreq, visitsTotal: null, responseTimeHours: parseInt(String(v3.responseTime ?? '4h'), 10) || null,
           emergencyIncluded: !!v3.emergencyIncluded, notes,
           scope, excludedScope: excluded,
           terms: toTermInputs(amcTerms ?? []).map(t => ({ type: t.category, text: t.text, templateId: t.templateId })),
-          paymentSchedule: payments.map(p => ({ label: p.label, dueDate: p.dueDate, amount: p.amount })),
+          paymentSchedule: payments,
           generateVisits: true, autoPaymentSchedule: false,
         } });
         contractNo = r.contractNo; id = String(r.id);
@@ -280,8 +271,8 @@ const AddAmcContractModal: React.FC<Props> = ({
       startDate: start.format('YYYY-MM-DD'), endDate: end.format('YYYY-MM-DD'),
       annualValue: v4.annualValue, currency: 'AED', status: start.isAfter(dayjs(), 'day') ? 'pending' : 'active',
       scope, excludedScope: excluded,
-      visitFrequency: visitOpt.label, visitsTotal: visitOpt.count, visitsDone: 0,
-      visitSchedule: schedule, paymentSchedule: payments,
+      visitFrequency: visitOpt.label, visitsTotal: schedule.length, visitsDone: 0,
+      visitSchedule: schedule, paymentSchedule: payments.map(p => ({ ...p, status: 'pending' as const })),
       lastVisit: null, lastVisitReport: '', nextVisit: schedule[0] ?? null,
       responseTime: v3.responseTime ?? '4h',
       emergencyIncluded: v3.emergencyIncluded ?? false,
@@ -290,7 +281,7 @@ const AddAmcContractModal: React.FC<Props> = ({
       customTerms,
     };
     onSave(contract);
-    message.success(buildingId ? tx("تم إنشاء عقد الصيانة {0} وجدولة {1} زيارة", [contractNo, visitOpt.count]) : tx("تم إنشاء عقد AMC بنجاح"), 6);
+    message.success(buildingId ? tx("تم إنشاء عقد الصيانة {0} وجدولة {1} زيارة", [contractNo, schedule.length]) : tx("تم إنشاء عقد AMC بنجاح"), 6);
     doClose();
   };
 
@@ -480,7 +471,7 @@ const AddAmcContractModal: React.FC<Props> = ({
               <Col span={8} key={opt.value}>
                 <Radio.Button value={opt.value} style={{ width: '100%', textAlign: 'center', borderRadius: 8, height: 'auto', padding: '10px 6px', lineHeight: 1.4 }}>
                   <div style={{ fontWeight: 600, fontSize: 13 }}>{opt.label}</div>
-                  <div style={{ fontSize: 11, color: '#888' }}>{opt.count} {tx("زيارة")}</div>
+                  <div style={{ fontSize: 11, color: '#888' }}>{tx("{0} زيارة / سنة", [opt.count])}</div>
                 </Radio.Button>
               </Col>
             ))}
@@ -561,20 +552,9 @@ const AddAmcContractModal: React.FC<Props> = ({
           <Col span={24}>
             <div style={{ background: '#f6ffed', borderRadius: 10, padding: '14px', border: `1px solid ${PRIMARY}33` }}>
               <Text strong style={{ fontSize: 12, color: PRIMARY, display: 'block', marginBottom: 10 }}>
-                <BankOutlined style={{ marginInlineEnd: 6 }} />{tx("معاينة جدول الدفعات")}<span style={{ fontWeight: 400, color: '#888', marginInlineStart: 8 }}>{tx("— يمكنك تغيير تاريخ استحقاق أي دفعة")}</span>
+                <BankOutlined style={{ marginInlineEnd: 6 }} />{tx("معاينة جدول الدفعات")}<span style={{ fontWeight: 400, color: '#888', marginInlineStart: 8 }}>{tx("— لكل سنوات العقد، ويمكنك تعديل التاريخ والمبلغ")}</span>
               </Text>
-              <Table size="small" pagination={false} dataSource={paymentPreview} rowKey="label"
-                columns={[
-                  { title: tx("الدفعة"),          dataIndex: 'label',   render: (v: string) => <Text style={{ fontSize: 12 }}>{v}</Text> },
-                  { title: tx("تاريخ الاستحقاق"), dataIndex: 'dueDate', render: (v: string, _r: any, i: number) => (
-                    <DatePicker size="small" allowClear={false} format="DD/MM/YYYY" value={dayjs(v)} style={{ width: 140 }}
-                      disabledDate={d => { const v4 = form4.getFieldsValue(true); const st: Dayjs | undefined = v4?.startDate;
-                        const en: Dayjs | undefined = v4?.endDate ?? st?.add(1, 'year').subtract(1, 'day');
-                        return (!!st && d.isBefore(st, 'day')) || (!!en && d.isAfter(en, 'day')); }}
-                      onChange={d => d && setPaymentPreview(prev => prev.map((p, j) => (j === i ? { ...p, dueDate: d.format('YYYY-MM-DD') } : p)))} />) },
-                  { title: tx("المبلغ"),           dataIndex: 'amount',  render: (v: number) => <Text strong style={{ color: PRIMARY, fontSize: 12 }}>{v.toLocaleString()} {tx("د.إ")}</Text> },
-                ]}
-              />
+              <AmcPlanTable plan={paymentPreview} start={form4.getFieldValue('startDate')} end={contractEnd(form4.getFieldsValue(true))} onChange={setPaymentPreview} />
             </div>
           </Col>
         )}

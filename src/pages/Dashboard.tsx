@@ -44,7 +44,7 @@ const SR_STATUS: Record<string, { color: string; label: string }> = { pending: {
 const SEVERITY_COLOR: Record<string, string> = { critical: '#ff4d4f', high: '#fa8c16', medium: '#faad14', low: '#1677ff' };
 const SEVERITY_LABEL: Record<string, string> = { critical: tx("حرجة"), high: tx("عالية"), medium: tx("متوسطة"), low: tx("منخفضة") };
 const ALERT_LINK: Record<string, string> = {
-  cd_certificate: '/buildings', amc_contract: '/buildings', supply_contract: '/gas-contracts', meter_calibration: '/meters', tank_inspection: '/buildings', low_tank: '/buildings',
+  cd_certificate: '/buildings', amc_contract: '/buildings', amc_invoice: '/maintenance-contracts', supply_contract: '/gas-contracts', meter_calibration: '/meters', tank_inspection: '/buildings', low_tank: '/buildings',
 };
 
 type Level = 'good' | 'warn' | 'bad';

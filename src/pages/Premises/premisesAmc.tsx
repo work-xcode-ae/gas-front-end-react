@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Modal, Form, InputNumber, Select, DatePicker, Switch, Row, Col, Checkbox, Radio, Typography, Table, Tag, Input, Alert, message } from 'antd';
+import { Modal, Form, InputNumber, Select, DatePicker, Switch, Row, Col, Checkbox, Radio, Typography, Tag, Input, Alert, message } from 'antd';
 import { ToolOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import ContractTermsPicker from '../../components/ContractTermsPicker';
 import { toTermInputs, type ContractTermItem } from '../../api/terms';
 import { api, errorMessage } from '../../api/client';
 import { PRIMARY } from './forms';
+import AmcPlanTable from '../Buildings/AmcPlanTable';
+import { amcPlan, amcPlanProblem, type AmcPlanLine } from '../../utils/amcPlan';
 import { tx } from '../../utils/tx';
 
 const { Text } = Typography;
@@ -50,14 +52,9 @@ export const amcDefaults = () => ({
   responseTimeHours: 4, emergencyIncluded: true, services: AMC_SERVICES.filter(s => s.recommended).map(s => s.id),
 });
 
-export function amcSchedule(start: Dayjs, annual: number, freq: string) {
-  const n = (PAYMENT_FREQ.find(o => o.value === freq) ?? PAYMENT_FREQ[0]).n;
-  const amt = Math.round(annual / n);
-  return Array.from({ length: n }, (_, i) => ({
-    label: n === 1 ? tx("الدفعة الكاملة") : tx("دفعة {0}", [i + 1]),
-    dueDate: start.add(i * Math.floor(12 / n), 'month').format('YYYY-MM-DD'),
-    amount: i === n - 1 ? annual - amt * (n - 1) : amt,
-  }));
+/** Payments of all the contract years. */
+export function amcSchedule(start: Dayjs, end: Dayjs, annual: number, freq: string) {
+  return amcPlan(start, end, annual, (PAYMENT_FREQ.find(o => o.value === freq) ?? PAYMENT_FREQ[0]).n);
 }
 
 /** Form values under `prefix` + chosen terms → POST /amc-contracts body (without buildingId / premisesId). */
@@ -65,14 +62,18 @@ export function amcBody(v: any, terms: ContractTermItem[] | undefined) {
   const start: Dayjs = v.startDate;
   const end: Dayjs = v.endDate ?? start.add(1, 'year').subtract(1, 'day');
   const visit = VISIT_FREQ.find(o => o.value === v.visitFrequency) ?? VISIT_FREQ[2];
+  const annual = Number(v.annualValue);
+  const plan: AmcPlanLine[] = v.plan?.length ? v.plan : amcSchedule(start, end, annual, v.paymentFreq ?? 'annual');
+  const problem = amcPlanProblem(plan, start, end, annual);
+  if (problem) throw new Error(problem);
   return {
     vendorId: null, ownerPartyId: null,
     startDate: start.format('YYYY-MM-DD'), endDate: end.format('YYYY-MM-DD'), annualValue: Number(v.annualValue),
-    visitFrequency: visit.value, visitsTotal: visit.count, responseTimeHours: v.responseTimeHours ?? null, emergencyIncluded: !!v.emergencyIncluded,
+    visitFrequency: visit.value, visitsTotal: null, responseTimeHours: v.responseTimeHours ?? null, emergencyIncluded: !!v.emergencyIncluded,
     notes: v.notes?.trim() || null,
     scope: AMC_SERVICES.filter(s => (v.services ?? []).includes(s.id)).map(s => s.label), excludedScope: AMC_EXCLUDED,
     terms: toTermInputs(terms ?? []).map(t => ({ type: t.category, text: t.text, templateId: t.templateId })),
-    paymentSchedule: amcSchedule(start, Number(v.annualValue), v.paymentFreq ?? 'annual'),
+    paymentSchedule: plan,
     generateVisits: true, autoPaymentSchedule: false,
   };
 }
@@ -84,7 +85,12 @@ export function AmcFields({ prefix, terms, onTermsChange }: { prefix: string[]; 
   const start = Form.useWatch(p('startDate'), form) as Dayjs | undefined;
   const annual = Form.useWatch(p('annualValue'), form) as number | undefined;
   const freq = Form.useWatch(p('paymentFreq'), form) as string | undefined;
-  const schedule = start && annual ? amcSchedule(start, Number(annual), freq ?? 'annual') : [];
+  const end = Form.useWatch(p('endDate'), form) as Dayjs | undefined;
+  // rebuilt when start / end / value / frequency change, so what the user edited is kept until then
+  const key = start && end && annual ? `${start.format('YYYY-MM-DD')}|${end.format('YYYY-MM-DD')}|${annual}|${freq ?? 'annual'}` : '';
+  useEffect(() => {
+    form.setFieldValue(p('plan'), key ? amcSchedule(start!, end!, Number(annual), freq ?? 'annual') : []);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Row gutter={12}>
@@ -109,11 +115,13 @@ export function AmcFields({ prefix, terms, onTermsChange }: { prefix: string[]; 
           <Row gutter={[8, 6]}>{AMC_SERVICES.map(s => <Col xs={24} md={12} key={s.id}><Checkbox value={s.id}>{s.label}{s.recommended && <Tag color="green" style={{ marginInlineStart: 6, fontSize: 10 }}>{tx("موصى")}</Tag>}</Checkbox></Col>)}</Row>
         </Checkbox.Group>
       </Form.Item>
-      {schedule.length > 0 && (
-        <Table size="small" rowKey="label" pagination={false} style={{ marginBottom: 12 }} dataSource={schedule}
-          columns={[{ title: tx("الدفعة"), dataIndex: 'label' }, { title: tx("تاريخ الاستحقاق"), dataIndex: 'dueDate' },
-            { title: tx("المبلغ"), dataIndex: 'amount', render: (x: number) => <Text strong style={{ color: PRIMARY }}>{x.toLocaleString()} {tx("د.إ")}</Text> }]} />
-      )}
+      <Form.Item name={p('plan')} label={tx("خطة الدفعات لكل سنوات العقد")} valuePropName="plan" hidden={!key}
+        rules={[{ validator: (_, x: AmcPlanLine[] | undefined) => {
+          const problem = x?.length && start && end ? amcPlanProblem(x, start, end, Number(annual)) : null;
+          return problem ? Promise.reject(new Error(problem)) : Promise.resolve();
+        } }]}>
+        <AmcPlanTable start={start} end={end} />
+      </Form.Item>
       <Text strong style={{ display: 'block', marginBottom: 8 }}>{tx("الشروط والأحكام")}</Text>
       <ContractTermsPicker contractType="amc" value={terms} onChange={onTermsChange} />
     </>
@@ -127,7 +135,8 @@ export function PremisesAmcModal({ site, open, onClose, onSaved }: { site: any; 
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (open) { form.resetFields(); form.setFieldsValue({ amc: amcDefaults() }); setTerms(undefined); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async () => {
-    const v = await form.validateFields();
+    const v = await form.validateFields().catch(e => { message.warning(e?.errorFields?.[0]?.errors?.[0] ?? tx("أكمل الحقول المطلوبة")); return null; });
+    if (!v) return;
     setSaving(true);
     try {
       const r = await api<{ id: number; contractNo: string; invoiceWarning?: string }>('/amc-contracts', { body: { ...amcBody(v.amc, terms), buildingId: site.building?.id, premisesId: site.id } });

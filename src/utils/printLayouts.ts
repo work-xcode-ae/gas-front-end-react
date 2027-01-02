@@ -471,7 +471,7 @@ export interface AmcPrintData {
   building: { code?: string | null; nameEn?: string | null; nameAr?: string | null; street?: string | null; zone?: string | null; cityEn?: string | null; cityAr?: string | null };
   scope: string[];
   excluded: string[];
-  schedule: { label?: string | null; dueDate: string; amount: number }[];
+  schedule: { label?: string | null; dueDate: string; amount: number; periodStart?: string | null }[];
   terms: TermRow[];
   company?: Company | null;
 }
@@ -566,15 +566,15 @@ export function amcContractHtml(d: AmcPrintData, a: PrintAssets) {
   const tels = [o.phone, ...(o.contacts ?? []).filter(x => x.type === 'phone' || x.type === 'mobile').map(x => x.value)].filter((v, i, arr) => v && arr.indexOf(v) === i);
   const months = Math.max(1, Math.round((new Date(addDays(c.endDate, 1)).getTime() - new Date(c.startDate).getTime()) / (30.44 * 864e5)));
   const years = Math.max(1, Math.round(months / 12));
-  // the stored value is the whole contract's value (= sum of the payment schedule); the article states it per year
-  const value = Math.round((Number(c.annualValue ?? 0) / years) * 100) / 100;
+  // the stored value is per contract year
+  const value = Number(c.annualValue ?? 0);
 
   // payment schedule grouped by contract year
   const groups: { from: string; to: string; items: AmcPrintData['schedule'] }[] = [];
   for (let y = 0; y < years; y++) {
     const from = addYears(c.startDate, y);
     const to = y === years - 1 ? c.endDate : addDays(addYears(c.startDate, y + 1), -1);
-    groups.push({ from, to, items: d.schedule.filter(s => s.dueDate >= from && (s.dueDate <= to || (y === years - 1 && s.dueDate > to)) ) });
+    groups.push({ from, to, items: d.schedule.filter(s => { const at = s.periodStart ?? s.dueDate; return at >= from && (at <= to || y === years - 1); }) });
   }
   if (d.schedule.length && groups.every(g => !g.items.length)) groups.splice(0, groups.length, { from: c.startDate, to: c.endDate, items: d.schedule });
   const payWord = (n: number) => (n === 1 ? 'one payment' : n === 2 ? 'two payments' : `${wordsEn(n).toLowerCase()} payments`);
